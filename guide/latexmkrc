@@ -16,6 +16,5 @@ $pdflatex = 'pdflatex -halt-on-error -interaction=nonstopmode %O %S';
 $pdf_mode = 1;              # pdflatex
 $bibtex_use = 2;            # run biber/bibtex as needed, and clean up
 $pdf_previewer = "";
-$out_dir = "_build";
 @default_files = ("main.tex");
 $max_repeat = 5;

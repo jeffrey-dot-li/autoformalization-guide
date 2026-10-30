@@ -43,3 +43,4 @@ guide/**/*.synctex.gz
 guide/**/*.toc
 guide/main.pdf
 !guide/.gitkeep
+guide/main.synctex(busy)

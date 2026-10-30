@@ -16,36 +16,37 @@ require-tex:
 
 all: require-tex _build/main.pdf
 
-# latexmkrc sets $out_dir = "_build", so the PDF lands in _build/.
-_build/main.pdf: main.tex preamble.tex lean-style.tex refs.bib $(wildcard sections/*.tex) $(wildcard listings/*.tex)
-	latexmk -pdf -interaction=nonstopmode main.tex
+# -outdir keeps the PDF in _build/. It is not in latexmkrc, so that Overleaf
+# (which reads latexmkrc) is not affected.
+_build/main.pdf: main.tex refs.bib $(wildcard listings/*.tex)
+	latexmk -pdf -outdir=_build -interaction=nonstopmode main.tex
 	@echo "wrote $@"
 
 watch:
-	latexmk -pvc -pdf main.tex
+	latexmk -pvc -pdf -outdir=_build main.tex
 
 clean:
-	latexmk -c
+	latexmk -c -outdir=_build
 
 distclean:
-	latexmk -C
+	latexmk -C -outdir=_build
 
 # Fail loudly on undefined references/citations, and on backslashes hidden inside
 # the verbatim \lean{...} macro. \lean is \lstinline-based, so a backslash inside
 # it is printed literally (``\dots'' renders as ``\dots''), and a raw backslash can
-# even derail listings' scanner -- see preamble.tex and .claude/memory/tex-guide-build.md.
+# even derail listings' scanner -- see main.tex and .claude/memory/tex-guide-build.md.
 check: _build/main.pdf
 	@! grep -qE "LaTeX Warning: (Reference|Citation).*undefined" _build/main.log \
 	  || { echo "FAIL: undefined reference or citation"; grep -nE "Warning: (Reference|Citation)" _build/main.log; exit 1; }
-	@! grep -qnE '\\lean\{[^}]*\\[a-zA-Z_][^}]*\}' sections/*.tex \
+	@! grep -qnE '\\lean\{[^}]*\\[a-zA-Z_][^}]*\}' main.tex \
 	  || { echo "FAIL: backslash inside a verbatim \lean{...} (it will print literally):"; \
-	       grep -nE '\\lean\{[^}]*\\[a-zA-Z_][^}]*\}' sections/*.tex; exit 1; }
-	@! grep -qnP '\\lean\{[^}]*[^\x00-\x7F]' sections/*.tex \
+	       grep -nE '\\lean\{[^}]*\\[a-zA-Z_][^}]*\}' main.tex; exit 1; }
+	@! grep -qnP '\\lean\{[^}]*[^\x00-\x7F]' main.tex \
 	  || { echo "FAIL: non-ASCII inside \lean{...} (write symbols in math mode: $\\to$, $\\exists!$, $\\alpha$):"; \
-	       grep -nP '\\lean\{[^}]*[^\x00-\x7F]' sections/*.tex; exit 1; }
-	@! grep -qnP '\\lean\{\s*/' sections/*.tex \
+	       grep -nP '\\lean\{[^}]*[^\x00-\x7F]' main.tex; exit 1; }
+	@! grep -qnP '\\lean\{\s*/' main.tex \
 	  || { echo "FAIL: \lean{...} starting with '/' derails the listings scanner (the language defines '/-' as a comment):"; \
-	       grep -nP '\\lean\{\s*/' sections/*.tex; exit 1; }
+	       grep -nP '\\lean\{\s*/' main.tex; exit 1; }
 	@echo "OK: no undefined refs/citations; no escapes, non-ASCII or leading-slash inside \lean"
 
 gates:
