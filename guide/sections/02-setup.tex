@@ -1,0 +1,93 @@
+\section{Setting up the project}
+\label{sec:setup}
+
+\subsection{Toolchain and Mathlib pins}
+\todo{why pin: reproducibility, and Lean/Mathlib API churn. Explain
+\file{lean-toolchain} and \file{lakefile.toml}, and that a bump is a deliberate
+commit, not a background process.}
+
+\repo{} does not track the newest stable release. It pins Lean and Mathlib to
+\lean{v4.35.0-rc3} --- \leanpool{}'s own pins --- because that is the only
+configuration the archive tests. The rule to state plainly, because it is the
+one readers will want to argue with:
+
+\begin{quote}
+An archive's green CI means its code builds at \emph{the archive's} pins, not at
+yours.
+\end{quote}
+
+\leanpool{}'s CI runs \lean{lake build LeanPool} against its own
+\file{lean-toolchain} and its own \file{lake-manifest.json}. No registry can test
+its content against every Mathlib revision, because a Mathlib revision is bound
+to a toolchain. Pinning the newest stable Mathlib instead produced:
+
+\begin{lstlisting}
+error: LeanPool/FiveEighthsTheorem/Basic.lean:183:9: unknown tactic
+\end{lstlisting}
+
+That is transitive-import fragility across the \lean{v4.35.0-rc3} $\to$
+\lean{v4.35.0} boundary, not a removed API: the file imports only
+\lean{Mathlib.Algebra.BigOperators.Field} and
+\lean{Mathlib.Tactic.Linarith.Frontend}, and in the release candidate that
+closure reached \lean{field_simp} while in the stable release it does not (the
+tactic still exists in \file{Mathlib/Tactic/FieldSimp.lean}; it is simply no
+longer reachable transitively). Adding that one import does fix it at
+\lean{v4.35.0} --- we verified it --- but a patch living in
+\file{.lake/packages/} is not reproducible from a fresh clone, so matching pins
+is the supported route.
+
+\subsection{Depending on a formalization archive}
+\todo{why to depend on \leanpool{} at all (reference standard, reuse, eventual
+target); the git-require shape with a pinned commit rather than a branch;
+\lean{requiresModuleSystem = true} and what module mode changes.}
+
+\begin{gatebox}
+Three Lake behaviours that bite. The first two are completely silent; the third
+is expensive rather than loud. All three were reproduced locally.
+\begin{enumerate}[nosep]
+  \item \textbf{The root's revision wins}, silently. When the root package and a
+        dependency pin the \emph{same} dependency at different revisions, Lake
+        takes the root's. Pinning Mathlib \lean{v4.35.0} overrode \leanpool{}'s
+        \lean{v4.35.0-rc3} with no warning.
+  \item \textbf{The root's toolchain wins}, silently. A dependency pinning a
+        different toolchain does not change \file{lean-toolchain}; archive
+        sources are compiled by whatever toolchain the root declares.
+  \item \textbf{Mismatched transitive pins break the olean cache.} Lake resolves
+        each transitive dependency to one revision, so if the root's and its
+        dependency's Mathlib revisions disagree, the shared-dependency
+        revisions (\lean{aesop}, \lean{batteries}, \lean{plausible}, \lean{Qq},
+        \dots) disagree too, and \lean{lake exe cache get} refuses to run --- see
+        the transcript below. A bare \lean{lake build} then falls back to
+        compiling \emph{all} of Mathlib from source: an hour of CPU and several
+        GB of disk. The fix, which Mathlib prints itself, is to require
+        \lean{mathlib} last in \file{lakefile.toml} so that Mathlib's pins win.
+\end{enumerate}
+Keep a tiny module that imports one archive project
+(\file{AutoformalizationGuide/Pool.lean}) so that breakage surfaces as a build
+failure in a one-line file rather than in the middle of the case study.
+\end{gatebox}
+
+% Note: verbatim listings are kept OUT of the tcolorbox above on purpose, because
+% a box collects its content and verbatim environments inside it are fragile.
+\begin{lstlisting}
+Warning: your project pins different versions of some dependencies than Mathlib.
+This will cause `lake exe cache get` to compute wrong hashes.
+error: mathlib: failed to fetch cache
+\end{lstlisting}
+
+Verify that the cache actually landed instead of trusting \lean{&&}:
+
+\begin{lstlisting}
+ls .lake/packages/mathlib/.lake/build/lib/lean/Mathlib.olean   # must exist
+\end{lstlisting}
+
+\subsection{The edit--check loop}
+\todo{LSP-driven loop: \lean{lean_goal}, \lean{lean_diagnostic_messages},
+\lean{lean_hover_info}, \lean{lean_local_search}, \lean{lean_loogle},
+\lean{lean_leansearch}, \lean{lean_state_search}; the rule that
+\lean{lean_goal} succeeding does \emph{not} prove a tactic compiled; scratch
+files for \lean{#check}/\lean{#print} (banned in archive content files).}
+
+\subsection{Repository layout}
+\todo{the table from \file{README.md}: what lives where and why, including how
+the case study maps onto the archive layout when it is submitted.}

@@ -1,0 +1,58 @@
+name = "autoformalization-guide"
+version = "0.1.0"
+keywords = ["math"]
+defaultTargets = ["AutoformalizationGuide"]
+
+# Lean Pool's library is compiled in module mode, so importing its modules
+# requires the same setting here. Without it Lake warns on every legacy file
+# that imports Lean Pool.
+requiresModuleSystem = true
+
+[leanOptions]
+pp.unicode.fun = true # pretty-prints `fun a ↦ b`
+relaxedAutoImplicit = false
+weak.linter.mathlibStandardSet = true
+maxSynthPendingDepth = 3
+
+# Lean Pool: AI-maintained archive of formalized mathematics
+# (https://github.com/LeanPool/lean-pool).
+#
+# Pinned to a commit rather than a branch, so the pool cannot move underneath a
+# half-finished case study. Bump deliberately, then rebuild and fix breakage.
+[[require]]
+name = "lean-pool"
+git = "https://github.com/LeanPool/lean-pool"
+rev = "edbe5bd56f476cc2965564676b66199f281ab714"
+
+# Mathlib: pinned to Lean Pool's own revision, deliberately.
+#
+# This project tracks the archive's pins (Lean v4.35.0-rc3 and Mathlib
+# v4.35.0-rc3) rather than the newest stable release, because that is the only
+# configuration in which archive code is *tested*. Lean Pool's CI builds the
+# pool at exactly these pins, so `import LeanPool.…` works as published. Newer
+# Mathlib is not a supported configuration: at Mathlib v4.35.0 the pool's
+# `LeanPool/FiveEighthsTheorem/Basic.lean` fails with `unknown tactic` because
+# the `field_simp` tactic is no longer reachable transitively from the two
+# modules it imports (the tactic still exists; the import closure changed).
+#
+# Keep this require LAST. Lake resolves each transitive dependency to a single
+# revision, and requiring Mathlib last makes Mathlib's own pins win for shared
+# dependencies (aesop, batteries, plausible, Qq, ...). If the archive's pins won
+# instead, the manifest would disagree with Mathlib's and `lake exe cache get`
+# would refuse to run:
+#
+#   Warning: your project pins different versions of some dependencies than
+#   Mathlib. This will cause `lake exe cache get` to compute wrong hashes.
+#   error: mathlib: failed to fetch cache
+#
+# The consequence of getting that wrong is not a warning but a silent fallback
+# to compiling all of Mathlib from source.
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.35.0-rc3"
+
+# The library root is `AutoformalizationGuide.lean` and its default globs cover
+# `AutoformalizationGuide/**`, i.e. the case study.
+[[lean_lib]]
+name = "AutoformalizationGuide"

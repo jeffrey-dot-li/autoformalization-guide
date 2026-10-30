@@ -1,0 +1,49 @@
+\section{Tool reference}
+\label{app:tools}
+
+\subsection{The edit--check loop}
+\todo{only the tools this workflow actually uses, with one line each on when to
+reach for them; no attempt to be a complete reference.}
+
+\begin{longtable}{@{}p{0.30\textwidth}p{0.64\textwidth}@{}}
+\toprule
+\textbf{Tool} & \textbf{Use it for} \\
+\midrule
+\endhead
+\lean{lean_goal} & read the proof state at a position; the primary feedback signal \\
+\lean{lean_diagnostic_messages} & errors on an edited range; \lean{severity="error"} during proof work, unfiltered when cleaning \\
+\lean{lean_local_search} & does this declaration exist here? \\
+\lean{lean_hover_info} & signature and source location of a name \\
+\lean{lean_loogle} & find a lemma by type shape \\
+\lean{lean_leansearch} & find a lemma from prose \\
+\lean{lean_leanfinder} & find a concept by meaning \\
+\lean{lean_state_search} & what closes this goal \\
+\lean{lean_hammer_premise} & candidate \lean{simp} premises \\
+\lean{lean_file_outline} & structure of an unfamiliar file \\
+\lean{lean_completions} & discover an API under a namespace \\
+\lean{lean_build} & rebuild after adding imports (slow) \\
+\bottomrule
+\end{longtable}
+
+\subsection{Loogle query syntax}
+\todo{reproduce the cheat sheet from \file{assistants.md}, including the trap
+that a bare unquoted name silently returns nothing.}
+
+\subsection{Scratch-file policy}
+\todo{where \lean{#check}, \lean{#print}, \lean{#eval} and
+\lean{#print axioms} may be used: a scratch file that is never imported by the
+project, because archive content files ban diagnostic commands.}
+
+\subsection{Pre-submission checklist}
+\todo{a literal checklist to tick before opening a submission PR: builds
+warning-free, no \lean{sorry}/loopholes, axiom audit clean, headers present,
+imports specific, size caps respected, every module reachable from the index,
+project card fields complete and resolving, linters and style checker clean.}
+
+\subsection{Verbatim code excerpts}
+\todo{document the mechanism the reader should copy: excerpts live in
+\file{guide/listings/} and are included by \texttt{\textbackslash input}, so the
+guide cannot drift from the source. Example:
+\cref{lst:case-study-sanity}.}
+
+\input{listings/caseStudy-sanity}

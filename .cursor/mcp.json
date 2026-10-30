@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "lean-lsp": {
+      "type": "stdio",
+      "command": "bash",
+      "args": [
+        "-c",
+        "exec \"$PWD/scripts/start-lean-mcp.sh\""
+      ]
+    }
+  }
+}

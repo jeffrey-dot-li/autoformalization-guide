@@ -1,0 +1,104 @@
+% Shared preamble: packages, theorem environments, boxes, macros, Lean listings.
+% Keep this file boring; put content in sections/.
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{csquotes}
+\usepackage{tcolorbox}
+% Load only the libraries the boxes below need. `[most]` additionally pulls in
+% `raster` and `fill`, and `fill` requires the separate tikzfill package
+% (tikzfill.image.sty), which scheme-medium does not carry.
+\tcbuselibrary{breakable, skins}
+\usepackage{listings}
+\input{lean-style}
+
+\usepackage[
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=green!45!black,
+  urlcolor=magenta!60!black,
+  bookmarksnumbered=true
+]{hyperref}
+\usepackage[capitalise,noabbrev]{cleveref}
+
+\usepackage[backend=biber,style=alphabetic,maxbibnames=8]{biblatex}
+\addbibresource{refs.bib}
+
+% ---------------------------------------------------------------- theorem-like
+\theoremstyle{definition}
+\newtheorem{example}{Example}[section]
+\newtheorem{remark}{Remark}[section]
+
+\theoremstyle{plain}
+\newtheorem{proposition}{Proposition}[section]
+
+% ----------------------------------------------------------------------- boxes
+% One box per recurring kind of content, so that a reader can skim by shape.
+\newtcolorbox{stepbox}[1][]{
+  colback=blue!4, colframe=blue!45!black, boxrule=0.4pt, left=4pt, right=4pt,
+  breakable, title={\bfseries Step}, #1}
+\newtcolorbox{pitfallbox}[1][]{
+  colback=red!4, colframe=red!55!black, boxrule=0.4pt, left=4pt, right=4pt,
+  breakable, title={\bfseries Pitfall}, #1}
+\newtcolorbox{gatebox}[1][]{
+  colback=green!4, colframe=green!45!black, boxrule=0.4pt, left=4pt, right=4pt,
+  breakable, title={\bfseries Gate}, #1}
+
+% ---------------------------------------------------------------------- macros
+%
+% \lean typesets inline Lean code VERBATIM via \lstinline, so identifiers with
+% underscores (`lean_diagnostic_messages`, `set_option`) and other special
+% characters need no escaping. Do NOT write \_ or \& inside \lean: the content is
+% verbatim and would render the backslash literally.
+%
+% The alternative (\texttt plus hand-escaped \_) does not scale: the sources had
+% drifted into mixing \lean{lean_goal} with \lean{lean\_goal}, and every
+% unescaped underscore is a TeX error ("Missing $ inserted").
+%
+% Caveat: like all \lstinline-based macros this is fragile in moving arguments,
+% so avoid \lean inside \section{...}, \caption{...} and PDF bookmarks.
+%
+% LIMITATION (verified 2026-10-29, minimal repros in the git history):
+%   \lean can hold ASCII identifiers, and it tolerates some Unicode (→, α),
+%   but `∃` and `∀` break it with "Package Listings Error: lstinline ended by
+%   EOL." This is a listings inline-scanning quirk, not a font problem.
+%
+% The rule, which the sections follow:
+%   * \lean{...}  -- ASCII identifiers only. Underscores are safe, no escaping.
+%   * inline symbols -- write them in math mode: $\to$, $\exists!$, $\alpha$.
+%   * real Lean code -- use a block `lstlisting`, where full Unicode works.
+%     Verified zero errors and zero "Missing character" warnings for
+%     ∃ ∀ → ⟨⟩ ⦃⦄ α Γ ≤ ≠ ∈ ℕ in that context.
+%
+% TWO HARD RULES, each learned from a failure
+% (1) No backslashes inside \lean{...}. The content is not fully verbatim to
+%     listings' scanner: a raw backslash gave
+%       ! Improper alphabetic constant.  <to be read again> \input
+%     which cascaded into a malformed \input and a hang on stdin. To print a
+%     backslash, leave \lean out and use \texttt{\textbackslash ...}.
+% (2) No \lean{...} inside \section/\subsection/\caption. It is fragile in
+%     moving arguments, and hyperref reports
+%       Token not allowed in a PDF string (Unicode): removing `\lstinline'
+%     Use plain \texttt{...} there (escaping any underscore as \_).
+\newcommand{\lean}[1]{\lstinline[style=leaninline]|#1|}
+\newcommand{\decl}[1]{\lstinline[style=leaninline]|#1|}   % a declaration name
+\newcommand{\file}[1]{\lstinline[style=leaninline,basicstyle=\ttfamily\small]|#1|}
+\newcommand{\repo}{\texttt{autoformalization-guide}}
+\newcommand{\leanpool}{\textsc{Lean Pool}}
+\newcommand{\todo}[1]{\textcolor{red!70!black}{\textbf{[TODO: #1]}}}
+\newcommand{\todoC}[1]{\textcolor{orange!80!black}{\textbf{[TODO(case-study): #1]}}}
+
+% Case study naming: change these once the source paper is fixed.
+\newcommand{\casestudy}{\textsc{Case Study}}
+
+\hyphenation{Math-lib au-to-for-mal-iza-tion Lean-Pool}

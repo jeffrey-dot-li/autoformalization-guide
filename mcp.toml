@@ -1,0 +1,7 @@
+# MCP server configuration (used by .mcp.json and .cursor/mcp.json)
+
+[lean-lsp]
+# repo = "https://github.com/jeffrey-dot-li/lean-lsp-mcp"
+repo = "https://github.com/oOo0oOo/lean-lsp-mcp"
+# v0.29.0
+commit = "f28c3ae28d93cf52da38be8977936f93c3d39e39"

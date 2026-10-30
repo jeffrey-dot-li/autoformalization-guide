@@ -1,0 +1,40 @@
+\section{Packaging and registry submission}
+\label{sec:submission}
+
+\subsection{Choosing a destination}
+\todo{Mathlib (one library, human review, heavy style and generality bar),
+\leanpool{} (independent projects, deterministic gates plus LLM review,
+accepted without needing Mathlib's scope), or nowhere. Also note the
+distinction between a \emph{complete} project and a partial one: archives accept
+complete projects; a partial development belongs in a repository.}
+
+\subsection{The archive layout}
+\todo{the mapping table from \file{README.md}: case study directory
+$\to$ \lean{LeanPool/<Slug>/}, generated \lean{Imports.lean}, entry module,
+and the pool index. Note that archives typically require the project to be
+import-owning but not mutually dependent, so no cross-project imports.}
+
+\subsection{The project card}
+\todo{required metadata and what each field means; in particular
+\lean{provenance} (\lean{human} / \lean{AI} / \lean{mix}) and the rubric behind
+it, plus \lean{main_declarations} / \lean{main_results} consistency and MSC
+codes. Include a filled-in example card for the case study.}
+
+\subsection{The PR itself}
+\todo{one project, one PR; content PRs may not touch tooling; don't bundle a
+Mathlib bump; branch naming; expect an automated review and a compile-cost
+report, and read the review as mathematics feedback rather than as a gate to
+argue with.}
+
+\subsection{What actually blocks submissions}
+\todo{from the gate list: a single \lean{sorry} left behind, an accidentally
+broad import, an unregistered module, a file missing the header, a proof over
+the size cap, an axiom outside the allowed set, or a project card whose
+declaration list does not resolve. Rank these by how often they occur in
+practice.}
+
+\begin{pitfallbox}
+\todo{treating submission as a formality after ``the proofs are done''. The
+packaging requirements change the code: file splitting, import discipline,
+declaration renaming for the public surface. Budget for it.}
+\end{pitfallbox}

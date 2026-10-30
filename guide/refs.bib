@@ -1,0 +1,78 @@
+% Bibliography for the guide.
+%
+% Rules for this file:
+%   * every entry must be verifiable — no invented DOIs or arXiv numbers;
+%   * prefer the primary artifact (paper) over the implementation (repository);
+%   * keep entries here even when a footnote would do, so the reader can find
+%     the exact revision that was used.
+%
+% Verified entries below were checked against arXiv/DOI in October 2026.
+
+@inproceedings{lean4,
+  author    = {Leonardo de Moura and Sebastian Ullrich},
+  title     = {The {Lean} 4 Theorem Prover and Programming Language},
+  booktitle = {Automated Deduction -- {CADE} 28},
+  series    = {Lecture Notes in Computer Science},
+  volume    = {12699},
+  pages     = {625--635},
+  year      = {2021},
+  publisher = {Springer},
+  doi       = {10.1007/978-3-030-79876-5_37}
+}
+
+@misc{mathlib,
+  author       = {{The mathlib Community}},
+  title        = {The {Lean} Mathematical Library},
+  year         = {2019},
+  eprint       = {1910.09336},
+  archivePrefix = {arXiv},
+  primaryClass = {cs.LO},
+  doi          = {10.48550/arXiv.1910.09336},
+  howpublished = {\url{https://github.com/leanprover-community/mathlib4}},
+  note         = {Repository pinned in this project at Mathlib \texttt{v4.35.0}}
+}
+
+@misc{leanpool,
+  author       = {Vasily Ilin},
+  title        = {{Lean Pool}: An {AI}-Maintained Archive of Formalized Mathematics},
+  year         = {2026},
+  eprint       = {2609.25199},
+  archivePrefix = {arXiv},
+  primaryClass = {cs.AI},
+  doi          = {10.48550/arXiv.2609.25199},
+  howpublished = {\url{https://github.com/LeanPool/lean-pool}},
+  note         = {Repository pinned in this project at commit \texttt{edbe5bd5}}
+}
+
+@article{grandismauri2003cubical,
+  author  = {Marco Grandis and Luca Mauri},
+  title   = {Cubical sets and their site},
+  journal = {Theory and Applications of Categories},
+  volume  = {11},
+  number  = {8},
+  pages   = {185--211},
+  year    = {2003},
+  url     = {http://www.tac.mta.ca/tac/volumes/11/8/11-08.pdf},
+  note    = {The case study of \cref{sec:case-study}}
+}
+
+@misc{minif2f,
+  author       = {Kunhao Zheng and Jesse Michael Han and Stanislas Polu},
+  title        = {{MiniF2F}: A Cross-System Benchmark for Formal Olympiad-Level Mathematics},
+  year         = {2021},
+  eprint       = {2109.00110},
+  archivePrefix = {arXiv},
+  primaryClass = {cs.LG},
+  doi          = {10.48550/arXiv.2109.00110}
+}
+
+@misc{merelytrue,
+  author       = {{The merely-true project}},
+  title        = {merely-true: a repository for formalizations that do not fit {Mathlib}'s scope},
+  howpublished = {\url{https://github.com/merely-true/merely-true}},
+  year         = {2026}
+}
+
+% TODO(bibliography): add the autoformalization-literature entries the guide
+% should cite in section 1 — the recent surveys and framework papers — once
+% each is checked against arXiv. Do not paste entries you have not verified.

@@ -1,0 +1,44 @@
+\section{Statement design}
+\label{sec:statements}
+
+\subsection{Definitions first, and completely}
+\todo{the types carry the mathematics; if the definitions are wrong, no proof
+can save the statement. Write \lean{def}/\lean{structure}/\lean{class}
+declarations and nothing else until they typecheck.}
+
+\subsection{The translation table}
+\todo{a running informal$\to$Lean dictionary accumulated from the case study,
+e.g.\ sets $\to$ types, ``$f$ is a function $A \to B$'' $\to$ $\texttt{(a : A)} \to \texttt{B}$,
+``finite'' $\to$ $\texttt{[Finite}\ \alpha\texttt{]}$ or $\texttt{Fintype}\ \alpha$ depending on need,
+``there is a unique'' $\to$ $\exists!$, ``$\#S$'' $\to$ \lean{S.card},
+``nonempty'' $\to$ $\texttt{[Nonempty}\ \alpha\texttt{]}$ vs \lean{(h : s.Nonempty)}, largest
+element, monotone, eventually, etc.}
+
+\subsection{Use the library's vocabulary}
+\todo{the single highest-leverage habit: search Mathlib for the \emph{concept}
+before inventing a definition. Reusing \lean{IsMonotone}, \lean{Monotone},
+\lean{Finset}, \lean{Submodule} etc.\ means inheriting hundreds of lemmas.
+Include the Loogle/leansearch query that found each one.}
+
+\subsection{Vacuity and faithfulness}
+\todo{the failure modes that no proof effort can repair:
+\begin{itemize}[nosep]
+  \item vacuous hypotheses (a hypothesis no object satisfies);
+  \item empty-domain statements (``for all $n \ge 1$'' with \lean{Fin n});
+  \item silently stronger hypotheses than the source;
+  \item statements true for trivial reasons (both sides equal by \lean{rfl});
+  \item statements that are false as written, where the source is sloppy.
+\end{itemize}
+Techniques: instantiate the statement at small concrete cases and check it is
+not degenerate; try to prove the negation; check the hypothesis is satisfiable.}
+
+\subsection{Universe and size discipline}
+\todo{pick universes at definition time; when to use \lean{Type*},
+\lean{.1}-free statements, \lean{ULift}; why retrofitting universes is
+expensive.}
+
+\subsection{Statement review checklist}
+\todo{a short checklist to run on every statement: does it typecheck; is the
+hypothesis satisfiable; is the conclusion nontrivial; do the quantifiers match
+the source; is every source hypothesis present; is every \emph{extra} Lean
+hypothesis justified and documented as a strengthening?}

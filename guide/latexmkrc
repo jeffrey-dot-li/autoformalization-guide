@@ -1,0 +1,21 @@
+# latexmk configuration.
+#
+# This file is PERL, not TeX: comments use '#', not '%'. A leading '%' is parsed
+# as the modulus operator and latexmk aborts with
+#   "Bareword found where operator expected ... near "% latexmk configuration""
+
+# -halt-on-error is deliberate. Without it, a TeX error cascades: TeX prompts
+# for input ("Enter file name:"), and in an unattended/background build that
+# blocks on stdin forever instead of failing. A real example: a raw backslash
+# inside an \lstinline argument produced `Improper alphabetic constant', then a
+# malformed \input, then an hour-long hang killed only by the task timeout.
+# Stopping at the first error turns that into a one-second failure with a
+# line number.
+$pdflatex = 'pdflatex -halt-on-error -interaction=nonstopmode %O %S';
+
+$pdf_mode = 1;              # pdflatex
+$bibtex_use = 2;            # run biber/bibtex as needed, and clean up
+$pdf_previewer = "";
+$out_dir = "_build";
+@default_files = ("main.tex");
+$max_repeat = 5;

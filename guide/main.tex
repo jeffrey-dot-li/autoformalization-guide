@@ -1,0 +1,58 @@
+% Autoformalization Guide — main entry point.
+%
+% Build:   latexmk -pdf main.tex        (or: make)
+% Live:    latexmk -pvc -pdf main.tex
+% Clean:   latexmk -C
+%
+% Every Lean excerpt in this document must be copied verbatim from a compiling
+% file in this repository. See assistants.md ("Guide Authoring").
+
+\documentclass[11pt,a4paper]{article}
+
+\input{preamble}
+
+\title{\bfseries An Autoformalization Guide\\[0.3em]
+  \large From an informal source to a checked Lean development}
+\author{Jeffrey Li}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+\noindent
+This guide walks through autoformalization end to end: taking an informal
+mathematical source and producing a Lean~4 development that compiles without
+\lean{sorry}, uses only the accepted axioms, clears the style and size gates of a
+public archive, and can be submitted to
+\href{https://github.com/LeanPool/lean-pool}{Lean Pool}.
+It is written alongside a running case study so that every claim about the
+process is backed by code that builds. Throughout, the emphasis is on the parts
+that actually go wrong --- statement design, vacuity, and proof archaeology ---
+rather than on the mechanics of tactics.
+
+\medskip
+\noindent
+\textbf{Status:} draft. Sections marked \todo{} are outline only.
+\end{abstract}
+
+\tableofcontents
+
+\input{sections/01-introduction}
+\input{sections/02-setup}
+\input{sections/03-source-inventory}
+\input{sections/04-statement-design}
+\input{sections/05-drafting-the-skeleton}
+\input{sections/06-filling-proofs}
+\input{sections/07-verification-and-hygiene}
+\input{sections/08-registry-submission}
+\input{sections/09-case-study}
+\input{sections/10-pitfalls}
+
+\appendix
+\input{sections/A-tool-reference}
+
+\printbibliography
+
+\end{document}

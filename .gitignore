@@ -1,0 +1,45 @@
+# Lean
+/.lake
+/.cache
+
+# Devenv
+.devenv*
+devenv.local.nix
+devenv.local.yaml
+
+# direnv
+.direnv
+# The machine-global gitignore (/nix/store/...-gitignore_global) masks `.envrc`,
+# and documents this exact override. Track it, so that a fresh clone keeps the
+# `direnv allow` / devenv workflow without a manual force-add.
+!.envrc
+
+# pre-commit
+.pre-commit-config.yaml
+*.code-workspace
+
+# Secrets
+*_api_key
+
+# TeX build artifacts (guide/)
+guide/_build/
+guide/*.aux
+guide/*.bbl
+guide/*.bcf
+guide/*.blg
+guide/*.fdb_latexmk
+guide/*.fls
+guide/*.log
+guide/*.out
+guide/*.run.xml
+guide/*.synctex.gz
+guide/*.toc
+guide/**/*.aux
+guide/**/*.fls
+guide/**/*.fdb_latexmk
+guide/**/*.log
+guide/**/*.out
+guide/**/*.synctex.gz
+guide/**/*.toc
+guide/main.pdf
+!guide/.gitkeep

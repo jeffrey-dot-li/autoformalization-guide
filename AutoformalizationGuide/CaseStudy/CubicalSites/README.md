@@ -1,0 +1,144 @@
+# Case study: Grandis–Mauri cubical sites
+
+The guide's running example, moved here from `lean-homology` and ported to this
+project's pins.
+
+## Source
+
+| | |
+| --- | --- |
+| Paper | Marco Grandis and Luca Mauri, *Cubical sets and their site*, Theory and Applications of Categories **11** (2003), no. 8, 185–211 |
+| URL | <http://www.tac.mta.ca/tac/volumes/11/8/11-08.pdf> |
+| Abstract | <http://www.tac.mta.ca/tac/volumes/11/8/11-08abs.html> |
+| MSC | 18G30, 55U10, 18D10, 18C10, 20F05, 20F10 |
+
+The paper characterises the *extended cubical site* `K` (faces, degeneracies,
+connections, interchanges) by generators and relations, and by being the
+classifying category of a monoidal algebraic theory of symmetric cubical monoids.
+Analogous results are given for the restricted site `I` (faces + degeneracies) and
+the intermediate site `J` (+ connections).
+
+## Where the code came from
+
+Moved from `jeffrey-dot-li/lean-homology` at commit `4442fb84` (2026-09-09), from
+`HomologyLean/InfinityCategories/`, where it was green at Lean/Mathlib `v4.31.0`
+(`Build completed successfully (837 jobs)`, zero `sorry`, zero `admit`).
+
+Moved (the dependency closure of the cubical sites):
+
+| File | Lines |
+| --- | --- |
+| `CubicalSite.lean` | 4705 |
+| `GeneralizedReedyCategory.lean` | 315 |
+| `AbsoluteLimits.lean` | 63 |
+| `WideSubcategory.lean` | 62 |
+| `Imports.lean` | 27 (aggregate, new here) |
+
+**Left behind, deliberately:** `EilenbergZilbergCategory.lean` (1100 lines) and
+`Ch1.lean` (107 lines). Neither is imported by the cubical-sites closure.
+`EilenbergZilbergCategory` carries the EZ `Presheaf` decomposition machinery that
+the plan's Phase 5 payoff needs (skeleta, `existsUnique_minusDecomposition`), so
+bring it in when that phase starts; `Ch1.lean` contains a real `sorry` and is not
+part of this paper.
+
+## What the port needed
+
+Mathlib `v4.31.0` → `v4.35.0-rc3`: **one source change**.
+
+`CubicalSite.lean:256` had a trailing `rfl` after an `rw` that now closes the goal
+by itself (`rw` retries `rfl` internally in current Lean), which is a
+`No goals to be solved` error. Removing the redundant line was the whole port.
+
+That is a real result about this codebase, not luck: the development is built on
+stable APIs (`Fin` arithmetic, `OrderHom`, `Category` basics, `Fintype.card`), and
+the plan's deliberate decision to model objects as dimensions `ℕ` rather than
+function types avoided the dependent-type transport that usually rots across
+Mathlib bumps.
+
+## Current status
+
+- `lake build` green (1614 jobs), case study wired into the barrel via
+  `AutoformalizationGuide.CaseStudy.CubicalSites.Imports`.
+- Mathematical state, from `lean-homology/.claude/plans/cubical-sites-gr-ez.md`:
+  - site `I`: complete, including a sorry-free Berger–Moerdijk generalized Reedy
+    instance (factorization, unique comparison isos, BM cancellation axiom);
+  - site `J`: connections defined, canonical factorization complete —
+    `existsUnique_jCanonicalFactorization` (**Theorem 5.1**), axiom-clean
+    (`propext`, `Classical.choice`, `Quot.sound`, no `sorryAx`);
+  - site `K`: interchanges remain. Also remaining: bundling `J` into a category
+    and assembling its generalized Reedy instance.
+- A corrected relation is recorded in the code: Grandis–Mauri's printed absorbing
+  case of eq. (16) (`j = i-1`, `α ≠ β`) has an index error; the file proves the
+  corrected version and carries a Lean-checked counterexample to the printed one
+  (`grandisMauri_connection_face_counterexample`). That is a paper erratum found
+  by formalization — prime material for the guide.
+
+## State against the Lean Pool bar
+
+`scripts/check-gates.sh AutoformalizationGuide` — **all local gates pass**:
+
+```
+ok    no banned constructs (sorry, axiom, set_option, #check, broad import Mathlib, ...)
+ok    all files carry the copyright header
+ok    all files declare 'module'
+ok    no file over the 10000-line cap
+ok    lake build clean
+ok    build warning-free
+```
+
+`scripts/check-proof-lengths.py` — no proof body over the 200-line cap (largest 132).
+
+Axiom audit (scratch `#print axioms`, never committed) — `existsUnique_jCanonicalFactorization`
+(Theorem 5.1), `jCanonicalFactorization_unique`, `grandisMauri_connection_face_counterexample`,
+`instBMGeneralizedReedyCategoryDimNat` and `hasSection_of_surjective` all depend only on
+`propext`, `Classical.choice`, `Quot.sound`. The environment-wide audit (every compiled
+declaration, including elaborator auxiliaries) is pool CI's job.
+
+The 23 warnings recorded at the port are **cleaned** (see below); this section is kept as
+the record of what the port left behind.
+### The warning cleanup (done)
+
+23 warnings → 0, in three passes, each verified by rebuilding:
+
+| Kind | Count | Fix |
+| --- | --- | --- |
+| unused `simp` args | 6 | delete the listed argument (`Fin.val_mk` etc.) |
+| deprecated aliases | 5 | `dif_pos`/`dif_neg`/`if_neg` → `dite_eq_left`/`dite_eq_right`/`ite_eq_right` (verified same signature argument-for-argument) |
+| unused binders | 2 | rename to `_` |
+| `letI` on a prop-valued binding | 3 | `linter.style.haveILetI`: `let` is preferred |
+| flexible tactics | 7 | `simp?`/`simp_all?` to collect the suggestion, then `simp only [...]` |
+
+The flexible tactics were the only ones needing care: suggestions were collected in a single
+build (one `simp?` per site), unions taken where a `<;>` split produced four goals, and the
+successive unused-argument warnings removed. Replacing a flexible `simp` with `simp only`
+also hardens the proofs, which the pool's quality rubric favours.
+
+### Historical notes
+
+2. ~~Proof-length audit not yet run.~~ **PASSES.** `scripts/check-proof-lengths.py`
+   (which reuses the pool's own `_check_proof_sizes` rather than reimplementing the
+   rule) reports no proof body over the 200-line cap. Largest proof bodies:
+
+   | Lines | Location |
+   | --- | --- |
+   | 132 | `CubicalSite.lean:1578` |
+   | 125 | `CubicalSite.lean:889` |
+   | 104 | `CubicalSite.lean:3522` |
+   | 101 | `CubicalSite.lean:2153` |
+   | 101 | `CubicalSite.lean:2433` |
+
+   The audit is calibrated: with `PROOF_LINE_LIMIT=40` the same code path flags
+   those five, so a green run means something. Note the pool's threshold is
+   hardcoded at 200, so a non-default limit is necessarily decided locally.
+3. **File size**: 4705 lines is within the 10,000-line cap, but the plan already
+   anticipates splitting into site/maps and EZ-instance modules.
+4. **Registry metadata**: a `projects.yml` card (slug, `provenance`, source with
+   `doi`/`url`, `main_declarations`, `main_results`, `tags`, `msc`) — see
+   `guide/sections/08-registry-submission.tex`.
+
+## Note on the paper
+
+The published article contains at least one wrong index in eq. (16), so the guide
+should treat "the source is not always right" as a first-class outcome of
+autoformalization rather than a curiosity. The counterexample theorem is the
+evidence.
