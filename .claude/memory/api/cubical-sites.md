@@ -25,7 +25,27 @@ The underlying map is `f.toOrderHom` and its generation proof is `f.mem`. Ext is
 `GeneratedSite.hom_ext`, and cancellation is `GeneratedSite.cancel_epi_of_surjective` /
 `cancel_mono_of_injective`.
 
+## Pointwise identities between connections/permutations (`Fin` index arithmetic)
+
+Pattern that works (see `ExtendedCanonicalForm.lean`: `connection_comp_swap_of_lt`,
+`connection_comp_connection_comp_swap`):
+1. `decide`-check the identity at small `n` via `lean_run_code` first.
+2. `apply OrderHom.ext; funext x k`, `change` to the applied form, `by_cases hk : k = i`.
+3. Rewrite with `connection_apply_self` / `connection_apply_of_ne`, `permute_apply`,
+   `Equiv.swap_apply_of_ne_of_ne`. Use `simp only` when the same lemma must fire at two
+   nested positions (`rw` instantiates the metavariables once and stops).
+4. Close index side goals on **values**: `simp only [ne_eq, Fin.ext_iff, val_succAbove,
+   Fin.val_castSucc, Fin.val_succ]; split_ifs <;> omega`. `val_succAbove` is a local
+   helper (Mathlib has no `Fin.val_succAbove`).
+5. If the goal is `x idx₁ = x idx₂`, do `congr 1; rw [Fin.ext_iff, Equiv.swap_apply_def]`
+   *before* splitting. A brute `split_ifs <;> simp_all [Fin.succAbove]` on the unreduced
+   goal leaves nested `if`s inside `x (…)` that omega can't see.
+- After `simp_all`, conditions may be in hypotheses: use `(try split_ifs at *) <;> omega`.
+- Algebra of `connectionOp` (comm, left_comm): `revert α x y z; decide`.
+
 ## Pitfalls
+
+- `if_pos`/`if_neg` are deprecated at this pin: use `simp only [h, ↓reduceIte] at hyp`.
 
 - `ext x : 2` on a `GeneratedSite`/`CubeHom` equality does **not** introduce `x`
   (`OrderHom.ext` takes no binder pattern there). Write

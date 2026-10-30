@@ -47,13 +47,174 @@ namespace Cubical
 ## `Sₚ(j, α)` fixes `γ` (eqs. (30), (39))
 -/
 
+lemma connectionOp_comm (α x y : Fin 2) : connectionOp α x y = connectionOp α y x := by
+  revert α x y
+  decide
+
+lemma connectionOp_left_comm (α x y z : Fin 2) :
+    connectionOp α x (connectionOp α y z) = connectionOp α y (connectionOp α x z) := by
+  revert α x y z
+  decide
+
+lemma val_succAbove {n : ℕ} (p : Fin (n + 1)) (j : Fin n) :
+    (p.succAbove j : ℕ) = if (j : ℕ) < p then (j : ℕ) else (j : ℕ) + 1 := by
+  unfold Fin.succAbove
+  split_ifs <;> simp_all [Fin.lt_def]
+
+/-- `γᵢ σᵢ = γᵢ`: a connection is symmetric in the two coordinates it merges. -/
+lemma connection_comp_interchange_self (n : Dim) (i : Fin n) (α : Fin 2) :
+    (connection n i α).comp (interchange n i) = connection n i α := by
+  apply OrderHom.ext; funext x k
+  change connection n i α (permute (Equiv.swap i.castSucc i.succ) x) k = connection n i α x k
+  by_cases hk : k = i
+  · subst hk
+    rw [connection_apply_self, connection_apply_self, permute_apply, permute_apply,
+      Equiv.swap_apply_left, Equiv.swap_apply_right, connectionOp_comm]
+  · have hk' : (k : ℕ) ≠ i := Fin.val_ne_of_ne hk
+    -- Off coordinate `i`, the swap fixes the coordinate that is read.
+    rw [connection_apply_of_ne _ _ _ _ _ hk, connection_apply_of_ne _ _ _ _ _ hk, permute_apply,
+      Equiv.swap_apply_of_ne_of_ne] <;>
+    simp only [ne_eq, Fin.ext_iff, val_succAbove, Fin.val_castSucc, Fin.val_succ] <;>
+    split_ifs <;> omega
+
+/-- A swap of coordinates `i, i+1` below a connection at `a > i + 1` commutes past it. -/
+lemma connection_comp_swap_of_lt (n : Dim) (a : Fin n) (α : Fin 2) (i : ℕ) (h : i + 1 < a) :
+    (connection n a α).comp
+        (permute (Equiv.swap (⟨i, by omega⟩ : Fin (n + 1)) ⟨i + 1, by omega⟩)) =
+      (permute (Equiv.swap (⟨i, by omega⟩ : Fin n) ⟨i + 1, by omega⟩)).comp
+        (connection n a α) := by
+  apply OrderHom.ext; funext x k
+  change connection n a α (permute _ x) k = connection n a α x (Equiv.swap _ _ k)
+  by_cases hk : k = a
+  · subst hk
+    rw [Equiv.swap_apply_of_ne_of_ne (by simp [Fin.ext_iff]; omega) (by simp [Fin.ext_iff]; omega),
+      connection_apply_self, connection_apply_self, permute_apply, permute_apply,
+      Equiv.swap_apply_of_ne_of_ne (by simp [Fin.ext_iff]; omega) (by simp [Fin.ext_iff]; omega),
+      Equiv.swap_apply_of_ne_of_ne (by simp [Fin.ext_iff]; omega) (by simp [Fin.ext_iff]; omega)]
+  · have hk' : (k : ℕ) ≠ a := Fin.val_ne_of_ne hk
+    have hs : Equiv.swap (⟨i, by omega⟩ : Fin n) ⟨i + 1, by omega⟩ k ≠ a := by
+      rw [Equiv.swap_apply_def]; split_ifs <;> simp_all [Fin.ext_iff] <;> omega
+    rw [connection_apply_of_ne _ _ _ _ _ hk, connection_apply_of_ne _ _ _ _ _ hs, permute_apply]
+    congr 1
+    -- Compare coordinate values; every case is linear arithmetic.
+    rw [Fin.ext_iff, Equiv.swap_apply_def, Equiv.swap_apply_def]
+    split_ifs <;> simp only [Fin.ext_iff, val_succAbove, Fin.val_succ] at * <;>
+      (try split_ifs at *) <;> omega
+
+/-- Eq. (39), second case: `γᵢ^α γᵢ₊₁^α σᵢ = γᵢ^α γᵢ₊₁^α`, by associativity and
+commutativity of the connection operation. -/
+lemma connection_comp_connection_comp_swap (n : Dim) (i : Fin n) (α : Fin 2) :
+    (connection n i α).comp ((connection (n + 1) i.succ α).comp
+      (permute (Equiv.swap i.castSucc.castSucc i.succ.castSucc))) =
+    (connection n i α).comp (connection (n + 1) i.succ α) := by
+  apply OrderHom.ext; funext x k
+  change connection n i α (connection (n + 1) i.succ α (permute _ x)) k =
+    connection n i α (connection (n + 1) i.succ α x) k
+  by_cases hk : k = i
+  · subst hk
+    -- Both sides are `op` of the coordinates `k, k+1, k+2`, the first two swapped.
+    have hne : k.castSucc ≠ k.succ := by simp [Fin.ext_iff]
+    have hlt : k.succ.succ.succAbove k.castSucc = k.castSucc.castSucc :=
+      Fin.succAbove_of_castSucc_lt _ _ (by simp [Fin.lt_def])
+    simp only [connection_apply_self, connection_apply_of_ne (n + 1) k.succ k.castSucc α _ hne,
+      hlt, permute_apply]
+    rw [Equiv.swap_apply_left, Equiv.swap_apply_right,
+      Equiv.swap_apply_of_ne_of_ne
+        (by simp only [ne_eq, Fin.ext_iff, Fin.val_succ, Fin.val_castSucc]; omega)
+        (by simp only [ne_eq, Fin.ext_iff, Fin.val_succ, Fin.val_castSucc]; omega),
+      connectionOp_left_comm]
+  · have hk' : (k : ℕ) ≠ i := Fin.val_ne_of_ne hk
+    rw [connection_apply_of_ne _ _ _ _ _ hk, connection_apply_of_ne _ _ _ _ _ hk,
+      connection_apply_of_ne _ _ _ _ _ (Fin.succAbove_ne _ _),
+      connection_apply_of_ne _ _ _ _ _ (Fin.succAbove_ne _ _), permute_apply,
+      Equiv.swap_apply_of_ne_of_ne] <;>
+    simp only [ne_eq, Fin.ext_iff, val_succAbove, Fin.val_castSucc, Fin.val_succ] <;>
+    split_ifs <;> omega
+
+lemma KConnectionLettersCanonical.tail {a : ℕ × Fin 2} {l : List (ℕ × Fin 2)}
+    (h : KConnectionLettersCanonical (a :: l)) : KConnectionLettersCanonical l := by
+  cases l with
+  | nil => trivial
+  | cons b l => exact h.2
+
+/-- In a strictly decreasing letter list, every later index is below the head. -/
+lemma KConnectionLettersCanonical.lt_of_lookup_isSome {a : ℕ × Fin 2}
+    {l : List (ℕ × Fin 2)} (h : KConnectionLettersCanonical (a :: l)) {i : ℕ}
+    (hi : (l.lookup i).isSome) : i < a.1 := by
+  induction l generalizing a with
+  | nil => simp at hi
+  | cons b l ih =>
+      rw [List.lookup_cons] at hi
+      split at hi
+      · rename_i hib
+        rw [beq_iff_eq] at hib
+        exact hib ▸ h.1
+      · exact (ih h.2 hi).trans h.1
+
+lemma ConnectionWord.weight_cons {n m : Dim} (a : Fin n) (α : Fin 2)
+    (rest : ConnectionWord n m) (i : ℕ) :
+    (ConnectionWord.cons a α rest).weight i = if i = a then some α else rest.weight i := by
+  simp only [ConnectionWord.weight, ConnectionWord.letters, List.lookup_cons]
+  split <;> simp_all
+
+lemma ConnectionWord.weight_nil (n : Dim) (i : ℕ) : (ConnectionWord.nil n).weight i = none :=
+  rfl
+
 /-- A generator of `Sₚ(j, α)` fixes a canonical word: `γ σᵢ = γ`. -/
 lemma ConnectionWord.toOrderHom_comp_swap_of_isBlockSwap {p q : Dim}
     (γ : ConnectionWord p q) (hγ : KConnectionLettersCanonical γ.letters)
     {i : ℕ} (h : i + 1 < p) (hi : γ.IsBlockSwap i) :
     γ.toOrderHom.comp (permute (Equiv.swap ⟨i, Nat.lt_of_succ_lt h⟩ ⟨i + 1, h⟩)) =
       γ.toOrderHom := by
-  sorry
+  induction γ generalizing i with
+  | nil n => simp [ConnectionWord.IsBlockSwap, ConnectionWord.weight_nil] at hi
+  | @cons n m a α rest ih =>
+      obtain ⟨hi₁, hi₂⟩ := hi
+      change (rest.toOrderHom.comp (connection n a α)).comp _ =
+        rest.toOrderHom.comp (connection n a α)
+      rw [OrderHom.comp_assoc]
+      simp only [ConnectionWord.weight_cons] at hi₁ hi₂
+      by_cases hia : i = a
+      · -- The swap is at the first connection's own index (eq. (30)).
+        subst hia
+        have hs : Equiv.swap (⟨a, Nat.lt_of_succ_lt h⟩ : Fin (n + 1)) ⟨a + 1, h⟩ =
+            Equiv.swap a.castSucc a.succ := rfl
+        rw [hs]
+        exact congrArg rest.toOrderHom.comp (connection_comp_interchange_self n a α)
+      simp only [hia, ↓reduceIte] at hi₁ hi₂
+      -- Otherwise `i` is an index of `rest`, so `i < a`.
+      have hlt : i < a := hγ.lt_of_lookup_isSome hi₁
+      by_cases hia' : i + 1 = a
+      · -- `rest` starts with the connection at `i`, of the same weight `α` (eq. (39)).
+        simp only [hia', ↓reduceIte] at hi₂
+        cases rest with
+        | nil => simp [ConnectionWord.weight_nil] at hi₁
+        | @cons n' m b β rest' =>
+            rw [ConnectionWord.weight_cons] at hi₁ hi₂
+            have hb : i = b := by
+              by_contra hib
+              simp only [hib, ↓reduceIte] at hi₁
+              have := hγ.tail.lt_of_lookup_isSome hi₁
+              have := hγ.1
+              simp only at this
+              omega
+            subst hb
+            obtain rfl : a = b.succ := Fin.ext (by simp; omega)
+            simp only [↓reduceIte] at hi₂
+            rcases hi₂ with hi₂ | hi₂
+            · simp at hi₂
+            · obtain rfl : β = α := (Option.some_injective _ hi₂).symm
+              have hs : Equiv.swap (⟨b, Nat.lt_of_succ_lt h⟩ : Fin (n' + 1 + 1)) ⟨b + 1, h⟩ =
+                  Equiv.swap b.castSucc.castSucc b.succ.castSucc := rfl
+              rw [hs]
+              change rest'.toOrderHom.comp
+                  ((connection n' b β).comp ((connection (n' + 1) b.succ β).comp _)) =
+                rest'.toOrderHom.comp ((connection n' b β).comp (connection (n' + 1) b.succ β))
+              rw [connection_comp_connection_comp_swap]
+      · -- The swap is below `a` and commutes past the first connection.
+        have h' : i + 1 < n := by omega
+        rw [connection_comp_swap_of_lt n a α i (by omega), ← OrderHom.comp_assoc,
+          ih hγ.tail h' ⟨hi₁, by simpa only [hia', ↓reduceIte] using hi₂⟩]
 
 /-- Every permutation in `Sₚ(j, α)` fixes a canonical word (`Sₚ(j, α) ⊆ S(γ)`,
 eq. (34)). -/
@@ -100,19 +261,47 @@ step (a)–(b).
 lemma CoordinatewiseEssential.comp_permute {p q : Dim} {g : Cube p →o Cube q}
     (hg : CoordinatewiseEssential g) (π : Equiv.Perm (Fin p)) :
     CoordinatewiseEssential (g.comp (permute π)) := by
-  sorry
+  -- If `g · π` ignores coordinate `i`, then `g` ignores coordinate `π⁻¹ i`.
+  intro i hi
+  apply hg (π.symm i)
+  intro x y hxy
+  have h := hi (x ∘ π.symm) (y ∘ π.symm) fun j hj => hxy _ (π.symm.injective.ne hj)
+  have hx : permute π (x ∘ π.symm) = x := funext fun k => by simp
+  have hy : permute π (y ∘ π.symm) = y := funext fun k => by simp
+  change g (permute π (x ∘ π.symm)) = g (permute π (y ∘ π.symm)) at h
+  rwa [hx, hy] at h
+
+/-- A coordinate permutation is surjective. -/
+lemma permute_surjective {n : Dim} (π : Equiv.Perm (Fin n)) :
+    Function.Surjective ⇑(permute π) :=
+  fun x => ⟨x ∘ π.symm, funext fun k => by simp⟩
 
 /-- The degeneracy blocks of two canonical factorizations agree. -/
 lemma kCanonicalFactorization_degeneracy_dim_eq_and_heq {m n : Dim}
     {f : Cube m →o Cube n} (F G : KCanonicalFactorization f) :
     F.p = G.p ∧ HEq F.ε G.ε := by
-  sorry
+  -- `δ · γ · λ` depends on every input, so `ε` deletes exactly the coordinates `f` ignores.
+  have hu : ∀ H : KCanonicalFactorization f,
+      CoordinatewiseEssential (H.δ.toOrderHom.comp (H.γ.toOrderHom.comp (permute H.π))) :=
+    fun H => ((H.γ.coordinatewiseEssential.comp_permute H.π).comp_injective H.hδ.injective)
+  exact F.hε.dim_eq_and_heq_of_essential_postcomp_eq G.hε (hu F) (hu G)
+    (F.fac.trans G.fac.symm)
+
+/-- The image of a map is the image of the face block of its canonical
+factorization. -/
+lemma KCanonicalFactorization.range_eq {m n : Dim} {f : Cube m →o Cube n}
+    (F : KCanonicalFactorization f) : Set.range ⇑f = Set.range ⇑F.δ.toOrderHom := by
+  have hs : Function.Surjective ⇑(F.γ.toOrderHom.comp ((permute F.π).comp F.ε.toOrderHom)) :=
+    F.γ.surjective.comp ((permute_surjective F.π).comp F.hε.surjective)
+  -- `F.fac` is used through `congrArg`: rewriting with it fails, as `F`'s type mentions `f`.
+  exact (congrArg (fun v : Cube m →o Cube n => Set.range ⇑v) F.fac).symm.trans
+    (range_comp_of_surjective hs ⇑F.δ.toOrderHom)
 
 /-- The face blocks of two canonical factorizations agree. -/
 lemma kCanonicalFactorization_face_dim_eq_and_heq {m n : Dim}
     {f : Cube m →o Cube n} (F G : KCanonicalFactorization f) :
-    F.q = G.q ∧ HEq F.δ G.δ := by
-  sorry
+    F.q = G.q ∧ HEq F.δ G.δ :=
+  F.hδ.dim_eq_and_heq_of_range_eq G.hδ (F.range_eq.symm.trans G.range_eq)
 
 /-- Eq. (40), the case of a single block of consecutive indices (paper step (a)):
 for strictly monotone words onto `2¹`, `γ · λ = γ' · λ'` forces `γ = γ'` and
