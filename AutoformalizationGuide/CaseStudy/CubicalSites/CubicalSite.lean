@@ -173,13 +173,17 @@ Lemma 2.12.
 section CocubicalRelations
 
 /-- Double insertion commutation on the shifted indices:
-`i.succAbove (j.succAbove k) = j.castSucc.succAbove (i.succAbove k)` for `j ≤ i`. -/
+`i.succAbove (j.succAbove k) = j.castSucc.succAbove (i.succAbove k)` for `j ≤ i`.
+
+Mathlib proves the general two-hole identity `Fin.succAbove_succAbove_succAbove_predAbove`
+(two ways of embedding `Fin n` into `Fin (n+2)` leaving holes at `i` and `j` agree);
+this is its `j ≤ i` case, so we instantiate a library lemma rather than re-derive
+the index arithmetic. -/
 lemma succAbove_succAbove_comm {n : ℕ} (i j : Fin (n + 1)) (hij : j ≤ i) (k : Fin n) :
     i.succ.succAbove (j.succAbove k) = j.castSucc.succAbove (i.succAbove k) := by
-  apply Fin.ext
-  dsimp only [Fin.succAbove]
-  rcases i with ⟨i, hi⟩; rcases j with ⟨j, hj⟩; rcases k with ⟨k, hk⟩
-  split_ifs <;> simp at * <;> omega
+  have h := Fin.succAbove_succAbove_succAbove_predAbove j.castSucc i k
+  rw [Fin.succAbove_castSucc_of_le j i hij, Fin.predAbove_castSucc_of_le i j hij] at h
+  exact h
 
 /--
 Face/face commutation (Grandis–Mauri eq. (5)): `δⱼ^β δᵢ^α = δᵢ₊₁^α δⱼ^β` for `j ≤ i`.

@@ -83,12 +83,18 @@ axiom-injecting constants (`sorryAx`, `ofReduceBool`, ...). `native_decide` and
   every source under it, each exactly once, sorted; regenerate with
   `lake exe mk_all --module` and commit the aggregate
 - project entry module `LeanPool/<Project>.lean` mirrors the imports
-- each project needs a card in `LeanPool/projects.yml` with `slug`, `title`,
-  `summary`, `branch`, `entry_module`, `authors`, `source` (at least one of
-  `arxiv`/`doi`/`url`), `license`, `status: verified`, `provenance`,
-  `main_declarations`, `main_results`, `tags`, `msc`; `main_results[*].declaration`
-  must cover every `main_declarations` entry
-- `provenance` is `human` | `AI` | `mix`
+- each project needs a card at **`LeanPool/projects/<slug>.yaml`** — one file per
+  project. (Older checkouts have a single `LeanPool/projects.yml`; the quality
+  checker validates whichever layout it finds, so check before writing.) Fields,
+  verified against an accepted card: `slug`, `title`, `summary`, `branch`,
+  `entry_module`, `authors`, `source` (at least one of `arxiv`/`doi`/`url`,
+  plus `github_repo` and a pinned `commit`), `license`, `status: verified`,
+  `provenance`, `main_declarations`, `main_results`, `tags`, `msc`
+- `main_results` entries carry `declaration`, `informal` **and `source_ref`** —
+  the numbered statement and page range the faithfulness reviewer checks. Vague
+  provenance here is the commonest avoidable review finding
+- `main_results[*].declaration` must cover every `main_declarations` entry
+- `provenance` is `human` | `AI` | `mix` and records who wrote the *proofs*
 
 ## CI checks (run on every PR)
 
@@ -96,9 +102,9 @@ axiom-injecting constants (`sorryAx`, `ofReduceBool`, ...). `native_decide` and
 - `lake build LeanPool`
 - warning scan over the build log
 - `lake exe runLinter LeanPool`, `lake exe lint-style LeanPool`
-- `python -m lean_pool.quality --repo ..`
+- `python -m lean_pool.quality --repo ..` (also validates `LeanPool/projects/*.yaml`)
 - PR scope: content PRs may touch only `LeanPool.lean`, `LeanPool/**/*.lean`,
-  `LeanPool/projects.yml`; never mix content and infra
+  `LeanPool/projects/*.yaml`; never mix content and infra
 - never modify the checks themselves (`.github/workflows/`, `CODE_QUALITY.md`,
   `quality.py`, `scripts/nolints-style.txt`, `[leanOptions]`); fix the code
 

@@ -132,7 +132,7 @@ also hardens the proofs, which the pool's quality rubric favours.
    hardcoded at 200, so a non-default limit is necessarily decided locally.
 3. **File size**: 4705 lines is within the 10,000-line cap, but the plan already
    anticipates splitting into site/maps and EZ-instance modules.
-4. **Registry metadata**: a `projects.yml` card (slug, `provenance`, source with
+4. **Registry metadata**: a card at `LeanPool/projects/<slug>.yaml` (slug, `provenance`, source with
    `doi`/`url`, `main_declarations`, `main_results`, `tags`, `msc`) — see
    `guide/sections/08-registry-submission.tex`.
 

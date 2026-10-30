@@ -90,7 +90,7 @@ should say which phase they are in, because the failure modes differ.
 | 3. Skeleton | What is the proof's shape? | `sorry`'d declarations, dependency DAG, top level reads as an outline | `05-drafting-the-skeleton.tex` |
 | 4. Filling | What closes each goal? | Sorry-free proofs, one lemma at a time | `06-filling-proofs.tex` |
 | 5. Hygiene | Is it clean? | No warnings, no `sorry`, axiom audit, docstrings, naming | `07-verification-and-hygiene.tex` |
-| 6. Packaging | Is it acceptable to a registry? | Lean Pool layout, `Imports.lean`, `projects.yml` card | `08-registry-submission.tex` |
+| 6. Packaging | Is it acceptable to a registry? | Lean Pool layout, `Imports.lean`, `LeanPool/projects/<slug>.yaml` card | `08-registry-submission.tex` |
 | 7. Write-up | How did it actually go? | Guide prose, including where the process failed | `09-case-study.tex`, `10-pitfalls.tex` |
 
 Two rules specific to this project:
