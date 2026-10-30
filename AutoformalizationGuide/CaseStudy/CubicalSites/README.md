@@ -136,6 +136,32 @@ also hardens the proofs, which the pool's quality rubric favours.
    `doi`/`url`, `main_declarations`, `main_results`, `tags`, `msc`) — see
    `guide/sections/08-registry-submission.tex`.
 
+## Reuse audit: what Mathlib and Lean Pool already provide
+
+Searched 2026-10-29 against Mathlib `v4.35.0-rc3` and the pinned pool
+(`edbe5bd5`, 317 projects). Recorded because the answer is the novelty argument,
+and because re-running the search is otherwise repeated work.
+
+**Lean Pool: nothing reusable.** No project mentions any of our infrastructure
+names (`GeneralizedReedyCategory`, `EilenbergZilberCategory`, `CampionEZ`,
+`isIso_eqToHom`, `BergnerRezk`, `WideSubcategory`), and none formalizes cubical
+sets, connections or Reedy categories --- the `cubical`/`reedy` keyword hits are
+incidental words in unrelated analysis projects. Pool projects additionally may
+not import each other, so pool code could never be a dependency here. It is
+relevant only as prior art for the review.
+
+**Mathlib: one instantiated, two identified.**
+
+| Opportunity | Status |
+| --- | --- |
+| `Fin.succAbove_succAbove_succAbove_predAbove` (`Data/Fin/SuccPred.lean:937`) is the general two-hole embedding identity; our `succAbove_succAbove_comm` (13 uses) is its `j ≤ i` case | **done** --- instantiated via `succAbove_castSucc_of_le` and `predAbove_castSucc_of_le`; proof body 6 → 3 lines, statement unchanged |
+| `SimplexCategory.isIso_of_bijective` (`AlgebraicTopology/SimplexCategory/Basic.lean:682`) proves in 3 lines what our ~70-line block proves, via `isIso_of_reflects_iso` + `ConcreteCategory.isIso_iff_bijective` | **identified** --- requires a `ConcreteCategory` instance plus a hand-proved `ReflectsIsomorphisms`, and that instance's proof contains the same "the inverse is generated" argument we already make. It relocates work into a reusable instance that would also yield `bijective_of_isIso` and the epi/mono characterisations |
+| Mathlib's `AlgebraicTopology/Reedy/Basic.lean` (`ReedyStructure`, 226 lines) does *ordinary* Reedy via two `MorphismProperty`s --- shape-adjacent to our `WideSubcategory` + `GeneralizedReedyCategory` | **identified** --- site `I` is strict, so it could instance this and inherit `exists_fac`/`unique`/`degHom_*`, but `K`'s automorphisms force generalized Reedy, so our class stays regardless. Value is relating the two explicitly, since a reviewer will ask why both exist |
+
+**Consequence for the project card:** our infrastructure classes have no
+counterpart in Mathlib or the pool. That absence is the novelty argument, and the
+card should state it rather than leave the reviewer to discover it.
+
 ## Note on the paper
 
 The published article contains at least one wrong index in eq. (16), so the guide
