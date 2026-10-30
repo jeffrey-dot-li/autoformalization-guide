@@ -74,6 +74,15 @@ Read and discuss proofs or math concepts. **No file edits.** Full procedure: `.c
 ### Mode 8: Improve Workflow (`/improve-workflow`)
 Improve the assistant setup — instructions, skills, memory, conventions. **All config must be git-tracked** (store under the repo, not `~/.claude/`). Full procedure: `.claude/skills/improve-workflow/SKILL.md`.
 
+### Guide audience and style
+
+The guide's reader is a math researcher with **no Lean experience** who wants to
+check a result or support a submission. Archive submission (Lean Pool) is an
+optional destination, not the goal. Keep it short. Write the prose in
+ASD-STE100-flavored English (https://github.com/danyuchn/asd-ste100-skill):
+sentences of at most 25 words, no semicolons, active voice, simple tenses, no
+phrasal verbs ("set up" -> "install", "configure").
+
 ### Front matter is not a mode
 Editing `guide/**` is ordinary editing work. Treat TeX prose like code: it is
 reviewed, it must compile, and its Lean excerpts must be verifiable.
@@ -85,13 +94,13 @@ should say which phase they are in, because the failure modes differ.
 
 | Phase | Question | Deliverable | Guide chapter |
 | --- | --- | --- | --- |
-| 1. Source inventory | What is the source claiming, exactly? | List of numbered statements + informal→formal dictionary | `03-source-inventory.tex` |
-| 2. Statement design | What are the *types and definitions*? | `def`/`structure`/`class` declarations, no theorems yet | `04-statement-design.tex` |
-| 3. Skeleton | What is the proof's shape? | `sorry`'d declarations, dependency DAG, top level reads as an outline | `05-drafting-the-skeleton.tex` |
-| 4. Filling | What closes each goal? | Sorry-free proofs, one lemma at a time | `06-filling-proofs.tex` |
-| 5. Hygiene | Is it clean? | No warnings, no `sorry`, axiom audit, docstrings, naming | `07-verification-and-hygiene.tex` |
-| 6. Packaging | Is it acceptable to a registry? | Lean Pool layout, `Imports.lean`, `LeanPool/projects/<slug>.yaml` card | `08-registry-submission.tex` |
-| 7. Write-up | How did it actually go? | Guide prose, including where the process failed | `09-case-study.tex`, `10-pitfalls.tex` |
+| 1. Source inventory | What is the source claiming, exactly? | List of numbered statements + informal→formal dictionary | `03-workflow.tex` |
+| 2. Statement design | What are the *types and definitions*? | `def`/`structure`/`class` declarations, no theorems yet | `03-workflow.tex` |
+| 3. Skeleton | What is the proof's shape? | `sorry`'d declarations, dependency DAG, top level reads as an outline | `03-workflow.tex` |
+| 4. Filling | What closes each goal? | Sorry-free proofs, one lemma at a time | `03-workflow.tex` |
+| 5. Hygiene | Is it clean? | No warnings, no `sorry`, axiom audit, docstrings, naming | `03-workflow.tex` |
+| 6. Packaging | Is it acceptable to a registry? | Lean Pool layout, `Imports.lean`, `LeanPool/projects/<slug>.yaml` card | `05-sharing.tex` |
+| 7. Write-up | How did it actually go? | Guide prose, including where the process failed | `04-case-study.tex` |
 
 Two rules specific to this project:
 

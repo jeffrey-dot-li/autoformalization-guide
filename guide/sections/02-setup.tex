@@ -1,93 +1,267 @@
-\section{Setting up the project}
+\section{Setup}
 \label{sec:setup}
 
-\subsection{Toolchain and Mathlib pins}
-\todo{why pin: reproducibility, and Lean/Mathlib API churn. Explain
-\file{lean-toolchain} and \file{lakefile.toml}, and that a bump is a deliberate
-commit, not a background process.}
+This section installs five things, in this order:
 
-\repo{} does not track the newest stable release. It pins Lean and Mathlib to
-\lean{v4.35.0-rc3} --- \leanpool{}'s own pins --- because that is the only
-configuration the archive tests. The rule to state plainly, because it is the
-one readers will want to argue with:
-
-\begin{quote}
-An archive's green CI means its code builds at \emph{the archive's} pins, not at
-yours.
-\end{quote}
-
-\leanpool{}'s CI runs \lean{lake build LeanPool} against its own
-\file{lean-toolchain} and its own \file{lake-manifest.json}. No registry can test
-its content against every Mathlib revision, because a Mathlib revision is bound
-to a toolchain. Pinning the newest stable Mathlib instead produced:
-
-\begin{lstlisting}
-error: LeanPool/FiveEighthsTheorem/Basic.lean:183:9: unknown tactic
-\end{lstlisting}
-
-That is transitive-import fragility across the \lean{v4.35.0-rc3} $\to$
-\lean{v4.35.0} boundary, not a removed API: the file imports only
-\lean{Mathlib.Algebra.BigOperators.Field} and
-\lean{Mathlib.Tactic.Linarith.Frontend}, and in the release candidate that
-closure reached \lean{field_simp} while in the stable release it does not (the
-tactic still exists in \file{Mathlib/Tactic/FieldSimp.lean}; it is simply no
-longer reachable transitively). Adding that one import does fix it at
-\lean{v4.35.0} --- we verified it --- but a patch living in
-\file{.lake/packages/} is not reproducible from a fresh clone, so matching pins
-is the supported route.
-
-\subsection{Depending on a formalization archive}
-\todo{why to depend on \leanpool{} at all (reference standard, reuse, eventual
-target); the git-require shape with a pinned commit rather than a branch;
-\lean{requiresModuleSystem = true} and what module mode changes.}
-
-\begin{gatebox}
-Three Lake behaviours that bite. The first two are completely silent; the third
-is expensive rather than loud. All three were reproduced locally.
 \begin{enumerate}[nosep]
-  \item \textbf{The root's revision wins}, silently. When the root package and a
-        dependency pin the \emph{same} dependency at different revisions, Lake
-        takes the root's. Pinning Mathlib \lean{v4.35.0} overrode \leanpool{}'s
-        \lean{v4.35.0-rc3} with no warning.
-  \item \textbf{The root's toolchain wins}, silently. A dependency pinning a
-        different toolchain does not change \file{lean-toolchain}; archive
-        sources are compiled by whatever toolchain the root declares.
-  \item \textbf{Mismatched transitive pins break the olean cache.} Lake resolves
-        each transitive dependency to one revision, so if the root's and its
-        dependency's Mathlib revisions disagree, the shared-dependency
-        revisions (\lean{aesop}, \lean{batteries}, \lean{plausible}, \lean{Qq},
-        \dots) disagree too, and \lean{lake exe cache get} refuses to run --- see
-        the transcript below. A bare \lean{lake build} then falls back to
-        compiling \emph{all} of Mathlib from source: an hour of CPU and several
-        GB of disk. The fix, which Mathlib prints itself, is to require
-        \lean{mathlib} last in \file{lakefile.toml} so that Mathlib's pins win.
+  \item An agent harness, which runs the AI agent (\cref{sec:setup-harness})
+  \item Lean (\cref{sec:setup-lean})
+  \item A Lean project that contains the paper (\cref{sec:setup-project})
+  \item A connection between the agent and Lean (\cref{sec:setup-mcp})
+  \item A test of the full setup (\cref{sec:setup-test})
 \end{enumerate}
-Keep a tiny module that imports one archive project
-(\file{AutoformalizationGuide/Pool.lean}) so that breakage surfaces as a build
-failure in a one-line file rather than in the middle of the case study.
-\end{gatebox}
 
-% Note: verbatim listings are kept OUT of the tcolorbox above on purpose, because
-% a box collects its content and verbatim environments inside it are fragile.
-\begin{lstlisting}
-Warning: your project pins different versions of some dependencies than Mathlib.
-This will cause `lake exe cache get` to compute wrong hashes.
-error: mathlib: failed to fetch cache
+\Cref{sec:setup-libraries} is not an installation step. It explains what Lean,
+Mathlib and the other libraries are, so that you know what the agent searches.
+
+The commands are for macOS and Linux. On Windows, use WSL, or follow the Windows
+instructions in the documentation that each step links to.
+
+\subsection{Install an agent harness}
+\label{sec:setup-harness}
+
+An \emph{agent harness} is a program that runs an AI model in your terminal. The
+harness gives the model tools: it can read files, edit files and run commands. Each
+tool use asks for your permission until you allow it.
+
+Install the harness first. After that, the agent can do the rest of this section
+for you. If a command fails, paste the error into the agent and ask it to repair the
+problem.
+
+Three harnesses work for this guide. Pick the harness for a model that you already
+have access to. The case study used Claude Code.
+
+\begin{itemize}[nosep]
+  \item \textbf{Claude Code} needs a paid Claude plan or an Anthropic API key.
+        Documentation: \url{https://code.claude.com/docs}.
+  \item \textbf{Codex} needs a ChatGPT plan or an OpenAI API key.
+        Documentation: \url{https://developers.openai.com/codex}.
+  \item \textbf{pi} works with many model providers. It has a small core, and you
+        add packages with \texttt{pi install}.
+        Documentation: \url{https://pi.dev/docs/latest}.
+\end{itemize}
+
+Each line below installs one harness on macOS or Linux. The documentation gives the
+commands for Windows.
+
+\begin{lstlisting}[language=bash]
+curl -fsSL https://claude.ai/install.sh | bash        # Claude Code
+curl -fsSL https://chatgpt.com/codex/install.sh | sh  # Codex
+curl -fsSL https://pi.dev/install.sh | sh             # pi
 \end{lstlisting}
 
-Verify that the cache actually landed instead of trusting \lean{&&}:
+To use a harness, start it in the project folder with the command \texttt{claude},
+\texttt{codex} or \texttt{pi}.
 
-\begin{lstlisting}
-ls .lake/packages/mathlib/.lake/build/lib/lean/Mathlib.olean   # must exist
+\paragraph{The instructions file.} Each harness reads a file of project
+instructions when it starts. Codex and pi read \file{AGENTS.md}. Claude Code reads
+\file{CLAUDE.md}. Write your instructions once in \file{AGENTS.md}. Then make a
+\file{CLAUDE.md} that contains only the line \texttt{@AGENTS.md}, so that Claude
+Code reads the same file. A good first version is short:
+
+\begin{lstlisting}[language={}]
+# Project instructions
+
+We formalize Theorem 3.2 of the paper in sources/paper.tex.
+I know the mathematics. I do not know Lean: explain Lean terms when you use them.
+Never change a theorem statement without my approval.
+Before you define something, search Mathlib for an existing definition.
+Use the lean-lsp tools to check every edit.
 \end{lstlisting}
 
-\subsection{The edit--check loop}
-\todo{LSP-driven loop: \lean{lean_goal}, \lean{lean_diagnostic_messages},
-\lean{lean_hover_info}, \lean{lean_local_search}, \lean{lean_loogle},
-\lean{lean_leansearch}, \lean{lean_state_search}; the rule that
-\lean{lean_goal} succeeding does \emph{not} prove a tactic compiled; scratch
-files for \lean{#check}/\lean{#print} (banned in archive content files).}
+\paragraph{Use git.} Put the project under version control with
+\texttt{git init}. The agent edits many files. With git, you can see each change and
+undo it.
 
-\subsection{Repository layout}
-\todo{the table from \file{README.md}: what lives where and why, including how
-the case study maps onto the archive layout when it is submitted.}
+\subsection{Install Lean}
+\label{sec:setup-lean}
+
+Lean comes with \emph{elan}, a program that installs the right version of Lean
+for each project. Install elan:
+
+\begin{lstlisting}[language=bash]
+curl https://elan.lean-lang.org/elan-init.sh -sSf | sh
+\end{lstlisting}
+
+Then open a new terminal and run \lean{lean --version}. The official instructions
+for all systems are at \url{https://lean-lang.org/install}.
+
+We also recommend VS Code with the \emph{Lean~4} extension. You do not need an
+editor to write Lean, because the agent writes it. You need an editor to
+\emph{read} Lean. When the cursor is on a line of a proof, the extension shows the
+current goal: the hypotheses and what remains to prove. This view is the fastest
+way to check that a statement means what you expect.
+
+\subsection{Lean, Mathlib and other libraries}
+\label{sec:setup-libraries}
+
+\paragraph{Lean} is a programming language and a proof assistant
+\cite{lean4}. A small part of Lean, the \emph{kernel}, checks every proof. You
+must trust the kernel and the three standard axioms (propositional
+extensionality, choice and quotient soundness). You do not need to trust anything
+else, and that includes the agent.
+
+\paragraph{Mathlib} is the main library of mathematics for Lean
+\cite{mathlib}. It contains a large part of undergraduate mathematics and
+much graduate mathematics. Each addition to Mathlib gets a strict human review.
+Mathlib changes every day, so each project uses one fixed version of it.
+
+\paragraph{Other libraries} hold mathematics that is not in Mathlib:
+
+\begin{itemize}[nosep]
+  \item \textbf{Tau Ceti} (\url{https://github.com/TauCetiProject/TauCeti}) is a
+        library that AI contributors write, from roadmaps that humans write. The
+        Lean FRO and the Mathlib Initiative incubate it. It depends on the newest
+        Mathlib.
+  \item \textbf{Lean Pool} (\url{https://github.com/LeanPool/lean-pool}) is an
+        archive of independent formalization projects \cite{leanpool}. Each
+        project must pass automatic checks: no gaps, no extra axioms, no
+        warnings.
+  \item \textbf{Reservoir} (\url{https://reservoir.lean-lang.org}) is an index of
+        Lean packages. Search it for a package about your subject.
+\end{itemize}
+
+\paragraph{Search tools.} The names of results in Mathlib are not easy to guess.
+Three search engines find them:
+
+\begin{itemize}[nosep]
+  \item \textbf{Loogle} (\url{https://loogle.lean-lang.org}) finds a lemma from
+        the shape of its statement.
+  \item \textbf{LeanSearch} (\url{https://leansearch.net}) finds a lemma from a
+        description in English.
+  \item \textbf{Lean Finder} finds a concept from a description in English.
+\end{itemize}
+
+You do not need to learn these tools. The agent uses them through the connection
+of \cref{sec:setup-mcp}. Your part is to ask the right questions. For example:
+``Which of the definitions in Section~2 of the paper are already in Mathlib?'' and
+``Is Lemma~4.1 a special case of a Mathlib result?'' Each result that a library
+already proves is work that you do not do.
+
+\begin{pitfallbox}
+A library depends on one version of Mathlib. If you use a library, use its
+versions of Lean and Mathlib. Copy its \file{lean-toolchain} file into your
+project, and require its Mathlib version in \file{lakefile.toml}. The case study
+first used a newer Mathlib than Lean Pool used. Lean gave no warning when it
+selected the versions. The build then failed with \texttt{unknown tactic}
+in a Lean Pool file.
+\end{pitfallbox}
+
+\subsection{Create the project}
+\label{sec:setup-project}
+
+A Lean project is a folder that \emph{Lake}, the Lean build tool, manages. This
+command makes a project that depends on Mathlib:
+
+\begin{lstlisting}[language=bash]
+lake +leanprover-community/mathlib4:lean-toolchain new myproject math
+cd myproject
+lake exe cache get
+lake build
+\end{lstlisting}
+
+The command \texttt{lake exe cache get} downloads a compiled copy of Mathlib.
+Without it, \texttt{lake build} compiles all of Mathlib on your computer, which
+takes hours.
+
+\paragraph{Put the paper in the project.} Make a folder \file{sources/} and put
+the paper in it. Also put in any paper that the proof cites for a step that you
+want to check. The agent can then read the paper as easily as it reads the code.
+Write the location of the paper into \file{AGENTS.md}.
+
+\paragraph{Use the TeX source if you can.} The TeX source gives the agent the exact
+formulas, the equation numbers and your macros. For an arXiv paper, the
+\emph{TeX source} link on the abstract page downloads it. If the paper is your own,
+use your working copy.
+
+\paragraph{If you only have a PDF,} the agent reads it in one of three ways:
+
+\begin{itemize}[nosep]
+  \item \textbf{Directly.} Claude Code reads PDF files, page by page. Give it a
+        page range for a long paper.
+  \item \textbf{As text.} The command \texttt{pdftotext -layout paper.pdf
+        paper.txt} (from the \emph{poppler} package) makes a text file that every
+        agent can read. Use this method if your harness does not read PDF files.
+  \item \textbf{As images.} The command \texttt{pdftoppm -png -r 150 paper.pdf
+        page} makes one image for each page. Claude Code, Codex and pi can all
+        read images. Pi also has packages that read PDF files. A package can run
+        code on your computer, so read its source before you install it.
+\end{itemize}
+
+\begin{pitfallbox}
+Text that \texttt{pdftotext} extracts is correct for the structure and incorrect
+for the formulas. In the case study, subscripts and superscripts were lost. A
+face map $\delta^{\alpha}_{j}$ became two separate letters, and the symbol
+$\geq$ became the word \texttt{greaterorequalslant}. Tell the agent to use the text to find
+a statement. Then tell it to read the formula from the TeX source or from a page
+image.
+\end{pitfallbox}
+
+\subsection{Connect the agent to Lean}
+\label{sec:setup-mcp}
+
+The \emph{Model Context Protocol} (MCP) is a standard way to give an agent more
+tools. The MCP server \emph{lean-lsp-mcp}
+(\url{https://github.com/oOo0oOo/lean-lsp-mcp}) connects the agent to Lean. With
+it, the agent can:
+
+\begin{itemize}[nosep]
+  \item Read the goal at each line of a proof.
+  \item Read the errors and warnings of one file, in seconds.
+  \item Search Mathlib with Loogle, LeanSearch and Lean Finder.
+  \item Ask which lemmas can close a given goal.
+\end{itemize}
+
+Without this server, the agent must build the full project to see one error. That
+is slower, and the agent cannot see the goals at all. Do these steps in the
+project folder:
+
+\begin{enumerate}[nosep]
+  \item Install \emph{uv}, which runs the server:
+        \texttt{curl -LsSf https://astral.sh/uv/install.sh | sh}.
+  \item Run \texttt{lake build} once. The server starts Lean in the project. If the
+        first build is slow, the harness can stop the server.
+  \item Register the server with your harness:
+\end{enumerate}
+
+\begin{lstlisting}[language=bash]
+claude mcp add lean-lsp -s project uvx lean-lsp-mcp    # Claude Code
+codex mcp add lean-lsp -- uvx lean-lsp-mcp             # Codex
+\end{lstlisting}
+
+The Claude Code command writes the file \file{.mcp.json} into the project. Pi reads
+the same file, either with its built-in MCP support or with the package
+\texttt{pi-mcp-adapter}. For pi without Claude Code, write the file yourself:
+
+\begin{lstlisting}[language={}]
+{
+  "mcpServers": {
+    "lean-lsp": { "command": "uvx", "args": ["lean-lsp-mcp"] }
+  }
+}
+\end{lstlisting}
+
+\begin{pitfallbox}
+Start the harness in the project folder. The server uses the folder where the
+harness starts as the Lean project. If you start the harness in a different
+project, the agent gets errors and goals from that project. Nothing tells you that
+this happened.
+\end{pitfallbox}
+
+\subsection{Test the setup}
+\label{sec:setup-test}
+
+Start the harness in the project folder, and give the agent two tasks:
+
+\begin{enumerate}[nosep]
+  \item ``Make a file with the theorem \texttt{2 + 2 = 4} and a proof. Check it
+        with the lean-lsp tools, and tell me the result.'' The agent must report
+        that the file has no errors.
+  \item ``Find the Mathlib theorem which says that a continuous function on a
+        compact set has bounded values.'' The agent must use a search tool and give the
+        name of a theorem.
+\end{enumerate}
+
+If the agent builds the project with \texttt{lake build} instead of the lean-lsp
+tools, the connection of \cref{sec:setup-mcp} does not work. Ask the agent to find
+the cause.

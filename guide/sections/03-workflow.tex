@@ -1,0 +1,24 @@
+\section{The workflow}
+\label{sec:workflow}
+
+\todo{one short subsection per step, written for a reader with no Lean. Each step
+says what the researcher does and what the agent does. Draft list:
+\begin{enumerate}[nosep]
+  \item Read the paper as a list of numbered statements. Decide the scope: the
+        main theorem and the statements on its path. The agent makes the list,
+        and you correct it.
+  \item Search the libraries (\cref{sec:setup-libraries}) for each definition and
+        each cited result.
+  \item Write the definitions and the statements, with every proof left as
+        \lean{sorry}. You read every statement. Teach the reader to read a Lean
+        statement: hypotheses, quantifiers, implicit arguments, coercions.
+  \item Test each statement before any proof: a small concrete case, a check that
+        the hypotheses are satisfiable, and an attempt to prove the negation.
+  \item Let the agent fill the proofs, one lemma at a time.
+  \item Check the result: no \lean{sorry}, and an axiom check of the main theorem.
+\end{enumerate}
+Keep the useful parts of the old chapters: vacuous and unfaithful statements, and
+the rule that a statement must not change without approval.}
+
+\todo{what to do when a proof attempt fails because the statement is false: this
+is how the case study found its errata (\cref{sec:case-study}).}

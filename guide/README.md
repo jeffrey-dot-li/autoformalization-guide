@@ -37,9 +37,7 @@ shell); the `require-tex` guard fails with a clear message if it is missing.
 
 ## Writing it in one sitting
 
-The chapters are ordered as the seven phases of the workflow, so the guide is
-written in the same order as the development: inventory, statements, skeleton,
-proofs, hygiene, packaging, then the case study and the pitfalls catalogue are
-filled in from notes recorded *during* the earlier phases. Pitfalls recorded
+The chapters are: introduction, setup, workflow, case study, sharing. Write the
+case study from notes recorded *during* the formalization. Pitfalls recorded
 after the fact tend to be retrospective fiction — record them as they happen,
 in the `\todoC{}` markers or next to the code.
