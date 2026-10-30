@@ -2,6 +2,20 @@
 
 General tactics and Lean patterns. Read this before starting any proof work.
 
+## Tooling: lean-lsp MCP + Edit, not ad-hoc Python (user preference, 2026-10-30)
+
+The user asked to stop using custom `python3 - <<EOF` string-replace scripts.
+- **Edits:** the `Edit`/`Write` tools (the MCP does not edit files).
+- **Feedback:** `lean_diagnostic_messages` (`severity="error"` while proving),
+  `lean_goal`, `lean_hover_info`, `lean_local_search`; scratch checks and `decide`
+  experiments via `lean_run_code`, not `lake env lean <scratch>`.
+- **`lake build`:** only after adding imports or for the final gate / pre-commit check.
+- The repo's own gate scripts (`scripts/check-gates.sh`,
+  `uv run --with pyyaml python3 scripts/check-proof-lengths.py`) stay; they are the
+  pool's checks, not ad-hoc tooling.
+- If the LSP serves stale imports after a rebuild, restart it with `lean_build`
+  instead of falling back to the command line.
+
 ## Goal state discipline (CRITICAL)
 
 **Keep intermediate goals compact.** Bloated goals make it impossible for the user to
