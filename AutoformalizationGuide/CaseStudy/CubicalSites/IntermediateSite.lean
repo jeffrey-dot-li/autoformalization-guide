@@ -5,7 +5,7 @@ Authors: Jeffrey Li
 -/
 module
 
-public import AutoformalizationGuide.CaseStudy.CubicalSites.GeneratedSite
+public import AutoformalizationGuide.CaseStudy.CubicalSites.CubicalSite
 
 /-!
 # The intermediate cubical site `J`
@@ -44,9 +44,9 @@ lemma ConnectionWord.isJGen {p q : Dim} (γ : ConnectionWord p q) :
 /-- A connection word has a section made of faces: inserting the unit `α`
 immediately after coordinate `i` is a section of `γᵢ,α`. -/
 lemma ConnectionWord.exists_faceSection {p q : Dim} (γ : ConnectionWord p q) :
-    ∃ t : q ⟶ p, IsFaceComposite t ∧ γ.toOrderHom.comp t.toOrderHom = OrderHom.id := by
+    ∃ t : 𝕀 q ⟶ 𝕀 p, IsFaceComposite t ∧ γ.toOrderHom.comp t.toOrderHom = OrderHom.id := by
   induction γ with
-  | nil n => exact ⟨𝟙 n, (IsFaceAtom.id n).isComposite, rfl⟩
+  | nil n => exact ⟨𝟙 (𝕀 n), (IsFaceAtom.id n).isComposite, rfl⟩
   | @cons n m i α rest ih =>
       obtain ⟨t, ht, htγ⟩ := ih
       refine ⟨t ≫ faceHom n i.succ α, .comp ht (IsFaceAtom.face n i.succ α).isComposite, ?_⟩
@@ -71,12 +71,12 @@ lemma JFactorization.exists_section {m n : Dim} {f : Cube m →o Cube n}
       (F.γ.toOrderHom.comp F.ε.toOrderHom).comp t = OrderHom.id := by
   obtain ⟨sε, hsε⟩ := F.hε.hasSection
   obtain ⟨tγ, -, htγ⟩ := F.γ.exists_faceSection
-  refine ⟨sε.toOrderHom.comp tγ.toOrderHom, .comp tγ.isGen sε.isGen, ?_⟩
+  refine ⟨sε.toOrderHom.comp tγ.toOrderHom, .comp tγ.mem sε.mem, ?_⟩
   apply OrderHom.ext; funext x
   -- `γ (ε (sε (tγ x))) = γ (tγ x) = x`.
   change F.γ.toOrderHom (F.ε.toOrderHom (sε.toOrderHom (tγ.toOrderHom x))) = x
   rw [show F.ε.toOrderHom (sε.toOrderHom (tγ.toOrderHom x)) = tγ.toOrderHom x from
-    congrArg (fun u : F.p ⟶ F.p => u.toOrderHom (tγ.toOrderHom x)) hsε]
+    congrArg (fun u : 𝕀 F.p ⟶ 𝕀 F.p => u.toOrderHom (tγ.toOrderHom x)) hsε]
   exact congrArg (fun u : Cube F.q →o Cube F.q => u x) htγ
 
 /-- The `δ · γ · ε` factorization of a `J`-map is a split surjection `γ · ε`
@@ -85,8 +85,8 @@ instance : HasSplitFactorization IsJGen where
   exists_fac {X Y} f := by
     obtain ⟨F⟩ := exists_jFactorization f.mem
     obtain ⟨t, ht, hts⟩ := F.exists_section
-    exact ⟨⟨F.q⟩, ⟨F.γ.toOrderHom.comp F.ε.toOrderHom, .comp (.restricted F.ε.isGen)
-        F.γ.isJGen⟩, ⟨t, .restricted ht⟩, ⟨F.δ.toOrderHom, .restricted F.δ.isGen⟩,
+    exact ⟨⟨F.q⟩, ⟨F.γ.toOrderHom.comp F.ε.toOrderHom, .comp (.restricted F.ε.mem)
+        F.γ.isJGen⟩, ⟨t, .restricted ht⟩, ⟨F.δ.toOrderHom, .restricted F.δ.mem⟩,
       GeneratedSite.hom_ext hts, F.hδ.injective, GeneratedSite.hom_ext F.fac⟩
 
 /-- The intermediate site `J` is a Berger–Moerdijk generalized Reedy category,
@@ -94,16 +94,16 @@ graded by dimension. -/
 instance : BMGeneralizedReedyCategory IntermediateSite ℕ := inferInstance
 
 /-- The inclusion `I ⥤ J` of the restricted site into the intermediate site. -/
-def restrictedToIntermediate : Dim ⥤ IntermediateSite where
-  obj n := ⟨n⟩
-  map f := ⟨f.toOrderHom, .restricted f.isGen⟩
+def restrictedToIntermediate : RestrictedSite ⥤ IntermediateSite where
+  obj X := ⟨X.dim⟩
+  map f := ⟨f.toOrderHom, .restricted f.mem⟩
 
 instance : restrictedToIntermediate.Faithful where
-  map_injective h := CubeHom.ext (congrArg GeneratedSite.Hom.toOrderHom h)
+  map_injective h := GeneratedSite.hom_ext (by injection h)
 
 /-- The inclusion `I ⥤ J` is a Reedy functor: it preserves injective maps,
 surjective maps and dimensions. -/
-def restrictedToIntermediateReedy : ReedyFunctor Dim IntermediateSite ℕ where
+def restrictedToIntermediateReedy : ReedyFunctor RestrictedSite IntermediateSite ℕ where
   toFunctor := restrictedToIntermediate
   map_plus _ hf := hf
   map_minus _ hf := hf

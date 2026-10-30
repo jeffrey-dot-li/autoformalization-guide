@@ -60,8 +60,8 @@ Mathlib bumps.
 - `lake build` green (1614 jobs), case study wired into the barrel via
   `AutoformalizationGuide.CaseStudy.CubicalSites.Imports`.
 - Mathematical state, from `lean-homology/.claude/plans/cubical-sites-gr-ez.md`:
-  - site `I`: complete, including a sorry-free Berger–Moerdijk generalized Reedy
-    instance (factorization, unique comparison isos, BM cancellation axiom);
+  - site `I`: complete, `RestrictedSite := GeneratedSite IsGen` with its Berger–Moerdijk
+    generalized Reedy instance;
   - site `J`: connections defined, canonical factorization complete —
     `existsUnique_jCanonicalFactorization` (**Theorem 5.1**), axiom-clean
     (`propext`, `Classical.choice`, `Quot.sound`, no `sorryAx`);
@@ -82,17 +82,19 @@ followed by an injection of `P`. Two observations made this generic:
 
 - *bijective ⇒ iso needs no generators.* A bijection of the finite set `2ⁿ` has finite
   order `k + 1`, so `f^[k]` is its inverse, and it is a composite of copies of `f`. This
-  replaces the I-specific factor-and-split argument (`isIso_of_bijective` in
-  `CubicalSite.lean`).
+  replaced I's own factor-and-split argument.
 - *K needs one relation, not table (29).* `K` contains every permutation (Mathlib's
   `mclosure_swap_castSucc_succ`), so `permute π ∘ δⱼ = δ_{π⁻¹ j} ∘ permute π'` covers all
   four interchange/face cases of (29) at once. Postcomposing the face block with a
   `J`-map is handled by `exists_jFactorization`. The four index cases of (29) were checked
   by `decide` at `n = 3` before this route was chosen, but they are not needed.
 
-The I site keeps its own hand-written instance on `Dim`; porting it onto
-`GeneratedSite IsGen` would delete ~200 lines but rename the I category's object type.
-It is a refactor candidate for the pool submission.
+I was then moved onto the same construction: `RestrictedSite := GeneratedSite IsGen`, with
+`𝕀 n` the `n`-cube. The I-site predicates (`IsFaceComposite`, `IsDegeneracyComposite`, …)
+stay indexed by `Dim`, and only morphism types changed (`n ⟶ m` became `𝕀 n ⟶ 𝕀 m`), so
+the J development needed no proof changes. The hand-written `CubeHom` category,
+cancellation lemmas and Reedy instance were deleted, and `CubicalSite.lean` went from
+4718 to 4440 lines. The full build was green on the first attempt after the rewrite.
 - A corrected relation is recorded in the code: Grandis–Mauri's printed absorbing
   case of eq. (16) (`j = i-1`, `α ≠ β`) has an index error; the file proves the
   corrected version and carries a Lean-checked counterexample to the printed one
@@ -116,7 +118,7 @@ ok    build warning-free
 
 Axiom audit (scratch `#print axioms`, never committed) — `existsUnique_jCanonicalFactorization`
 (Theorem 5.1), `jCanonicalFactorization_unique`, `grandisMauri_connection_face_counterexample`,
-`instBMGeneralizedReedyCategoryDimNat` and `hasSection_of_surjective` all depend only on
+`instBMGeneralizedReedyCategoryRestrictedSiteNat` (and the J/K instances) all depend only on
 `propext`, `Classical.choice`, `Quot.sound`. The environment-wide audit (every compiled
 declaration, including elaborator auxiliaries) is pool CI's job.
 

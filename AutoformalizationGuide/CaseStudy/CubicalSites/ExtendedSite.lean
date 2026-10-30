@@ -145,9 +145,9 @@ lemma isKGen_permute {n : Dim} (π : Equiv.Perm (Fin n)) : IsKGen n n (permute �
 
 /-- A permutation applied after a face composite is a face composite applied
 after a permutation. -/
-lemma IsFaceComposite.permute_comp {p m : Dim} {δ : p ⟶ m} (hδ : IsFaceComposite δ)
+lemma IsFaceComposite.permute_comp {p m : Dim} {δ : 𝕀 p ⟶ 𝕀 m} (hδ : IsFaceComposite δ)
     (π : Equiv.Perm (Fin m)) :
-    ∃ (δ' : p ⟶ m) (π' : Equiv.Perm (Fin p)), IsFaceComposite δ' ∧
+    ∃ (δ' : 𝕀 p ⟶ 𝕀 m) (π' : Equiv.Perm (Fin p)), IsFaceComposite δ' ∧
       (permute π).comp δ.toOrderHom = δ'.toOrderHom.comp (permute π') := by
   induction hδ with
   | atom hδ =>
@@ -167,7 +167,7 @@ lemma IsFaceComposite.permute_comp {p m : Dim} {δ : p ⟶ m} (hδ : IsFaceCompo
 /-- A `K`-map in split form: a split surjection of `K` followed by a face
 composite. -/
 def KSplitFactorization {n m : Dim} (f : Cube n →o Cube m) : Prop :=
-  ∃ (q : Dim) (s : Cube n →o Cube q) (t : Cube q →o Cube n) (δ : q ⟶ m),
+  ∃ (q : Dim) (s : Cube n →o Cube q) (t : Cube q →o Cube n) (δ : 𝕀 q ⟶ 𝕀 m),
     IsKGen n q s ∧ IsKGen q n t ∧ s.comp t = OrderHom.id ∧ IsFaceComposite δ ∧
       δ.toOrderHom.comp s = f
 
@@ -180,10 +180,10 @@ lemma KSplitFactorization.comp {n m k : Dim} {f : Cube n →o Cube m}
   induction hg generalizing n with
   | intermediate hg =>
       obtain ⟨q, s, t, δ, hs, ht, hst, hδ, rfl⟩ := hf
-      obtain ⟨F⟩ := exists_jFactorization (.comp (.restricted δ.isGen) hg)
+      obtain ⟨F⟩ := exists_jFactorization (.comp (.restricted δ.mem) hg)
       obtain ⟨t', ht', hst'⟩ := F.exists_section
       refine ⟨F.q, (F.γ.toOrderHom.comp F.ε.toOrderHom).comp s, t.comp t', F.δ,
-        .comp hs (.intermediate (.comp (.restricted F.ε.isGen) F.γ.isJGen)),
+        .comp hs (.intermediate (.comp (.restricted F.ε.mem) F.γ.isJGen)),
         .comp (.intermediate (.restricted ht')) ht, ?_, F.hδ, ?_⟩
       · rw [OrderHom.comp_assoc, ← OrderHom.comp_assoc s, hst, OrderHom.id_comp, hst']
       · rw [← OrderHom.comp_assoc, F.fac, OrderHom.comp_assoc]
@@ -201,7 +201,7 @@ lemma KSplitFactorization.comp {n m k : Dim} {f : Cube n →o Cube m}
 /-- Every `K`-map is a split surjection followed by a face composite. -/
 lemma IsKGen.kSplitFactorization {n m : Dim} {f : Cube n →o Cube m} (hf : IsKGen n m f) :
     KSplitFactorization f :=
-  KSplitFactorization.comp ⟨n, OrderHom.id, OrderHom.id, 𝟙 n,
+  KSplitFactorization.comp ⟨n, OrderHom.id, OrderHom.id, 𝟙 (𝕀 n),
     .intermediate (.restricted (.id n)), .intermediate (.restricted (.id n)), rfl,
     (IsFaceAtom.id n).isComposite, rfl⟩ hf
 
@@ -216,7 +216,7 @@ abbrev ExtendedSite : Type := GeneratedSite IsKGen
 instance : HasSplitFactorization IsKGen where
   exists_fac {X Y} f := by
     obtain ⟨q, s, t, δ, hs, ht, hst, hδ, hfac⟩ := f.mem.kSplitFactorization
-    exact ⟨⟨q⟩, ⟨s, hs⟩, ⟨t, ht⟩, ⟨δ.toOrderHom, .intermediate (.restricted δ.isGen)⟩,
+    exact ⟨⟨q⟩, ⟨s, hs⟩, ⟨t, ht⟩, ⟨δ.toOrderHom, .intermediate (.restricted δ.mem)⟩,
       GeneratedSite.hom_ext hst, hδ.injective, GeneratedSite.hom_ext hfac⟩
 
 /-- The extended site `K` is a Berger–Moerdijk generalized Reedy category,

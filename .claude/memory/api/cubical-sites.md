@@ -14,6 +14,17 @@ are three-line instantiations; the only real work is the split factorization.
   `IsFaceComposite.permute_comp` (uniform; avoids the 4-case relation (29)).
 - J split section: `JFactorization.exists_section`.
 
+## The I site is `RestrictedSite := GeneratedSite IsGen`
+
+There is no category instance on `Dim` any more (no `CubeHom`). Morphisms of I are
+`𝕀 n ⟶ 𝕀 m`, where `𝕀 n : RestrictedSite` is an abbrev for `⟨n⟩`. Write `𝟙 (𝕀 n)` and
+`𝕀 (n + 1)` (not `𝕀 n + 1`). The I predicates (`IsFaceAtom`, `IsFaceComposite`,
+`IsDegeneracyComposite`) stay indexed by `Dim`, so `subst`/`le_antisymm` on dimensions
+still work; `eqToHom_of_dim_eq` takes `h : n = m` and returns `eqToHom (congrArg 𝕀 h)`.
+The underlying map is `f.toOrderHom` and its generation proof is `f.mem`. Ext is
+`GeneratedSite.hom_ext`, and cancellation is `GeneratedSite.cancel_epi_of_surjective` /
+`cancel_mono_of_injective`.
+
 ## Pitfalls
 
 - `ext x : 2` on a `GeneratedSite`/`CubeHom` equality does **not** introduce `x`
