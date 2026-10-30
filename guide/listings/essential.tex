@@ -1,0 +1,7 @@
+% Verbatim excerpt from AutoformalizationGuide/CaseStudy/CubicalSites/ExtendedCanonicalFormCounterexample.lean.
+\begin{lstlisting}[caption={A statement that Lean checks by trying every input.},label={lst:essential}]
+lemma coordinatewiseEssential_balancedConnection :
+    CoordinatewiseEssential balancedConnection := by
+  unfold CoordinatewiseEssential CoordinateIndependent
+  decide
+\end{lstlisting}

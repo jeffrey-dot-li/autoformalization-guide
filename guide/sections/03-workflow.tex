@@ -68,22 +68,93 @@ If you do not understand a statement, ask the agent to explain it in words, and 
 give an example. If the example does not match your idea, the statement is wrong.
 
 \subsection{Test the statements}
+\label{sec:testing}
 
-A proof cannot repair a bad statement, so test the statements before you spend work
-on proofs. Four tests find most problems:
+A proof cannot repair a bad statement. Test the statements before you spend work
+on proofs. The best test for a beginner is to let Lean compute on small finite
+cases. You do not need to know how Lean does it.
+
+\paragraph{Why it works.} Many objects in a paper have a finite version. The cube
+$2^n$ has $2^n$ points for each value of $n$. For a small $n$, there are only a few
+inputs, and Lean can try all of them. The Lean tactic \lean{decide} does this. If the
+statement is true for every input, \lean{decide} proves it. If it is false for one
+input, \lean{decide} says so, and the statement is wrong.
+
+\paragraph{An example.} \Cref{lst:connectionop} defines how a connection merges two
+values. A value of the cube is 0 or 1, and the weight $\alpha$ selects $\max$ or
+$\min$.
+
+\input{listings/connectionop}
+
+We want to know if the maps that are built from this definition do what the paper
+says. \Cref{lst:balanced} has an answer for one case. The lemma
+\lean{balancedConnection_apply} says that the composite of three connections
+computes $\min(\max(x_0, x_1), \max(x_2, x_3))$. The proof is two lines:
+\lean{revert x} and \lean{decide}. Lean tries all 16 inputs of the 4-cube. The
+formula on the right side is the formula that we expect from the paper. The
+definitions on the left side are the definitions that the agent wrote. The check
+passes only if the two agree. If we had made an error in an index, for example if a
+connection merged coordinates 1 and 2 instead of 0 and 1, the check would fail. We
+tried this change, and Lean answered that the statement is false.
+
+\Cref{lst:essential} is a second example. It says that the same map depends on
+each of its four inputs. Lean checks this over all inputs as well.
+
+\input{listings/essential}
+
+\paragraph{The recipe.} Give the agent this instruction for each definition and
+each identity of the paper:
 
 \begin{enumerate}[nosep]
-  \item \textbf{A concrete case.} Ask the agent to compute both sides of the statement
-        for a small example, and to compare the result with a case that you know.
-  \item \textbf{Satisfiable hypotheses.} Ask the agent to show an object that has all
-        the hypotheses. If no such object exists, the theorem is true for a trivial
-        reason, and it says nothing.
-  \item \textbf{The negation.} Ask the agent to try to prove that the statement is
-        false. For a finite example, Lean can often decide this by computation.
-  \item \textbf{Read the unused hypotheses.} If Lean reports that a hypothesis is not
-        used, find out why. Either the proof is simpler than the paper, or the
-        statement is not the one that you meant.
+  \item Write down the behavior that you expect, in a way that is independent of the
+        definition. Use a formula from the paper, a table of values, or an
+        example that the paper computes by hand.
+  \item State that the definition has this behavior, for a small value of the size
+        parameter $n$. Use $n = 0$, 1, 2 and 3.
+  \item Prove the statement with \lean{decide}.
+  \item If Lean says that the statement is false, do not change the test to make it
+        pass. Find out which is wrong: the definition, the expected behavior, or the
+        reading of the paper.
 \end{enumerate}
+
+Include the smallest values of $n$ in every test, including $n = 0$. Many errors are
+off by one, and they appear at the edge of the range.
+
+\paragraph{What to test.}
+
+\begin{itemize}[nosep]
+  \item \textbf{Each definition,} against an example that the paper computes.
+  \item \textbf{Each identity} that the paper states between the generators. In the
+        case study, these are the relations between faces, degeneracies and
+        connections. Test them at $n = 2$ and $n = 3$, with every choice of the
+        indices.
+  \item \textbf{Each hypothesis,} to see that an object exists that has it. If you
+        cannot find one, the theorem is vacuous.
+  \item \textbf{The main claim,} for small cases. If the claim is false for one
+        small case, you have found an error, and you have a counterexample.
+\end{itemize}
+
+The last item found the error in Theorem 8.1. The proof of the counterexample
+contains a \lean{decide} check over all the words and all the permutations of the
+four inputs (\cref{sec:erratum-81}).
+
+\paragraph{Limits.} \lean{decide} works only for finite statements, and it becomes slow
+when the number of inputs grows. The cube $2^4$ has 16 points, which is easy. The
+cube $2^{10}$ has 1024 points, and a statement about all maps between cubes is much
+larger. Keep $n$ small. For a larger sweep, ask the agent to use the command
+\lean{#eval} in a scratch file. Do not put \lean{#eval} into the project files.
+
+A test that passes does not prove the general statement. It shows that the
+definitions and the indices are consistent, and that the statement is not false in
+the small cases. This is what you need before the proof. The proof for all $n$ comes
+after it.
+
+\begin{pitfallbox}
+Do not let the agent weaken a failed test. If the agent says ``the test fails because
+of an edge case'', read the case. An edge case at $n = 0$ or $n = 1$ often shows that
+a definition uses the wrong index. Ask the agent to explain which of the paper's
+conventions it used.
+\end{pitfallbox}
 
 \subsection{Fill in the proofs}
 

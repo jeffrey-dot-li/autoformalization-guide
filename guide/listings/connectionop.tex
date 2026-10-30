@@ -1,0 +1,5 @@
+% Verbatim excerpt from AutoformalizationGuide/CaseStudy/CubicalSites/CubicalSite.lean.
+\begin{lstlisting}[caption={The definition of the merge operation of a connection, from the case study.},label={lst:connectionop}]
+def connectionOp (α x y : Fin 2) : Fin 2 :=
+  if α = 0 then max x y else min x y
+\end{lstlisting}
