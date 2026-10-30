@@ -1,0 +1,11 @@
+% Verbatim excerpt from AutoformalizationGuide/CaseStudy/CubicalSites/ExtendedCanonicalFormCounterexample.lean.
+% Copy the declarations exactly; do not "tidy" them here.
+\begin{lstlisting}[caption={Two declarations from the case study. The first defines a map, and the second states a fact about it.},label={lst:balanced}]
+def balancedConnection : Cube 4 →o Cube 1 :=
+  (connection 1 0 1).comp ((connection 2 0 0).comp (connection 3 2 0))
+
+lemma balancedConnection_apply (x : Cube 4) :
+    balancedConnection x 0 = min (max (x 0) (x 1)) (max (x 2) (x 3)) := by
+  revert x
+  decide
+\end{lstlisting}

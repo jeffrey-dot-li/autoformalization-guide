@@ -1,24 +1,148 @@
 \section{The workflow}
 \label{sec:workflow}
 
-\todo{one short subsection per step, written for a reader with no Lean. Each step
-says what the researcher does and what the agent does. Draft list:
-\begin{enumerate}[nosep]
-  \item Read the paper as a list of numbered statements. Decide the scope: the
-        main theorem and the statements on its path. The agent makes the list,
-        and you correct it.
-  \item Search the libraries (\cref{sec:setup-libraries}) for each definition and
-        each cited result.
-  \item Write the definitions and the statements, with every proof left as
-        \lean{sorry}. You read every statement. Teach the reader to read a Lean
-        statement: hypotheses, quantifiers, implicit arguments, coercions.
-  \item Test each statement before any proof: a small concrete case, a check that
-        the hypotheses are satisfiable, and an attempt to prove the negation.
-  \item Let the agent fill the proofs, one lemma at a time.
-  \item Check the result: no \lean{sorry}, and an axiom check of the main theorem.
-\end{enumerate}
-Keep the useful parts of the old chapters: vacuous and unfaithful statements, and
-the rule that a statement must not change without approval.}
+The work for one paper has six steps. You do not do them once in order. A step
+often shows that an earlier step was wrong, and then you go back. This is normal.
 
-\todo{what to do when a proof attempt fails because the statement is false: this
-is how the case study found its errata (\cref{sec:case-study}).}
+In each step, the agent does the typing, and you make the decisions. Ask the agent
+to explain every Lean term that you do not know.
+
+\subsection{Make an inventory of the paper}
+
+Tell the agent to read the paper and to make a table with one row for each
+numbered definition, lemma and theorem. The columns are:
+
+\begin{itemize}[nosep]
+  \item the number in the paper.
+  \item the statement, in one sentence.
+  \item the statements that it depends on.
+  \item whether it is in scope.
+\end{itemize}
+
+Then correct the table. Decide the scope yourself, because the agent does not know
+what you need. A good rule: a statement is in scope if it is on the dependency path
+of your main theorem. Cite everything else, and do not prove it. Write the table
+into a file in the project, and ask the agent to keep it up to date.
+
+\subsection{Search before you define}
+
+For each definition and each cited result in the inventory, tell the agent to search
+the libraries of \cref{sec:setup-libraries}. A definition that exists already has
+many proven lemmas that you get for free. Ask the agent to report for each search:
+the Lean name, the place where it is defined, and any difference from the paper.
+
+A difference can be small and still matter. For example, Mathlib may define a
+category as a structure that the paper does not use, or it may use a different
+convention for an index. Decide for each difference: adapt the paper to the library,
+or write a new definition.
+
+\subsection{Write the statements, and no proofs}
+
+Tell the agent to write every definition and every theorem statement of the
+inventory, and to write the word \lean{sorry} in place of each proof. Lean accepts
+a \lean{sorry}, with a warning. The file then shows the shape of the whole
+development, and the cost of the proofs is not yet paid.
+
+This is the step where your work is most important. A statement can be correct
+Lean and still be the wrong mathematics. \Cref{lst:balanced} shows a definition and
+a lemma from the case study. You can read it without Lean experience:
+
+\input{listings/balanced}
+
+The map \lean{balancedConnection} goes from the 4-cube to the 1-cube. It is a
+composite of three \lean{connection} maps. The lemma says that its value at
+coordinate 0 is $\min(\max(x_0, x_1), \max(x_2, x_3))$. To check a statement, ask
+these questions:
+
+\begin{itemize}[nosep]
+  \item Does each definition match the definition in the paper, including the
+        indices, and including where the indices start?
+  \item Does the theorem have all the hypotheses of the paper? Does it have an
+        extra hypothesis that the paper does not have?
+  \item Do the quantifiers (``for all'', ``there exists'') come in the same order?
+  \item Are the types correct? A natural number, an integer and a real number
+        behave differently.
+\end{itemize}
+
+If you do not understand a statement, ask the agent to explain it in words, and to
+give an example. If the example does not match your idea, the statement is wrong.
+
+\subsection{Test the statements}
+
+A proof cannot repair a bad statement, so test the statements before you spend work
+on proofs. Four tests find most problems:
+
+\begin{enumerate}[nosep]
+  \item \textbf{A concrete case.} Ask the agent to compute both sides of the statement
+        for a small example, and to compare the result with a case that you know.
+  \item \textbf{Satisfiable hypotheses.} Ask the agent to show an object that has all
+        the hypotheses. If no such object exists, the theorem is true for a trivial
+        reason, and it says nothing.
+  \item \textbf{The negation.} Ask the agent to try to prove that the statement is
+        false. For a finite example, Lean can often decide this by computation.
+  \item \textbf{Read the unused hypotheses.} If Lean reports that a hypothesis is not
+        used, find out why. Either the proof is simpler than the paper, or the
+        statement is not the one that you meant.
+\end{enumerate}
+
+\subsection{Fill in the proofs}
+
+Now tell the agent to replace the \lean{sorry} in each lemma, one lemma at a time.
+The agent edits the file, reads the errors through the connection of
+\cref{sec:setup-mcp}, and tries again. Three rules make this go well:
+
+\begin{itemize}[nosep]
+  \item \textbf{The agent never changes a statement without asking you.} If a proof
+        does not work, a change to the statement is a change to the mathematics.
+        You write this rule into \file{AGENTS.md} (\cref{sec:setup-harness}).
+  \item \textbf{Split long proofs.} When a proof is long, ask the agent to move parts
+        into separate lemmas with their own names. Short lemmas are easier to
+        check, to repair and to reuse. They also match the structure of a paper.
+  \item \textbf{Move on from a hard lemma.} Leave the \lean{sorry} in place and prove
+        the lemmas that depend on it. Then the other results are not blocked, and
+        you learn whether the hard lemma is really needed.
+\end{itemize}
+
+You commit the files with git after each lemma that is complete.
+
+\subsection{When a proof does not work}
+
+If a proof does not work, there are two possible causes. The proof can be hard, or
+the statement can be false. The agent does not always know which. Ask it to test
+the statement on small cases, as in the tests above, before it spends more effort.
+
+If a small case shows that the statement is false, then Lean has found an error. Do
+not change the statement at once. First find the cause:
+
+\begin{enumerate}[nosep]
+  \item Is the error in the translation? Compare the Lean statement with the paper
+        again, including the definitions and the examples of the paper.
+  \item Is the error in the paper? Check whether the paper's own examples agree with
+        the Lean definitions. Then check the literature for a correction.
+\end{enumerate}
+
+\Cref{sec:case-study} shows this for two errors in a published paper.
+
+\subsection{Check the result}
+
+When no \lean{sorry} is left, run three checks. The agent can do all three:
+
+\begin{enumerate}[nosep]
+  \item Build the project. The build must give no errors.
+  \item Search the files for \lean{sorry} and for the words \lean{axiom} and
+        \lean{admit}.
+  \item Ask Lean which axioms the main theorem uses. The only acceptable answer is
+        \lean{propext}, \lean{Classical.choice} and \lean{Quot.sound}. These
+        are three standard axioms that all of Mathlib uses. The name
+        \lean{sorryAx} in the list means that a \lean{sorry} is still in the
+        proof.
+\end{enumerate}
+
+The agent runs the third check with a Lean command that you do not put into the
+project files. Ask the agent to keep that command in a scratch file.
+
+\begin{pitfallbox}
+These checks show that the proofs are correct. They do not show that the statements
+are the statements of the paper. Read the final statements of the main results
+again, from the first word to the last.
+\end{pitfallbox}
