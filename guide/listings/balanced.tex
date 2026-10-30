@@ -1,8 +1,12 @@
 % Verbatim excerpt from AutoformalizationGuide/CaseStudy/CubicalSites/ExtendedCanonicalFormCounterexample.lean.
-% Copy the declarations exactly; do not "tidy" them here.
-\begin{lstlisting}[caption={Two declarations from the case study. The first defines a map, and the second states a fact about it.},label={lst:balanced}]
-def balancedConnection : Cube 4 →o Cube 1 :=
-  (connection 1 0 1).comp ((connection 2 0 0).comp (connection 3 2 0))
+% Docstrings are omitted: listings cannot typeset Unicode inside comments.
+\begin{lstlisting}[caption={Notation, a definition and a lemma from the case study. The notation lets us write a product of maps as the paper does.},label={lst:balanced}]
+local infixr:80 " ∘ₒ " => OrderHom.comp
+local notation "γ[" i ", " α "]" => connection _ i α
+local notation "σ[" i "]" => permute (Equiv.swap i (i + 1))
+local notation "τ[" i ", " j "]" => permute (Equiv.swap i j)
+
+def balancedConnection : Cube 4 →o Cube 1 := γ[0, 1] ∘ₒ γ[0, 0] ∘ₒ γ[2, 0]
 
 lemma balancedConnection_apply (x : Cube 4) :
     balancedConnection x 0 = min (max (x 0) (x 1)) (max (x 2) (x 3)) := by

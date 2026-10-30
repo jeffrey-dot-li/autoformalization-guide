@@ -22,7 +22,7 @@ is false.
 A strictly monotone word computes, in each output coordinate, a right-nested chain
 `t ⊙ (t' ⊙ (t'' ⊙ ⋯))` (compare the paper's example (32)). The `J`-map
 `(t₀ ∨ t₁) ∧ (t₂ ∨ t₃)` is not such a chain under any permutation of its inputs, so it
-has no canonical factorization (`grandisMauri_kCanonicalFactorization_counterexample`).
+has no canonical factorization (`[grandisMauri_kCanonicalFactorization_counterexample]`).
 The paper's existence argument applies rule (38) to remove repeated indices. That
 leaves a permutation inside the word, and moving it to the input side changes the
 indices of the connections it passes.
@@ -98,10 +98,42 @@ structure KCanonicalFactorization {m n : Dim} (f : Cube m →o Cube n) where
 ## The counterexample
 -/
 
+/-- Products of maps, read as in the paper: the rightmost factor is applied first. -/
+local infixr:80 " ∘ₒ " => OrderHom.comp
+
+/-- The connection `γ_i^α`. The dimension is inferred from the surrounding product. -/
+local notation "γ[" i ", " α "]" => connection _ i α
+
+/-- The interchange `σ_i` of the adjacent coordinates `i` and `i + 1`. -/
+local notation "σ[" i "]" => permute (Equiv.swap i (i + 1))
+
+/-- The transposition of the coordinates `i` and `j`. -/
+local notation "τ[" i ", " j "]" => permute (Equiv.swap i j)
+
 /-- The map `(t₀ ∨ t₁) ∧ (t₂ ∨ t₃) : 2⁴ → 2`: merge `t₂, t₃` by `max`, then `t₀, t₁`
 by `max`, then the two results by `min`. -/
-def balancedConnection : Cube 4 →o Cube 1 :=
-  (connection 1 0 1).comp ((connection 2 0 0).comp (connection 3 2 0))
+def balancedConnection : Cube 4 →o Cube 1 := γ[0, 1] ∘ₒ γ[0, 0] ∘ₒ γ[2, 0]
+
+/-- Grandis–Mauri's rewriting of the balanced word, which does not reach a strict word.
+Rule (38) removes the repeated index `0, 0` at the price of a permutation in the
+middle. Moving that permutation to the input side turns `γ_{2,0}` into `γ_{0,0}`, so the
+indices become `0, 1, 0` in application order, with a descent instead of a repeat. -/
+lemma balancedConnection_eq :
+    balancedConnection = γ[0, 1] ∘ₒ γ[1, 0] ∘ₒ γ[0, 0] ∘ₒ τ[1, 3] ∘ₒ τ[0, 2] := by
+  calc balancedConnection
+      = γ[0, 1] ∘ₒ γ[0, 0] ∘ₒ γ[2, 0] := rfl
+    -- rule (38): `γ_{0,1} γ_{0,0} = γ_{0,1} γ_{1,0} σ₀ σ₁`; the permutation `σ₀ σ₁` sends
+    -- `(x₀, x₁, x₂)` to `(x₂, x₀, x₁)`
+    _ = γ[0, 1] ∘ₒ γ[1, 0] ∘ₒ σ[0] ∘ₒ σ[1] ∘ₒ γ[2, 0] := by
+        refine OrderHom.ext _ _ (funext fun x => ?_)
+        revert x
+        decide
+    -- move the permutation past `γ_{2,0}`: it becomes `γ_{0,0}` on the permuted inputs
+    -- `(x₂, x₃, x₀, x₁)`, so the index `2` becomes `0`
+    _ = γ[0, 1] ∘ₒ γ[1, 0] ∘ₒ γ[0, 0] ∘ₒ τ[1, 3] ∘ₒ τ[0, 2] := by
+        refine OrderHom.ext _ _ (funext fun x => ?_)
+        revert x
+        decide
 
 lemma balancedConnection_apply (x : Cube 4) :
     balancedConnection x 0 = min (max (x 0) (x 1)) (max (x 2) (x 3)) := by

@@ -93,7 +93,7 @@
     {Σ}{{$\Sigma$}}1 {Π}{{$\Pi$}}1 {Φ}{{$\Phi$}}1 {Ψ}{{$\Psi$}}1 {Ω}{{$\Omega$}}1
     {ℕ}{{$\mathbb{N}$}}1 {ℤ}{{$\mathbb{Z}$}}1 {ℚ}{{$\mathbb{Q}$}}1
     {ℝ}{{$\mathbb{R}$}}1 {ℂ}{{$\mathbb{C}$}}1 {𝕜}{{$k$}}1
-    {↓}{{$\downarrow$}}1 {≫}{{$\gg$}}1
+    {↓}{{$\downarrow$}}1 {≫}{{$\gg$}}1 {ₒ}{{$_o$}}1
     {⁻¹}{{$^{-1}$}}2
     {₀}{{$_0$}}1 {₁}{{$_1$}}1 {₂}{{$_2$}}1 {ₙ}{{$_n$}}1 {ᵢ}{{$_i$}}1
 }
@@ -202,14 +202,17 @@
 \maketitle
 
 \begin{abstract}
-\noindent
-This guide is for a mathematician with no experience of Lean. It shows how to use
-an AI agent to formalize a result in Lean, so that a computer checks the proof.
-You can use the checked proof to confirm a result for yourself, or give it to a
-referee with a submission. The agent writes the Lean. You check that each Lean
-statement says what the paper says. A running case study, a published paper with
-two errors that the formalization found, backs each claim.
+  \noindent
+  This guide is for a mathematician with no experience of Lean who wants to check a
+  result in Lean, with the help of an AI agent. The agent does the typing: it
+  searches the libraries, drafts definitions and writes proofs. You make the
+  decisions: what to formalize, whether each Lean statement says what the paper
+  says, and what to do when something does not work. The guide shows where those
+  decisions arise and what to look at when you make them. A running case study, a
+  published paper with two errors that the formalization found, backs each claim.
 \end{abstract}
+
+\tableofcontents
 
 \section{Introduction}
 \label{sec:introduction}
@@ -232,13 +235,27 @@ gaps. A checked proof has two common uses:
         that proves the main theorem, together with the paper.
 \end{itemize}
 
-\subsection{Who does what}
+\subsection{Who decides what}
 
-An AI agent writes most of the Lean. You do the part that the computer cannot do:
-you make sure that each Lean statement says what the paper says. Lean checks that a
-proof proves its statement. Lean does not check that the statement is the one that
-you meant. A wrong statement with a valid proof gives you a false sense of
-certainty.
+An AI agent can do most of the typing. It reads the paper, searches the libraries,
+drafts the definitions and writes the proofs. It makes mistakes, and it does not
+know what you need. So the agent proposes, and you decide.
+
+The decisions are yours because Lean cannot make them. Lean checks that a proof
+proves its statement. Lean does not check that the statement is the one that you
+meant. A wrong statement with a valid proof gives you a false sense of certainty.
+You are the only person in the project who can tell whether a Lean statement is the
+statement of the paper. The main decisions are:
+
+\begin{itemize}[nosep]
+  \item \textbf{What to formalize.} Which results are in scope, and which you cite.
+  \item \textbf{Whether a statement is faithful.} Whether a definition or a theorem
+        in Lean means what it means in the paper.
+  \item \textbf{What a failure means.} When a proof does not work, whether the proof
+        is hard, the translation is wrong, or the paper is wrong.
+  \item \textbf{When to stop.} Which parts are finished, and what you say about the
+        rest when you share the result.
+\end{itemize}
 
 You do not need to read the proofs that the agent writes. You need to read the
 statements. You can learn to read Lean statements much faster than you can learn to
@@ -250,15 +267,17 @@ The guide follows one real formalization from start to end:
 \citeauthor{grandismauri2003cubical}, \emph{Cubical sets and their site}
 \cite{grandismauri2003cubical}, a published paper from 2003. The formalization
 found two errors in the paper. Equation~(16) has a wrong index, and the existence
-half of Theorem~8.1 is false. Lean checks a counterexample to each of them.
+half of Theorem~8.1 is false. Lean checks a counterexample to each of them. In both
+cases the agent produced the evidence, and a person had to decide what it meant.
 \Cref{sec:case-study} tells the story.
 
 \subsection{How to use this guide}
 
 \begin{enumerate}[nosep]
   \item \Cref{sec:setup} installs the tools. You do this once.
-  \item \Cref{sec:workflow} describes the work for one paper, from the first
-        reading to a checked proof.
+  \item \Cref{sec:workflow} follows the work for one paper, from the first
+        reading to a checked proof. At each step it names the decisions that are
+        yours, and gives examples of what you can ask the agent for.
   \item \Cref{sec:case-study} shows that work on the case study.
   \item \Cref{sec:sharing} describes how to share the result.
 \end{enumerate}
@@ -269,11 +288,11 @@ half of Theorem~8.1 is false. Lean checks a counterexample to each of them.
 This section installs five things, in this order:
 
 \begin{enumerate}[nosep]
-  \item VS Code and Lean, so that you can read Lean (\cref{sec:setup-lean})
-  \item An agent harness, which runs the AI agent (\cref{sec:setup-harness})
-  \item A Lean project that contains the paper (\cref{sec:setup-project})
-  \item A connection between the agent and Lean (\cref{sec:setup-mcp})
-  \item A test of the full setup (\cref{sec:setup-test})
+      \item VS Code and Lean, so that you can read Lean (\cref{sec:setup-lean})
+      \item An agent harness, which runs the AI agent (\cref{sec:setup-harness})
+      \item A Lean project that contains the paper (\cref{sec:setup-project})
+      \item A connection between the agent and Lean (\cref{sec:setup-mcp})
+      \item A test of the full setup (\cref{sec:setup-test})
 \end{enumerate}
 
 \Cref{sec:setup-libraries} is not an installation step. It explains what Lean,
@@ -292,11 +311,11 @@ the cursor in a proof, and see what remains to prove. You need this to check tha
 definition means what you expect (\cref{sec:testing}).
 
 \begin{enumerate}[nosep]
-  \item Install VS Code from \url{https://code.visualstudio.com}.
-  \item Open the Extensions panel, search for \emph{Lean~4}, and install the
-        extension that the Lean project publishes.
-  \item Open the command palette (\texttt{Ctrl+Shift+P}, or \texttt{Cmd+Shift+P} on
-        macOS) and run \emph{Lean~4: Setup Guide}. The guide installs Lean for you.
+      \item Install VS Code from \url{https://code.visualstudio.com}.
+      \item Open the Extensions panel, search for \emph{Lean~4}, and install the
+            extension that the Lean project publishes.
+      \item Open the command palette (\texttt{Ctrl+Shift+P}, or \texttt{Cmd+Shift+P} on
+            macOS) and run \emph{Lean~4: Setup Guide}. The guide installs Lean for you.
 \end{enumerate}
 
 The guide installs \emph{elan}, a program that installs the right version of Lean
@@ -322,22 +341,22 @@ opens next to it. If it does not, press \texttt{Ctrl+Shift+Enter}
 (\texttt{Cmd+Shift+Enter} on macOS). You will use five features:
 
 \begin{itemize}[nosep]
-  \item \textbf{The goal.} Put the cursor inside a proof, and the infoview shows the
-        state. Above the symbol $\vdash$ are the hypotheses, the things that you may
-        use. After the symbol is the statement that remains to prove. When the
-        proof is finished, the infoview says \emph{no goals}.
-  \item \textbf{Hover.} Point at a name. A box shows its type, its documentation and
-        the file that defines it. Use this on every definition in a statement.
-  \item \textbf{Go to definition.} Put the cursor on a name and press \texttt{F12}.
-        The editor opens the definition, also when it is in Mathlib. Use it to read
-        what a name means, and not what you think it means.
-  \item \textbf{Messages.} A red line under the code is an error. An orange line is a
-        warning. A blue line is information. Point at the line to read the
-        message. A \lean{sorry} gives the warning ``declaration uses sorry''. The
-        \emph{Problems} view lists all messages of the file.
-  \item \textbf{Symbols.} To type a symbol, type a backslash and its name, for
-        example \texttt{\textbackslash forall}, and press \texttt{Tab}. You will
-        seldom type Lean, but you will search for it, and the names are the same.
+      \item \textbf{The goal.} Put the cursor inside a proof, and the infoview shows the
+            state. Above the symbol $\vdash$ are the hypotheses, the things that you may
+            use. After the symbol is the statement that remains to prove. When the
+            proof is finished, the infoview says \emph{no goals}.
+      \item \textbf{Hover.} Point at a name. A box shows its type, its documentation and
+            the file that defines it. Use this on every definition in a statement.
+      \item \textbf{Go to definition.} Put the cursor on a name and press \texttt{F12}.
+            The editor opens the definition, also when it is in Mathlib. Use it to read
+            what a name means, and not what you think it means.
+      \item \textbf{Messages.} A red line under the code is an error. An orange line is a
+            warning. A blue line is information. Point at the line to read the
+            message. A \lean{sorry} gives the warning ``declaration uses sorry''. The
+            \emph{Problems} view lists all messages of the file.
+      \item \textbf{Symbols.} To type a symbol, type a backslash and its name, for
+            example \texttt{\textbackslash forall}, and press \texttt{Tab}. You will
+            seldom type Lean, but you will search for it, and the names are the same.
 \end{itemize}
 
 Leave the other settings at their defaults.
@@ -366,13 +385,13 @@ Three harnesses work for this guide. Pick the harness for a model that you alrea
 have access to. The case study used Claude Code.
 
 \begin{itemize}[nosep]
-  \item \textbf{Claude Code} needs a paid Claude plan or an Anthropic API key.
-        Documentation: \url{https://code.claude.com/docs}.
-  \item \textbf{Codex} needs a ChatGPT plan or an OpenAI API key.
-        Documentation: \url{https://developers.openai.com/codex}.
-  \item \textbf{pi} works with many model providers. It has a small core, and you
-        add packages with \texttt{pi install}.
-        Documentation: \url{https://pi.dev/docs/latest}.
+      \item \textbf{Claude Code} needs a paid Claude plan or an Anthropic API key.
+            Documentation: \url{https://code.claude.com/docs}.
+      \item \textbf{Codex} needs a ChatGPT plan or an OpenAI API key.
+            Documentation: \url{https://developers.openai.com/codex}.
+      \item \textbf{pi} works with many model providers. It has a small core, and you
+            add packages with \texttt{pi install}.
+            Documentation: \url{https://pi.dev/docs/latest}.
 \end{itemize}
 
 Each line below installs one harness on macOS or Linux. The documentation gives the
@@ -387,8 +406,9 @@ curl -fsSL https://pi.dev/install.sh | sh             # pi
 To use a harness, start it in the project folder with the command \texttt{claude},
 \texttt{codex} or \texttt{pi}.
 
-\paragraph{The instructions file.} Each harness reads a file of project
-instructions when it starts. Codex and pi read \file{AGENTS.md}. Claude Code reads
+\paragraph{Your standing instructions.} Each harness reads a file of project
+instructions when it starts. Use it to record your decisions and preferences once,
+so that you do not repeat them in every session. Codex and pi read \file{AGENTS.md}. Claude Code reads
 \file{CLAUDE.md}. Write your instructions once in \file{AGENTS.md}. Then make a
 \file{CLAUDE.md} that contains only the line \texttt{@AGENTS.md}, so that Claude
 Code reads the same file. A good first version is short:
@@ -425,27 +445,27 @@ Mathlib changes every day, so each project uses one fixed version of it.
 \paragraph{Other libraries} hold mathematics that is not in Mathlib:
 
 \begin{itemize}[nosep]
-  \item \textbf{Tau Ceti} (\url{https://github.com/TauCetiProject/TauCeti}) is a
-        library that AI contributors write, from roadmaps that humans write. The
-        Lean FRO and the Mathlib Initiative incubate it. It depends on the newest
-        Mathlib.
-  \item \textbf{Lean Pool} (\url{https://github.com/LeanPool/lean-pool}) is an
-        archive of independent formalization projects \cite{leanpool}. Each
-        project must pass automatic checks: no gaps, no extra axioms, no
-        warnings.
-  \item \textbf{Reservoir} (\url{https://reservoir.lean-lang.org}) is an index of
-        Lean packages. Search it for a package about your subject.
+      \item \textbf{Tau Ceti} (\url{https://github.com/TauCetiProject/TauCeti}) is a
+            library that AI contributors write, from roadmaps that humans write. The
+            Lean FRO and the Mathlib Initiative incubate it. It depends on the newest
+            Mathlib.
+      \item \textbf{Lean Pool} (\url{https://github.com/LeanPool/lean-pool}) is an
+            archive of independent formalization projects \cite{leanpool}. Each
+            project must pass automatic checks: no gaps, no extra axioms, no
+            warnings.
+      \item \textbf{Reservoir} (\url{https://reservoir.lean-lang.org}) is an index of
+            Lean packages. Search it for a package about your subject.
 \end{itemize}
 
 \paragraph{Search tools.} The names of results in Mathlib are not easy to guess.
 Three search engines find them:
 
 \begin{itemize}[nosep]
-  \item \textbf{Loogle} (\url{https://loogle.lean-lang.org}) finds a lemma from
-        the shape of its statement.
-  \item \textbf{LeanSearch} (\url{https://leansearch.net}) finds a lemma from a
-        description in English.
-  \item \textbf{Lean Finder} finds a concept from a description in English.
+      \item \textbf{Loogle} (\url{https://loogle.lean-lang.org}) finds a lemma from
+            the shape of its statement.
+      \item \textbf{LeanSearch} (\url{https://leansearch.net}) finds a lemma from a
+            description in English.
+      \item \textbf{Lean Finder} finds a concept from a description in English.
 \end{itemize}
 
 You do not need to learn these tools. The agent uses them through the connection
@@ -455,12 +475,12 @@ of \cref{sec:setup-mcp}. Your part is to ask the right questions. For example:
 already proves is work that you do not do.
 
 \begin{pitfallbox}
-A library depends on one version of Mathlib. If you use a library, use its
-versions of Lean and Mathlib. Copy its \file{lean-toolchain} file into your
-project, and require its Mathlib version in \file{lakefile.toml}. The case study
-first used a newer Mathlib than Lean Pool used. Lean gave no warning when it
-selected the versions. The build then failed with \texttt{unknown tactic}
-in a Lean Pool file.
+      A library depends on one version of Mathlib. If you use a library, use its
+      versions of Lean and Mathlib. Copy its \file{lean-toolchain} file into your
+      project, and require its Mathlib version in \file{lakefile.toml}. The case study
+      first used a newer Mathlib than Lean Pool used. Lean gave no warning when it
+      selected the versions. The build then failed with \texttt{unknown tactic}
+      in a Lean Pool file.
 \end{pitfallbox}
 
 \subsection{Create the project}
@@ -493,24 +513,22 @@ use your working copy.
 \paragraph{If you only have a PDF,} the agent reads it in one of three ways:
 
 \begin{itemize}[nosep]
-  \item \textbf{Directly.} Claude Code reads PDF files, page by page. Give it a
-        page range for a long paper.
-  \item \textbf{As text.} The command \texttt{pdftotext -layout paper.pdf
-        paper.txt} (from the \emph{poppler} package) makes a text file that every
-        agent can read. Use this method if your harness does not read PDF files.
-  \item \textbf{As images.} The command \texttt{pdftoppm -png -r 150 paper.pdf
-        page} makes one image for each page. Claude Code, Codex and pi can all
-        read images. Pi also has packages that read PDF files. A package can run
-        code on your computer, so read its source before you install it.
+      \item \textbf{Directly.} Claude Code reads PDF files, page by page. Give it a
+            page range for a long paper.
+      \item \textbf{As text.} The command \texttt{pdftotext -layout paper.pdf
+                  paper.txt} (from the \emph{poppler} package) makes a text file that every
+            agent can read. Use this method if your harness does not read PDF files.
+      \item \textbf{As images.} The command \texttt{pdftoppm -png -r 150 paper.pdf
+                  page} makes one image for each page. Claude Code, Codex and pi can all
+            read images. Pi also has packages that read PDF files. A package can run
+            code on your computer, so read its source before you install it.
 \end{itemize}
 
 \begin{pitfallbox}
-Text that \texttt{pdftotext} extracts is correct for the structure and incorrect
-for the formulas. In the case study, subscripts and superscripts were lost. A
-face map $\delta^{\alpha}_{j}$ became two separate letters, and the symbol
-$\geq$ became the word \texttt{greaterorequalslant}. Tell the agent to use the text to find
-a statement. Then tell it to read the formula from the TeX source or from a page
-image.
+      Text that \texttt{pdftotext} extracts is correct for the structure and incorrect
+      for the formulas. In the case study, subscripts and superscripts were lost. A
+      face map $\delta^{\alpha}_{j}$ became two separate letters, and the symbol
+      $\geq$ became the word \texttt{greaterorequalslant}. Use the text to find a statement, and read the formula from the TeX source or from a page image. When the agent quotes a formula, ask where it read it.
 \end{pitfallbox}
 
 \subsection{Connect the agent to Lean}
@@ -522,10 +540,10 @@ tools. The MCP server \emph{lean-lsp-mcp}
 it, the agent can:
 
 \begin{itemize}[nosep]
-  \item Read the goal at each line of a proof.
-  \item Read the errors and warnings of one file, in seconds.
-  \item Search Mathlib with Loogle, LeanSearch and Lean Finder.
-  \item Ask which lemmas can close a given goal.
+      \item Read the goal at each line of a proof.
+      \item Read the errors and warnings of one file, in seconds.
+      \item Search Mathlib with Loogle, LeanSearch and Lean Finder.
+      \item Ask which lemmas can close a given goal.
 \end{itemize}
 
 Without this server, the agent must build the full project to see one error. That
@@ -533,11 +551,11 @@ is slower, and the agent cannot see the goals at all. Do these steps in the
 project folder:
 
 \begin{enumerate}[nosep]
-  \item Install \emph{uv}, which runs the server:
-        \texttt{curl -LsSf https://astral.sh/uv/install.sh | sh}.
-  \item Run \texttt{lake build} once. The server starts Lean in the project. If the
-        first build is slow, the harness can stop the server.
-  \item Register the server with your harness:
+      \item Install \emph{uv}, which runs the server:
+            \texttt{curl -LsSf https://astral.sh/uv/install.sh | sh}.
+      \item Run \texttt{lake build} once. The server starts Lean in the project. If the
+            first build is slow, the harness can stop the server.
+      \item Register the server with your harness:
 \end{enumerate}
 
 \begin{lstlisting}[language=bash]
@@ -558,10 +576,10 @@ the same file, either with its built-in MCP support or with the package
 \end{lstlisting}
 
 \begin{pitfallbox}
-Start the harness in the project folder. The server uses the folder where the
-harness starts as the Lean project. If you start the harness in a different
-project, the agent gets errors and goals from that project. Nothing tells you that
-this happened.
+      Start the harness in the project folder. The server uses the folder where the
+      harness starts as the Lean project. If you start the harness in a different
+      project, the agent gets errors and goals from that project. Nothing tells you that
+      this happened.
 \end{pitfallbox}
 
 \subsection{Test the setup}
@@ -572,12 +590,12 @@ and check that the infoview opens. Then start the harness in the same folder, an
 give the agent two tasks:
 
 \begin{enumerate}[nosep]
-  \item ``Make a file with the theorem \texttt{2 + 2 = 4} and a proof. Check it
-        with the lean-lsp tools, and tell me the result.'' The agent must report
-        that the file has no errors.
-  \item ``Find the Mathlib theorem which says that a continuous function on a
-        compact set has bounded values.'' The agent must use a search tool and give the
-        name of a theorem.
+      \item ``Make a file with the theorem \texttt{2 + 2 = 4} and a proof. Check it
+            with the lean-lsp tools, and tell me the result.'' You should see the agent report
+            that the file has no errors.
+      \item ``Find the Mathlib theorem which says that a continuous function on a
+            compact set has bounded values.'' You should see the agent use a search tool and give the
+            name of a theorem.
 \end{enumerate}
 
 If the agent builds the project with \texttt{lake build} instead of the lean-lsp
@@ -587,58 +605,64 @@ the cause.
 \section{The workflow}
 \label{sec:workflow}
 
-The work for one paper has six steps. You do not do them once in order. A step
-often shows that an earlier step was wrong, and then you go back. This is normal.
+The work for one paper has the steps below. You do not do them once, in order. A
+step often shows that an earlier step was wrong, and then you go back. This is
+normal.
 
-In each step, the agent does the typing, and you make the decisions. Ask the agent
-to explain every Lean term that you do not know.
+Each step has the same shape. It says what the step produces, which decisions are
+yours, and what you can ask the agent for. The requests are examples. Use your own
+words. If you do not know a Lean term in a reply, ask the agent to explain it.
 
 \subsection{Make an inventory of the paper}
 
-Tell the agent to read the paper and to make a table with one row for each
-numbered definition, lemma and theorem. The columns are:
+\paragraph{What it produces.} A table with one row for each numbered definition,
+lemma and theorem of the paper. The columns are the number in the paper, the
+statement in one sentence, the statements that it depends on, and whether it is in
+scope. The agent can draft the table from the paper, and you can ask for it in
+those words.
 
-\begin{itemize}[nosep]
-  \item the number in the paper.
-  \item the statement, in one sentence.
-  \item the statements that it depends on.
-  \item whether it is in scope.
-\end{itemize}
-
-Then correct the table. Decide the scope yourself, because the agent does not know
-what you need. A good rule: a statement is in scope if it is on the dependency path
-of your main theorem. Cite everything else, and do not prove it. Write the table
-into a file in the project, and ask the agent to keep it up to date.
+\paragraph{Your decisions.} The scope is your decision, because the agent does not
+know what you need. A good rule: a statement is in scope if it is on the dependency
+path of your main theorem. Cite everything else, and do not prove it. Read each row
+of the draft. If the agent summarizes a statement wrongly, the rest of the work
+rests on the wrong statement. Keep the table in a file in the project, and ask the
+agent to update it as the work goes on.
 
 \subsection{Search before you define}
 
-For each definition and each cited result in the inventory, tell the agent to search
-the libraries of \cref{sec:setup-libraries}. A definition that exists already has
-many proven lemmas that you get for free. Ask the agent to report for each search:
-the Lean name, the place where it is defined, and any difference from the paper.
+\paragraph{What it produces.} For each definition and each cited result in the
+inventory, a report from the libraries of \cref{sec:setup-libraries}: the Lean name,
+the place where it is defined, and any difference from the paper. A definition that
+exists already has many proven lemmas that you get for free.
 
-A difference can be small and still matter. For example, Mathlib may define a
-category as a structure that the paper does not use, or it may use a different
-convention for an index. Decide for each difference: adapt the paper to the library,
-or write a new definition.
+\paragraph{Your decisions.} A difference can be small and still matter. For example,
+Mathlib may define a category through a structure that the paper does not use, or
+it may use a different convention for an index. For each difference, you decide:
+adapt the paper's argument to the library, or write a new definition. The agent can
+list the consequences of each choice. You choose.
 
 \subsection{Write the statements, and no proofs}
 
-Tell the agent to write every definition and every theorem statement of the
-inventory, and to write the word \lean{sorry} in place of each proof. Lean accepts
-a \lean{sorry}, with a warning. The file then shows the shape of the whole
+\paragraph{What it produces.} Every definition and every theorem statement of the
+inventory, with the word \lean{sorry} in place of each proof. Lean accepts a
+\lean{sorry}, with a warning. The file then shows the shape of the whole
 development, and the cost of the proofs is not yet paid.
 
-This is the step where your work is most important. A statement can be correct
-Lean and still be the wrong mathematics. \Cref{lst:balanced} shows a definition and
-a lemma from the case study. You can read it without Lean experience:
+\paragraph{Your decisions.} This is the step where your work is most important. A
+statement can be correct Lean and still be the wrong mathematics. You read every
+statement, and you decide if it is the statement of the paper. \Cref{lst:balanced}
+shows a definition and a lemma from the case study. You can read it without Lean
+experience:
 
 \input{listings/balanced}
 
-The map \lean{balancedConnection} goes from the 4-cube to the 1-cube. It is a
-composite of three \lean{connection} maps. The lemma says that its value at
-coordinate 0 is $\min(\max(x_0, x_1), \max(x_2, x_3))$. To check a statement, ask
-these questions:
+The first lines define notation, so that a product of maps reads as it does in the
+paper. The symbol $\gamma$\texttt{[i,~}$\alpha$\texttt{]} is the connection
+$\gamma_i^\alpha$, and the rightmost factor of a product acts first. The map
+\lean{balancedConnection} goes from the 4-cube to the 1-cube. It is the product of
+three connections. The lemma says that its value at coordinate 0 is
+$\min(\max(x_0, x_1), \max(x_2, x_3))$. To check a statement, ask yourself these
+questions:
 
 \begin{itemize}[nosep]
   \item Does each definition match the definition in the paper, including the
@@ -650,15 +674,86 @@ these questions:
         behave differently.
 \end{itemize}
 
-If you do not understand a statement, ask the agent to explain it in words, and to
-give an example. If the example does not match your idea, the statement is wrong.
+If you do not understand a statement, you can ask the agent to explain it in words,
+and to give an example. If the example does not match your idea, the statement is
+wrong. Use the editor of \cref{sec:setup-lean} for this step: hover over each name,
+and press \texttt{F12} to read its definition.
+
+\subsection{Make the definitions readable}
+\label{sec:notation}
+
+\paragraph{The problem.} An agent writes Lean in the style of a programmer. It uses
+full names and many parentheses. A statement of this kind is correct, and it is
+hard to compare with the paper. You cannot check a statement that you cannot read.
+The remedy is notation: a short symbol that Lean expands to the long form.
+
+\paragraph{An example.} In the case study, the first version of the definition was
+this:
+
+\begin{lstlisting}[language={}]
+def balancedConnection : Cube 4 →o Cube 1 :=
+  (connection 1 0 1).comp ((connection 2 0 0).comp (connection 3 2 0))
+\end{lstlisting}
+
+The paper writes the same map as a product $\gamma_0^1\,\gamma_0^0\,\gamma_2^0$.
+\Cref{lst:balanced} shows the version after the agent defined notation. The four
+lines at the top define the symbols. The definition of \lean{balancedConnection} is
+now one short line, and it has the same shape as the product in the paper.
+
+\Cref{lst:rewriting} shows what this gives for a longer argument. Each line of the
+calculation is one step of the paper's rewriting, and you can follow it without Lean
+experience.
+
+\input{listings/rewriting}
+
+\paragraph{Your decisions.} You do not need to design the notation. You need to
+notice when a definition is hard to read, and to ask for a better one. Ask if one of
+these is true:
+
+\begin{itemize}[nosep]
+  \item \textbf{You cannot match a formula with a line of the paper.} Ask the agent
+        to use the paper's symbols, with the same indices, and to write products in
+        the paper's order. The paper writes the rightmost factor as the one that
+        acts first, so we wrote the product symbol $\circ_o$ to do the same.
+  \item \textbf{The same long expression appears again and again.} Ask the agent to
+        define a symbol for it, once, at the top of the file, with a comment that
+        names the symbol in the paper.
+  \item \textbf{A formula has many parentheses, or a chain of the same function.}
+        Ask for an infix symbol for the operation, as we did for the product.
+  \item \textbf{The agent asks for an argument that the paper does not write.} The
+        paper writes $\gamma_i^\alpha$ and does not give the dimension. Ask the
+        agent to let Lean compute the argument from the context. We wrote
+        \texttt{connection \_ i }$\alpha$ for this reason.
+  \item \textbf{You do not know where a symbol comes from.} Ask the agent to keep
+        the notation local to the file with \lean{local notation}, and to put its
+        definition near the top. A local symbol cannot change how other files read.
+  \item \textbf{There are many symbols, and you must look them up.} Ask the agent to
+        remove the ones that the paper does not use. A symbol that you must look
+        up is worse than the long name. We use four: the product, $\gamma$,
+        $\sigma$ and $\tau$. The symbols $\gamma$ and $\sigma$ are the paper's.
+        The paper writes a product without a symbol, so we added one. We also
+        added $\tau$ for a general transposition.
+\end{itemize}
+
+After each change, you can ask one more thing: \emph{prove that the new definition
+is equal to the old one.} Notation changes how a term looks, and it must not change
+the term. In the case study, this proof is \lean{rfl}, which means that the two are
+the same term. If the proof is harder than that, ask the agent why.
+
+\begin{pitfallbox}
+  Lean and Mathlib already use many symbols. If the agent picks a symbol that
+  exists, Lean may read your formula in a different way, with no warning. If a
+  formula does not read as the paper does, ask the agent to show it without the
+  notation, and ask for a symbol that Mathlib does not use.
+\end{pitfallbox}
 
 \subsection{Test the statements}
 \label{sec:testing}
 
-A proof cannot repair a bad statement. Test the statements before you spend work
-on proofs. The best test for a beginner is to let Lean compute on small finite
-cases. You do not need to know how Lean does it.
+\paragraph{What it produces.} Evidence that the definitions and statements behave as
+the paper says, before any proof. A proof cannot repair a bad statement, so this
+step comes before the proofs. The best test for a beginner is to let Lean compute on
+small finite cases. You do not need to know how Lean does it.
 
 \paragraph{Why it works.} Many objects in a paper have a finite version. The cube
 $2^n$ has $2^n$ points for each value of $n$. For a small $n$, there are only a few
@@ -679,34 +774,32 @@ computes $\min(\max(x_0, x_1), \max(x_2, x_3))$. The proof is two lines:
 \lean{revert x} and \lean{decide}. Lean tries all 16 inputs of the 4-cube. The
 formula on the right side is the formula that we expect from the paper. The
 definitions on the left side are the definitions that the agent wrote. The check
-passes only if the two agree. If we had made an error in an index, for example if a
-connection merged coordinates 1 and 2 instead of 0 and 1, the check would fail. We
-tried this change, and Lean answered that the statement is false.
+passes only if the two agree. If a connection merged coordinates 1 and 2 instead of
+0 and 1, the check would fail. We tried this change, and Lean answered that the
+statement is false.
 
 \Cref{lst:essential} is a second example. It says that the same map depends on
 each of its four inputs. Lean checks this over all inputs as well.
 
 \input{listings/essential}
 
-\paragraph{The recipe.} Give the agent this instruction for each definition and
-each identity of the paper:
+\paragraph{Your decisions.} The agent can write each test. The expectation is yours,
+and so is the judgment when a test fails. The recipe:
 
 \begin{enumerate}[nosep]
-  \item Write down the behavior that you expect, in a way that is independent of the
-        definition. Use a formula from the paper, a table of values, or an
-        example that the paper computes by hand.
-  \item State that the definition has this behavior, for a small value of the size
-        parameter $n$. Use $n = 0$, 1, 2 and 3.
-  \item Prove the statement with \lean{decide}.
-  \item If Lean says that the statement is false, do not change the test to make it
-        pass. Find out which is wrong: the definition, the expected behavior, or the
-        reading of the paper.
+  \item \textbf{You decide what the definition should do,} in a way that is
+        independent of the definition. Use a formula from the paper, a table of
+        values, or an example that the paper computes by hand.
+  \item \textbf{The agent states the behavior} for a small value of the size
+        parameter $n$, for example $n = 0$, 1, 2 and 3, and proves it with
+        \lean{decide}.
+  \item \textbf{If Lean says that the statement is false,} you find out which is
+        wrong: the definition, your expectation, or your reading of the paper. Do
+        not let the test change to make it pass.
 \end{enumerate}
 
 Include the smallest values of $n$ in every test, including $n = 0$. Many errors are
-off by one, and they appear at the edge of the range.
-
-\paragraph{What to test.}
+off by one, and they appear at the edge of the range. What to test:
 
 \begin{itemize}[nosep]
   \item \textbf{Each definition,} against an example that the paper computes.
@@ -727,8 +820,8 @@ four inputs (\cref{sec:erratum-81}).
 \paragraph{Limits.} \lean{decide} works only for finite statements, and it becomes slow
 when the number of inputs grows. The cube $2^4$ has 16 points, which is easy. The
 cube $2^{10}$ has 1024 points, and a statement about all maps between cubes is much
-larger. Keep $n$ small. For a larger sweep, ask the agent to use the command
-\lean{#eval} in a scratch file. Do not put \lean{#eval} into the project files.
+larger. Keep $n$ small. For a larger sweep, the agent can use the command
+\lean{#eval} in a scratch file, which it does not add to the project files.
 
 A test that passes does not prove the general statement. It shows that the
 definitions and the indices are consistent, and that the statement is not false in
@@ -736,40 +829,46 @@ the small cases. This is what you need before the proof. The proof for all $n$ c
 after it.
 
 \begin{pitfallbox}
-Do not let the agent weaken a failed test. If the agent says ``the test fails because
-of an edge case'', read the case. An edge case at $n = 0$ or $n = 1$ often shows that
-a definition uses the wrong index. Ask the agent to explain which of the paper's
-conventions it used.
+  Watch for an agent that weakens a failed test. If the agent says ``the test fails
+  because of an edge case'', read the case. An edge case at $n = 0$ or $n = 1$ often
+  shows that a definition uses the wrong index. Ask the agent which of the paper's
+  conventions it used.
 \end{pitfallbox}
 
 \subsection{Fill in the proofs}
 
-Now tell the agent to replace the \lean{sorry} in each lemma, one lemma at a time.
-The agent edits the file, reads the errors through the connection of
-\cref{sec:setup-mcp}, and tries again. Three rules make this go well:
+\paragraph{What it produces.} A proof for each \lean{sorry}. You can ask the agent
+to work on one lemma at a time. It edits the file, reads the errors through the
+connection of \cref{sec:setup-mcp}, and tries again.
+
+\paragraph{Your decisions.} Most of this step is the agent's work. Three decisions
+stay with you:
 
 \begin{itemize}[nosep]
-  \item \textbf{The agent never changes a statement without asking you.} If a proof
-        does not work, a change to the statement is a change to the mathematics.
-        You write this rule into \file{AGENTS.md} (\cref{sec:setup-harness}).
-  \item \textbf{Split long proofs.} When a proof is long, ask the agent to move parts
-        into separate lemmas with their own names. Short lemmas are easier to
-        check, to repair and to reuse. They also match the structure of a paper.
-  \item \textbf{Move on from a hard lemma.} Leave the \lean{sorry} in place and prove
-        the lemmas that depend on it. Then the other results are not blocked, and
-        you learn whether the hard lemma is really needed.
+  \item \textbf{Statements change only with your approval.} If a proof does not
+        work, a change to the statement is a change to the mathematics. Record this
+        in your instructions file (\cref{sec:setup-harness}), and watch the
+        differences in git for any change to a statement.
+  \item \textbf{How to split a long proof.} You can ask the agent to move parts into
+        separate lemmas with their own names. Short lemmas are easier to check, to
+        repair and to reuse, and they match the structure of a paper.
+  \item \textbf{When to leave a hard lemma.} You can leave the \lean{sorry} in place
+        and have the agent prove the lemmas that depend on it. Then the other
+        results are not blocked, and you learn whether the hard lemma is really
+        needed.
 \end{itemize}
 
-You commit the files with git after each lemma that is complete.
+Commit the files with git after each lemma that is complete.
 
 \subsection{When a proof does not work}
 
 If a proof does not work, there are two possible causes. The proof can be hard, or
-the statement can be false. The agent does not always know which. Ask it to test
-the statement on small cases, as in the tests above, before it spends more effort.
+the statement can be false. The agent does not always know which. You can ask it to
+test the statement on small cases, as in the tests above, before it spends more
+effort.
 
 If a small case shows that the statement is false, then Lean has found an error. Do
-not change the statement at once. First find the cause:
+not change the statement at once. First decide where the error is:
 
 \begin{enumerate}[nosep]
   \item Is the error in the translation? Compare the Lean statement with the paper
@@ -778,65 +877,63 @@ not change the statement at once. First find the cause:
         the Lean definitions. Then check the literature for a correction.
 \end{enumerate}
 
-\Cref{sec:case-study} shows this for two errors in a published paper.
+The agent can do much of this checking, but the conclusion is yours. \Cref{sec:case-study}
+shows this for two errors in a published paper.
 
-\subsection{Let the agent learn}
+\subsection{Let the agent keep notes}
 \label{sec:notes}
 
 An agent starts each session with no memory of the last one. If a trick took five
 attempts on Monday, the agent will need five attempts again on Tuesday. A set of
 notes in the project fixes this. The agent reads the notes at the start of a
-session, and adds to them during the work. You do not write the notes. You say
-yes or no.
+session, and adds to them during the work. The notes are also a record of your
+decisions. You do not need to write them, but you approve each one.
 
-\paragraph{What to save.} Save a fact if it was not obvious, or if it cost several
-attempts. In this project, the notes include:
+\paragraph{What to save.} A note is worth saving if the fact was not obvious, or if
+it cost several attempts. In this project, the notes include:
 
 \begin{itemize}[nosep]
-  \item a name that is deprecated in this version of Mathlib, and the replacement;
+  \item a name that is deprecated in this version of Mathlib, and the replacement.
   \item a tactic that fails with a message that is hard to understand, and the
-        workaround;
+        workaround.
   \item a rule that the project follows, for example ``check each identity with
-        \lean{decide} before you prove it'';
+        \lean{decide} before you prove it''.
   \item a correction from you, for example ``use the Lean tools, not ad-hoc
         scripts''.
 \end{itemize}
 
-Do not save what the code or the git history already shows. Do not save a guess.
-\Cref{app:notes} gives real examples from the case study.
+Facts that the code or the git history already shows do not need a note, and a
+guess does not either. \Cref{app:notes} gives real examples from the case study.
 
 \paragraph{Where to put it.} Keep the notes in the project folder, under git. Then
-they work with every harness, and a collaborator gets them with the project. Use
-this layout:
+they work with every harness, and a collaborator gets them with the project. One
+layout that works:
 
 \begin{lstlisting}[language={}]
-AGENTS.md               rules for every session; keep it short
+AGENTS.md               your standing instructions; keep it short
 notes/INDEX.md          one line for each note file
 notes/lean-tricks.md    workarounds and pitfalls
 notes/project.md        scope decisions, errata, what is deferred
 \end{lstlisting}
 
-Put preferences and rules in \file{AGENTS.md}, because the agent must follow them in
-every session. Put the workarounds in separate files. The agent searches those files
-when it needs them, and does not read all of them at the start. The index tells it
-which file to search.
+Your preferences and rules go in \file{AGENTS.md}, because the agent reads it in
+every session. The workarounds go in separate files, which the agent searches when
+it needs them. The index tells it which file to search.
 
 \paragraph{How to keep it useful.}
 
 \begin{itemize}[nosep]
-  \item \textbf{Keep each note short:} the symptom, the fix, and when it applies.
-        Ten lines is enough. The notes of this project once grew to 574 lines in
-        one file. A file of this size costs the agent effort at the start of every
-        session.
-  \item \textbf{Write the version.} A workaround can be a fix for one version of
-        Mathlib. Write the version in the note, so that you know when it expires.
-  \item \textbf{Check before you trust.} A note is a hint. A name in a note can be
-        wrong or old. Tell the agent to check that the name still exists before it
-        uses the note.
-  \item \textbf{Delete wrong notes.} A wrong note is worse than no note.
+  \item \textbf{Short notes.} The symptom, the fix, and when it applies. Ten lines is
+        enough. The notes of this project once grew to 574 lines in one file. A file
+        of this size costs the agent effort at the start of every session.
+  \item \textbf{A version in each note.} A workaround can be a fix for one version of
+        Mathlib. The version tells you when the note expires.
+  \item \textbf{Notes are hints.} A name in a note can be wrong or old. The agent
+        should check that the name still exists before it uses the note.
+  \item \textbf{No wrong notes.} A wrong note is worse than no note. Delete it.
 \end{itemize}
 
-\paragraph{How to make the agent do it.} Put this rule into \file{AGENTS.md}:
+A standing instruction that makes this happen is short:
 
 \begin{lstlisting}[language={}]
 When I correct you, or when a proof takes more than three attempts, propose a
@@ -848,26 +945,26 @@ You can also say ``save that'' at any moment, and the agent will write the note.
 
 \subsection{Check the result}
 
-When no \lean{sorry} is left, run three checks. The agent can do all three:
+When no \lean{sorry} is left, three checks show that the development is complete.
+The agent can run all three, and you read the answers:
 
 \begin{enumerate}[nosep]
-  \item Build the project. The build must give no errors.
-  \item Search the files for \lean{sorry} and for the words \lean{axiom} and
-        \lean{admit}.
-  \item Ask Lean which axioms the main theorem uses. The only acceptable answer is
-        \lean{propext}, \lean{Classical.choice} and \lean{Quot.sound}. These
-        are three standard axioms that all of Mathlib uses. The name
-        \lean{sorryAx} in the list means that a \lean{sorry} is still in the
-        proof.
+  \item The project builds with no errors.
+  \item A search of the files finds no \lean{sorry}, \lean{axiom} or \lean{admit}.
+  \item Lean lists the axioms that the main theorem uses. The only acceptable answer
+        is \lean{propext}, \lean{Classical.choice} and \lean{Quot.sound}. These are
+        three standard axioms that all of Mathlib uses. The name \lean{sorryAx} in
+        the list means that a \lean{sorry} is still in the proof.
 \end{enumerate}
 
-The agent runs the third check with a Lean command that you do not put into the
-project files. Ask the agent to keep that command in a scratch file.
+The agent runs the third check with a Lean command that is not part of the project
+files, so it keeps that command in a scratch file.
 
 \begin{pitfallbox}
-These checks show that the proofs are correct. They do not show that the statements
-are the statements of the paper. Read the final statements of the main results
-again, from the first word to the last.
+  These checks show that the proofs are correct. They do not show that the statements
+  are the statements of the paper. Read the final statements of the main results
+  again, from the first word to the last. This is your decision, and no check
+  replaces it.
 \end{pitfallbox}
 
 \section{Case study}
@@ -885,11 +982,11 @@ categories whose objects are the cubes $2^n$ and whose maps are generated by a f
 simple families of maps. The paper treats three sites:
 
 \begin{itemize}[nosep]
-  \item the site $I$, generated by faces and degeneracies.
-  \item the site $J$, which adds the \emph{connections}, maps that merge two
-        coordinates with $\min$ or $\max$.
-  \item the site $K$, which adds the \emph{interchanges}, maps that swap two
-        coordinates.
+      \item the site $I$, generated by faces and degeneracies.
+      \item the site $J$, which adds the \emph{connections}, maps that merge two
+            coordinates with $\min$ or $\max$.
+      \item the site $K$, which adds the \emph{interchanges}, maps that swap two
+            coordinates.
 \end{itemize}
 
 For each site, the paper proves that every map has a canonical factorization into
@@ -897,14 +994,14 @@ generators. The proofs use rewriting rules, and they are long.
 
 \subsection{Scope}
 
-The inventory of the paper has 12 rows. We put the following in scope:
+The agent drafted the inventory of the paper, which has 12 rows, and proposed an order of work: one generic construction first, then the sites $J$ and $K$. We approved this plan, and we decided the scope. We put the following in scope:
 
 \begin{itemize}[nosep]
-  \item the three sites, each built as a category.
-  \item the canonical factorization for $I$ (Theorem~4.1), for $J$ (Theorem~5.1) and
-        for $K$ (Theorem~8.1).
-  \item a proof that each site is a \emph{generalized Reedy category}, which is
-        the property that other work on cubical sets uses.
+      \item the three sites, each built as a category.
+      \item the canonical factorization for $I$ (Theorem~4.1), for $J$ (Theorem~5.1) and
+            for $K$ (Theorem~8.1).
+      \item a proof that each site is a \emph{generalized Reedy category}, which is
+            the property that other work on cubical sets uses.
 \end{itemize}
 
 We left out the sections on the reversion (\S9) and the classifying categories
@@ -927,25 +1024,25 @@ line.
 warnings and with no \lean{sorry}, except for the last row.
 
 \begin{table}[ht]
-\centering
-\small
-\begin{tabular}{@{}p{0.34\textwidth}p{0.58\textwidth}@{}}
-\toprule
-\textbf{Paper} & \textbf{Lean} \\
-\midrule
-Sites $I$, $J$, $K$ & Each is one category, built from a family of maps that is
-closed under composition. \\
-Generalized Reedy structure & Proved for all three sites, from one shared proof. \\
-Theorem 4.1 ($I$) & Proved. \\
-Theorem 5.1 ($J$) & Proved. It depends only on the three standard axioms. \\
-Theorem 8.1 ($K$), existence & \textbf{False as printed.} A counterexample is proved
-(\cref{sec:erratum-81}). \\
-Theorem 8.1 ($K$), uniqueness & In progress. Two lemmas still have a \lean{sorry},
-and the file is not part of the build. \\
-\bottomrule
-\end{tabular}
-\caption{The state of the case study.}
-\label{tab:status}
+      \centering
+      \small
+      \begin{tabular}{@{}p{0.34\textwidth}p{0.58\textwidth}@{}}
+            \toprule
+            \textbf{Paper}                & \textbf{Lean}                                             \\
+            \midrule
+            Sites $I$, $J$, $K$           & Each is one category, built from a family of maps that is
+            closed under composition.                                                                 \\
+            Generalized Reedy structure   & Proved for all three sites, from one shared proof.        \\
+            Theorem 4.1 ($I$)             & Proved.                                                   \\
+            Theorem 5.1 ($J$)             & Proved. It depends only on the three standard axioms.     \\
+            Theorem 8.1 ($K$), existence  & \textbf{False as printed.} A counterexample is proved
+            (\cref{sec:erratum-81}).                                                                  \\
+            Theorem 8.1 ($K$), uniqueness & In progress. Two lemmas still have a \lean{sorry},
+            and the file is not part of the build.                                                    \\
+            \bottomrule
+      \end{tabular}
+      \caption{The state of the case study.}
+      \label{tab:status}
 \end{table}
 
 \subsection{Two errors in the paper}
@@ -977,17 +1074,16 @@ The statement says two things. The map is in $K$, and it has no canonical
 factorization of this type. Lean proves it with a finite computation over all the
 possible words and permutations.
 
-Before we recorded this result, we asked whether the error was in our translation.
-We ran three checks:
+The agent had found a counterexample to its own statement. Only a person can judge whether that statement is the paper's statement. So, before we recorded the result, we asked whether the error was in our translation. We ran three checks:
 
 \begin{enumerate}[nosep]
-  \item The paper's own example (32) shows that a strict word computes a nested
-        expression, which is how we defined it.
-  \item Remark 8.3 of the paper says that the map must be of the form
-        $x_i \wedge (\dots)$ or $x_i \vee (\dots)$. The counterexample contradicts
-        this sentence directly.
-  \item A paper by Buchholtz and Morehouse describes the same site with terms that
-        include $(x_1 \vee x_2) \wedge (x_3 \vee x_4)$.
+      \item The paper's own example (32) shows that a strict word computes a nested
+            expression, which is how we defined it.
+      \item Remark 8.3 of the paper says that the map must be of the form
+            $x_i \wedge (\dots)$ or $x_i \vee (\dots)$. The counterexample contradicts
+            this sentence directly.
+      \item A paper by Buchholtz and Morehouse describes the same site with terms that
+            include $(x_1 \vee x_2) \wedge (x_3 \vee x_4)$.
 \end{enumerate}
 
 We then searched the papers that cite the article. We found no published
@@ -997,18 +1093,18 @@ factorization, so it does not depend on the false claim.
 \subsection{What took effort}
 
 \begin{itemize}[nosep]
-  \item \textbf{The code was not new.} About 5\,100 lines came from an earlier
-        project, written for an older Mathlib. Moving it to the current Mathlib took
-        one change of one line.
-  \item \textbf{Sharing the work between sites.} The three sites have the same
-        structure. We proved the Reedy property once, for any family of maps that
-        has a simple factorization property. Sites $J$ and $K$ are short instances
-        of this proof. We then moved site $I$ onto it, and the main file became
-        about 280 lines shorter.
-  \item \textbf{Index arithmetic.} Many identities in the proofs are about
-        indices, for example a coordinate $i+1$ next to a coordinate $i$. Before
-        the agent tried a proof, we checked each identity by computation on small
-        cubes. One check showed that a condition on equal weights is needed.
+      \item \textbf{The code was not new.} About 5\,100 lines came from an earlier
+            project, written for an older Mathlib. Moving it to the current Mathlib took
+            one change of one line.
+      \item \textbf{Sharing the work between sites.} The three sites have the same
+            structure. We proved the Reedy property once, for any family of maps that
+            has a simple factorization property. Sites $J$ and $K$ are short instances
+            of this proof. We then moved site $I$ onto it, and the main file became
+            about 280 lines shorter.
+      \item \textbf{Index arithmetic.} Many identities in the proofs are about
+            indices, for example a coordinate $i+1$ next to a coordinate $i$. Before
+            the agent tried a proof, we checked each identity by computation on small
+            cubes. One check showed that a condition on equal weights is needed.
 \end{itemize}
 
 \subsection{What the formalization does not cover}
@@ -1029,9 +1125,9 @@ section describes what to share, and what a reader must trust.
 A reader who runs the development must trust three things:
 
 \begin{enumerate}[nosep]
-  \item the Lean kernel, which checks every proof.
-  \item the three standard axioms (\cref{sec:setup-libraries}).
-  \item the \emph{statements}, which no program checks.
+      \item the Lean kernel, which checks every proof.
+      \item the three standard axioms (\cref{sec:setup-libraries}).
+      \item the \emph{statements}, which no program checks.
 \end{enumerate}
 
 The third item is your responsibility. Help the reader with it. Say which
@@ -1044,14 +1140,14 @@ statements and does not need to read the proofs.
 The default way to share is a public git repository. It contains:
 
 \begin{itemize}[nosep]
-  \item the Lean files, the files \file{lean-toolchain} and \file{lakefile.toml}, and
-        the file \file{lake-manifest.json}, so that others get the same versions of
-        Lean and Mathlib.
-  \item the paper, or a link to it.
-  \item a \file{README.md} with a table. Each row gives a statement of the paper, its
-        Lean name, and its status: proved, false as printed, or not formalized.
-  \item the result of the checks of \cref{sec:workflow}, including the list of axioms
-        of the main theorem.
+      \item the Lean files, the files \file{lean-toolchain} and \file{lakefile.toml}, and
+            the file \file{lake-manifest.json}, so that others get the same versions of
+            Lean and Mathlib.
+      \item the paper, or a link to it.
+      \item a \file{README.md} with a table. Each row gives a statement of the paper, its
+            Lean name, and its status: proved, false as printed, or not formalized.
+      \item the result of the checks of \cref{sec:workflow}, including the list of axioms
+            of the main theorem.
 \end{itemize}
 
 Put a link to the repository in the paper, for example in a footnote of the
@@ -1064,14 +1160,14 @@ A repository is enough. Three larger projects accept contributions, and each has
 own requirements:
 
 \begin{itemize}[nosep]
-  \item \textbf{Lean Pool} accepts complete, independent projects. An automatic
-        review checks each project: no \lean{sorry}, no new axioms, no warnings, and
-        limits on the size of files and proofs. A project has a card with
-        the source and the main results.
-  \item \textbf{Tau Ceti} accepts AI-formalized mathematics that Mathlib does not
-        cover. It uses human-written roadmaps and a public review.
-  \item \textbf{Mathlib} accepts general results that fit its scope. The human
-        review is strict, and the style requirements are high.
+      \item \textbf{Lean Pool} accepts complete, independent projects. An automatic
+            review checks each project: no \lean{sorry}, no new axioms, no warnings, and
+            limits on the size of files and proofs. A project has a card with
+            the source and the main results.
+      \item \textbf{Tau Ceti} accepts AI-formalized mathematics that Mathlib does not
+            cover. It uses human-written roadmaps and a public review.
+      \item \textbf{Mathlib} accepts general results that fit its scope. The human
+            review is strict, and the style requirements are high.
 \end{itemize}
 
 Read the current contribution rules of the project before you start. The rules

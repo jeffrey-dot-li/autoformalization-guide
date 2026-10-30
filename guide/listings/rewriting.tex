@@ -1,0 +1,16 @@
+% Verbatim excerpt from AutoformalizationGuide/CaseStudy/CubicalSites/ExtendedCanonicalFormCounterexample.lean.
+% Comments are omitted: listings cannot typeset Unicode inside comments.
+\begin{lstlisting}[caption={A calculation in the notation of Listing~\ref{lst:balanced}. Each line is one rewriting step.},label={lst:rewriting}]
+lemma balancedConnection_eq :
+    balancedConnection = γ[0, 1] ∘ₒ γ[1, 0] ∘ₒ γ[0, 0] ∘ₒ τ[1, 3] ∘ₒ τ[0, 2] := by
+  calc balancedConnection
+      = γ[0, 1] ∘ₒ γ[0, 0] ∘ₒ γ[2, 0] := rfl
+    _ = γ[0, 1] ∘ₒ γ[1, 0] ∘ₒ σ[0] ∘ₒ σ[1] ∘ₒ γ[2, 0] := by
+        refine OrderHom.ext _ _ (funext fun x => ?_)
+        revert x
+        decide
+    _ = γ[0, 1] ∘ₒ γ[1, 0] ∘ₒ γ[0, 0] ∘ₒ τ[1, 3] ∘ₒ τ[0, 2] := by
+        refine OrderHom.ext _ _ (funext fun x => ?_)
+        revert x
+        decide
+\end{lstlisting}
