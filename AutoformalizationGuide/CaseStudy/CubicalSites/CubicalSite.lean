@@ -35,10 +35,11 @@ generalized Reedy structures with degree given by dimension. The sites `I` and `
 have only identity automorphisms; `K` acquires nontrivial automorphisms from the
 interchanges.
 
-This file currently constructs `I` and its Berger–Moerdijk generalized Reedy
-structure, then proves the generator relations and unique canonical factorization
-for `J` (Theorem 5.1, `existsUnique_jCanonicalFactorization`). The category and
-generalized Reedy structure for `J`, and the interchanges for `K`, remain to be built.
+This file constructs `I` and its Berger–Moerdijk generalized Reedy structure,
+then proves the generator relations and unique canonical factorization for `J`
+(Theorem 5.1, `existsUnique_jCanonicalFactorization`). The categories `J` and `K`
+and their generalized Reedy structures are built in `IntermediateSite` and
+`ExtendedSite`, on top of the generic construction in `GeneratedSite`.
 -/
 
 @[expose] public section

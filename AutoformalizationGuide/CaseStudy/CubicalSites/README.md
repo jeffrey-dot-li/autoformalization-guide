@@ -65,8 +65,34 @@ Mathlib bumps.
   - site `J`: connections defined, canonical factorization complete —
     `existsUnique_jCanonicalFactorization` (**Theorem 5.1**), axiom-clean
     (`propext`, `Classical.choice`, `Quot.sound`, no `sorryAx`);
-  - site `K`: interchanges remain. Also remaining: bundling `J` into a category
-    and assembling its generalized Reedy instance.
+  - site `J` bundled (`IntermediateSite.lean`): `IntermediateSite := GeneratedSite IsJGen`,
+    a BM generalized Reedy instance, and the faithful Reedy inclusion `I ⥤ J`;
+  - site `K` (`ExtendedSite.lean`): interchanges, all coordinate permutations in `K`
+    (`isKGen_permute`), `ExtendedSite := GeneratedSite IsKGen` with a BM generalized
+    Reedy instance, the Reedy inclusion `J ⥤ K`, and `not_ordinaryReedy` (the
+    interchange is a nontrivial automorphism, so no strict Reedy structure exists);
+  - remaining: Theorem 8.1 (canonical form for `K`, uniqueness of `λ` up to `Sₚ(j,α)`).
+
+### How `J` and `K` were bundled (2026-10-29)
+
+`GeneratedSite.lean` builds the category once, for any family `P` of cube maps that is
+closed under identities and composition. It proves the whole BM Reedy instance from a
+single hypothesis, `HasSplitFactorization P`: every map is a split surjection of `P`
+followed by an injection of `P`. Two observations made this generic:
+
+- *bijective ⇒ iso needs no generators.* A bijection of the finite set `2ⁿ` has finite
+  order `k + 1`, so `f^[k]` is its inverse, and it is a composite of copies of `f`. This
+  replaces the I-specific factor-and-split argument (`isIso_of_bijective` in
+  `CubicalSite.lean`).
+- *K needs one relation, not table (29).* `K` contains every permutation (Mathlib's
+  `mclosure_swap_castSucc_succ`), so `permute π ∘ δⱼ = δ_{π⁻¹ j} ∘ permute π'` covers all
+  four interchange/face cases of (29) at once. Postcomposing the face block with a
+  `J`-map is handled by `exists_jFactorization`. The four index cases of (29) were checked
+  by `decide` at `n = 3` before this route was chosen, but they are not needed.
+
+The I site keeps its own hand-written instance on `Dim`; porting it onto
+`GeneratedSite IsGen` would delete ~200 lines but rename the I category's object type.
+It is a refactor candidate for the pool submission.
 - A corrected relation is recorded in the code: Grandis–Mauri's printed absorbing
   case of eq. (16) (`j = i-1`, `α ≠ β`) has an index error; the file proves the
   corrected version and carries a Lean-checked counterexample to the printed one

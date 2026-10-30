@@ -26,12 +26,11 @@ rg -i "keyword" .claude/memory/api/
 ```
 
 Then read the full section from the matching file if needed. Files are created on
-demand; there are none yet — this project starts empty and inherits nothing from
-`lean-homology` except the generic tactic knowledge in `proof-strategies.md`.
+demand.
 
 | File | Topics |
 | ---- | ------ |
-| *(none yet)* | Fill as the case study accumulates non-obvious API knowledge |
+| [`api/cubical-sites.md`](api/cubical-sites.md) | `GeneratedSite` bundling recipe, finite-order iso trick, permutation/face commutation, `ext`/motive pitfalls |
 
 ## When to update memory
 
