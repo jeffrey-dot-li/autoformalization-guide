@@ -194,6 +194,72 @@ not change the statement at once. First find the cause:
 
 \Cref{sec:case-study} shows this for two errors in a published paper.
 
+\subsection{Let the agent learn}
+\label{sec:notes}
+
+An agent starts each session with no memory of the last one. If a trick took five
+attempts on Monday, the agent will need five attempts again on Tuesday. A set of
+notes in the project fixes this. The agent reads the notes at the start of a
+session, and adds to them during the work. You do not write the notes. You say
+yes or no.
+
+\paragraph{What to save.} Save a fact if it was not obvious, or if it cost several
+attempts. In this project, the notes include:
+
+\begin{itemize}[nosep]
+  \item a name that is deprecated in this version of Mathlib, and the replacement;
+  \item a tactic that fails with a message that is hard to understand, and the
+        workaround;
+  \item a rule that the project follows, for example ``check each identity with
+        \lean{decide} before you prove it'';
+  \item a correction from you, for example ``use the Lean tools, not ad-hoc
+        scripts''.
+\end{itemize}
+
+Do not save what the code or the git history already shows. Do not save a guess.
+\Cref{app:notes} gives real examples from the case study.
+
+\paragraph{Where to put it.} Keep the notes in the project folder, under git. Then
+they work with every harness, and a collaborator gets them with the project. Use
+this layout:
+
+\begin{lstlisting}[language={}]
+AGENTS.md               rules for every session; keep it short
+notes/INDEX.md          one line for each note file
+notes/lean-tricks.md    workarounds and pitfalls
+notes/project.md        scope decisions, errata, what is deferred
+\end{lstlisting}
+
+Put preferences and rules in \file{AGENTS.md}, because the agent must follow them in
+every session. Put the workarounds in separate files. The agent searches those files
+when it needs them, and does not read all of them at the start. The index tells it
+which file to search.
+
+\paragraph{How to keep it useful.}
+
+\begin{itemize}[nosep]
+  \item \textbf{Keep each note short:} the symptom, the fix, and when it applies.
+        Ten lines is enough. The notes of this project once grew to 574 lines in
+        one file. A file of this size costs the agent effort at the start of every
+        session.
+  \item \textbf{Write the version.} A workaround can be a fix for one version of
+        Mathlib. Write the version in the note, so that you know when it expires.
+  \item \textbf{Check before you trust.} A note is a hint. A name in a note can be
+        wrong or old. Tell the agent to check that the name still exists before it
+        uses the note.
+  \item \textbf{Delete wrong notes.} A wrong note is worse than no note.
+\end{itemize}
+
+\paragraph{How to make the agent do it.} Put this rule into \file{AGENTS.md}:
+
+\begin{lstlisting}[language={}]
+When I correct you, or when a proof takes more than three attempts, propose a
+short note for notes/ and wait for my approval. Read notes/INDEX.md at the start of
+every session. Check a note before you rely on it.
+\end{lstlisting}
+
+You can also say ``save that'' at any moment, and the agent will write the note.
+
 \subsection{Check the result}
 
 When no \lean{sorry} is left, run three checks. The agent can do all three:
