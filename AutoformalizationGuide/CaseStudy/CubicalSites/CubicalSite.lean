@@ -2537,7 +2537,7 @@ lemma CoordinatewiseEssential.comp_injective {m n k : Dim}
   exact hi x y hxy
 
 /-- A degeneracy composite is an injective selection of source coordinates. -/
-private lemma IsDegeneracyComposite.exists_coordinateSelector
+lemma IsDegeneracyComposite.exists_coordinateSelector
     {m p : Dim} {ε : 𝕀 m ⟶ 𝕀 p} (hε : IsDegeneracyComposite ε) :
     ∃ σ : Fin p → Fin m, Function.Injective σ ∧
       ∀ (x : Cube m) (j : Fin p), ε.toOrderHom x j = x (σ j) := by

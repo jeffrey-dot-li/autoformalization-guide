@@ -71,7 +71,38 @@ Mathlib bumps.
     (`isKGen_permute`), `ExtendedSite := GeneratedSite IsKGen` with a BM generalized
     Reedy instance, the Reedy inclusion `J ⥤ K`, and `not_ordinaryReedy` (the
     interchange is a nontrivial automorphism, so no strict Reedy structure exists);
-  - remaining: Theorem 8.1 (canonical form for `K`, uniqueness of `λ` up to `Sₚ(j,α)`).
+  - Theorem 8.1, existence: **false as printed**. See "Theorem 8.1 erratum" below and
+    `ExtendedCanonicalFormCounterexample.lean`;
+  - remaining: Theorem 8.1 uniqueness (`λ` unique up to `Sₚ(j,α)`), skeleton in
+    `ExtendedCanonicalForm.lean` with 6 sorries, deliberately not in `Imports.lean`.
+
+### Theorem 8.1 erratum (2026-10-30)
+
+Theorem 8.1 says every `K`-map factors as `δ · γ · λ · ε` with *strictly* increasing
+connection indices `j₁ < ⋯ < jₛ`. The `J`-map `f(t) = (t₀ ∨ t₁) ∧ (t₂ ∨ t₃) : 2⁴ → 2` has no
+such factorization (`grandisMauri_kCanonicalFactorization_counterexample`, axiom-clean,
+the finite part by kernel `decide`):
+- `f` depends on every input, so `ε = id`.
+- `f` is surjective, so `δ = id`.
+- So `γ : 2⁴ → 2` has indices `(1,2,3)`, which computes `t ⊙ (t' ⊙ (t'' ⊙ t'''))`. No
+  choice of weights and `λ ∈ S₄` gives `f`.
+
+The paper's existence proof uses rule (38) to remove repeated indices. That leaves a
+permutation in the middle of the word, and moving it to the input side changes the
+indices of the connections it passes; the paper does not address this.
+
+**This is not an encoding artifact.** The paper's own example (32) fixes the meaning of
+a strict word as a right-nested chain (`γ₁⁻ γ₂⁺ ↦ t₁ ∨ (t₂ ∧ t₃)`), and Remark 8.3 relies
+on exactly this: "ϕ should be of the form xᵢ ∧ (…) or xᵢ ∨ (…)". The counterexample
+contradicts that sentence directly. Buchholtz–Morehouse (*Varieties of cubical sets*,
+2017) identify `K` with `ℂ(we, ∨∧)`, whose terms include `(x₁ ∨ x₂) ∧ (x₃ ∨ x₄)`.
+
+**Literature check (2026-10-30, not exhaustive):** no published erratum or later
+correction was found. The TAC article page, Grandis's 2009 Cahiers paper on symmetries,
+Campion's *Cubical sites as Eilenberg–Zilber categories*, Kapulkin–Lindsey–Wong (2019)
+and arXiv:2508.14639 cite the paper, but none states the strict `K` normal form or
+flags it. Campion's Fact 7.2 uses only a weak `i c s r p` factorization with `c` an
+arbitrary connection composite, so it does not depend on the false claim.
 
 ### How `J` and `K` were bundled (2026-10-29)
 
@@ -118,6 +149,7 @@ ok    build warning-free
 
 Axiom audit (scratch `#print axioms`, never committed) — `existsUnique_jCanonicalFactorization`
 (Theorem 5.1), `jCanonicalFactorization_unique`, `grandisMauri_connection_face_counterexample`,
+`grandisMauri_kCanonicalFactorization_counterexample`,
 `instBMGeneralizedReedyCategoryRestrictedSiteNat` (and the J/K instances) all depend only on
 `propext`, `Classical.choice`, `Quot.sound`. The environment-wide audit (every compiled
 declaration, including elaborator auxiliaries) is pool CI's job.
