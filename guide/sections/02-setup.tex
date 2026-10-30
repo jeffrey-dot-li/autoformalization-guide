@@ -4,8 +4,8 @@
 This section installs five things, in this order:
 
 \begin{enumerate}[nosep]
+  \item VS Code and Lean, so that you can read Lean (\cref{sec:setup-lean})
   \item An agent harness, which runs the AI agent (\cref{sec:setup-harness})
-  \item Lean (\cref{sec:setup-lean})
   \item A Lean project that contains the paper (\cref{sec:setup-project})
   \item A connection between the agent and Lean (\cref{sec:setup-mcp})
   \item A test of the full setup (\cref{sec:setup-test})
@@ -16,6 +16,75 @@ Mathlib and the other libraries are, so that you know what the agent searches.
 
 The commands are for macOS and Linux. On Windows, use WSL, or follow the Windows
 instructions in the documentation that each step links to.
+
+\subsection{Install VS Code and Lean}
+\label{sec:setup-lean}
+
+Do this step first. The agent writes the Lean, and you read it. The editor is where
+you read it. Without the editor, a Lean file is a block of symbols. With the
+editor, you can click on any name, and see its type and its definition. You can put
+the cursor in a proof, and see what remains to prove. You need this to check that a
+definition means what you expect (\cref{sec:testing}).
+
+\begin{enumerate}[nosep]
+  \item Install VS Code from \url{https://code.visualstudio.com}.
+  \item Open the Extensions panel, search for \emph{Lean~4}, and install the
+        extension that the Lean project publishes.
+  \item Open the command palette (\texttt{Ctrl+Shift+P}, or \texttt{Cmd+Shift+P} on
+        macOS) and run \emph{Lean~4: Setup Guide}. The guide installs Lean for you.
+\end{enumerate}
+
+The guide installs \emph{elan}, a program that installs the right version of Lean
+for each project. If the guide fails, install elan from a terminal:
+
+\begin{lstlisting}[language=bash]
+curl https://elan.lean-lang.org/elan-init.sh -sSf | sh
+\end{lstlisting}
+
+Then open a new terminal and run \lean{lean --version}. The instructions for all
+systems are at \url{https://lean-lang.org/install}. The documentation of the
+extension is at \url{https://github.com/leanprover/vscode-lean4}.
+
+\paragraph{Open the project folder.} Use \emph{File: Open Folder}, and choose the
+folder of your Lean project, the folder with the file \file{lakefile.toml}
+(\cref{sec:setup-project}). Do not open a single file. Navigation across files
+works only when you open the folder. Opening a project that uses Mathlib can be
+slow for the first time. Run \lean{lake exe cache get} first, as in
+\cref{sec:setup-project}.
+
+\paragraph{How to read a Lean file.} Open any \file{.lean} file. The \emph{infoview}
+opens next to it. If it does not, press \texttt{Ctrl+Shift+Enter}
+(\texttt{Cmd+Shift+Enter} on macOS). You will use five features:
+
+\begin{itemize}[nosep]
+  \item \textbf{The goal.} Put the cursor inside a proof, and the infoview shows the
+        state. Above the symbol $\vdash$ are the hypotheses, the things that you may
+        use. After the symbol is the statement that remains to prove. When the
+        proof is finished, the infoview says \emph{no goals}.
+  \item \textbf{Hover.} Point at a name. A box shows its type, its documentation and
+        the file that defines it. Use this on every definition in a statement.
+  \item \textbf{Go to definition.} Put the cursor on a name and press \texttt{F12}.
+        The editor opens the definition, also when it is in Mathlib. Use it to read
+        what a name means, and not what you think it means.
+  \item \textbf{Messages.} A red line under the code is an error. An orange line is a
+        warning. A blue line is information. Point at the line to read the
+        message. A \lean{sorry} gives the warning ``declaration uses sorry''. The
+        \emph{Problems} view lists all messages of the file.
+  \item \textbf{Symbols.} To type a symbol, type a backslash and its name, for
+        example \texttt{\textbackslash forall}, and press \texttt{Tab}. You will
+        seldom type Lean, but you will search for it, and the names are the same.
+\end{itemize}
+
+Leave the other settings at their defaults.
+
+\paragraph{Use the editor with the agent.} The agent edits the files on disk, and
+the editor shows each change. Ask the agent to give the file and the line of each
+definition that it writes, for example \file{CubicalSite.lean:782}. Many terminals
+and editors open such a reference with one click. If the infoview shows an old
+state after the agent has edited a file, close and open the file again.
+
+If you prefer another editor, Lean also works in Emacs and Neovim. This guide
+assumes VS Code.
 
 \subsection{Install an agent harness}
 \label{sec:setup-harness}
@@ -72,25 +141,6 @@ Use the lean-lsp tools to check every edit.
 \paragraph{Use git.} Put the project under version control with
 \texttt{git init}. The agent edits many files. With git, you can see each change and
 undo it.
-
-\subsection{Install Lean}
-\label{sec:setup-lean}
-
-Lean comes with \emph{elan}, a program that installs the right version of Lean
-for each project. Install elan:
-
-\begin{lstlisting}[language=bash]
-curl https://elan.lean-lang.org/elan-init.sh -sSf | sh
-\end{lstlisting}
-
-Then open a new terminal and run \lean{lean --version}. The official instructions
-for all systems are at \url{https://lean-lang.org/install}.
-
-We also recommend VS Code with the \emph{Lean~4} extension. You do not need an
-editor to write Lean, because the agent writes it. You need an editor to
-\emph{read} Lean. When the cursor is on a line of a proof, the extension shows the
-current goal: the hypotheses and what remains to prove. This view is the fastest
-way to check that a statement means what you expect.
 
 \subsection{Lean, Mathlib and other libraries}
 \label{sec:setup-libraries}
@@ -251,7 +301,9 @@ this happened.
 \subsection{Test the setup}
 \label{sec:setup-test}
 
-Start the harness in the project folder, and give the agent two tasks:
+Open the project folder in VS Code. Open the file \file{Myproject/Basic.lean} that Lake made,
+and check that the infoview opens. Then start the harness in the same folder, and
+give the agent two tasks:
 
 \begin{enumerate}[nosep]
   \item ``Make a file with the theorem \texttt{2 + 2 = 4} and a proof. Check it
