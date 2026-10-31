@@ -1,10 +1,12 @@
-% Verbatim excerpt from AutoformalizationGuide/CaseStudy/CubicalSites/ExtendedCanonicalFormCounterexample.lean.
+% Verbatim excerpts. The notation lines come from GeneratedSite.lean (the product),
+% CubicalSite.lean (gamma) and ExtendedSite.lean (sigma, tau). The definition and the
+% lemma come from ExtendedCanonicalFormCounterexample.lean.
 % Docstrings are omitted: listings cannot typeset Unicode inside comments.
 \begin{lstlisting}[caption={Notation, a definition and a lemma from the case study. The notation lets us write a product of maps as the paper does.},label={lst:balanced}]
-local infixr:80 " ∘ₒ " => OrderHom.comp
-local notation "γ[" i ", " α "]" => connection _ i α
-local notation "σ[" i "]" => permute (Equiv.swap i (i + 1))
-local notation "τ[" i ", " j "]" => permute (Equiv.swap i j)
+scoped infixr:80 " ∘ₒ " => OrderHom.comp
+scoped notation3 "γ[" i ", " α "]" => connection _ i α
+scoped notation3 "σ[" i "]" => interchange _ i
+scoped notation3 "τ[" i ", " j "]" => permute (Equiv.swap i j)
 
 def balancedConnection : Cube 4 →o Cube 1 := γ[0, 1] ∘ₒ γ[0, 0] ∘ₒ γ[2, 0]
 

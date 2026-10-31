@@ -63,9 +63,9 @@ lemma val_succAbove {n : ℕ} (p : Fin (n + 1)) (j : Fin n) :
 
 /-- `γᵢ σᵢ = γᵢ`: a connection is symmetric in the two coordinates it merges. -/
 lemma connection_comp_interchange_self (n : Dim) (i : Fin n) (α : Fin 2) :
-    (connection n i α).comp (interchange n i) = connection n i α := by
+    γ[i, α] ∘ₒ σ[i] = γ[i, α] := by
   apply OrderHom.ext; funext x k
-  change connection n i α (permute (Equiv.swap i.castSucc i.succ) x) k = connection n i α x k
+  change γ[i, α] (permute (Equiv.swap i.castSucc i.succ) x) k = γ[i, α] x k
   by_cases hk : k = i
   · subst hk
     rw [connection_apply_self, connection_apply_self, permute_apply, permute_apply,
@@ -79,12 +79,10 @@ lemma connection_comp_interchange_self (n : Dim) (i : Fin n) (α : Fin 2) :
 
 /-- A swap of coordinates `i, i+1` below a connection at `a > i + 1` commutes past it. -/
 lemma connection_comp_swap_of_lt (n : Dim) (a : Fin n) (α : Fin 2) (i : ℕ) (h : i + 1 < a) :
-    (connection n a α).comp
-        (permute (Equiv.swap (⟨i, by omega⟩ : Fin (n + 1)) ⟨i + 1, by omega⟩)) =
-      (permute (Equiv.swap (⟨i, by omega⟩ : Fin n) ⟨i + 1, by omega⟩)).comp
-        (connection n a α) := by
+    γ[a, α] ∘ₒ permute (Equiv.swap (⟨i, by omega⟩ : Fin (n + 1)) ⟨i + 1, by omega⟩) =
+      permute (Equiv.swap (⟨i, by omega⟩ : Fin n) ⟨i + 1, by omega⟩) ∘ₒ γ[a, α] := by
   apply OrderHom.ext; funext x k
-  change connection n a α (permute _ x) k = connection n a α x (Equiv.swap _ _ k)
+  change γ[a, α] (permute _ x) k = γ[a, α] x (Equiv.swap _ _ k)
   by_cases hk : k = a
   · subst hk
     rw [Equiv.swap_apply_of_ne_of_ne (by simp [Fin.ext_iff]; omega) (by simp [Fin.ext_iff]; omega),
@@ -104,12 +102,11 @@ lemma connection_comp_swap_of_lt (n : Dim) (a : Fin n) (α : Fin 2) (i : ℕ) (h
 /-- Eq. (39), second case: `γᵢ^α γᵢ₊₁^α σᵢ = γᵢ^α γᵢ₊₁^α`, by associativity and
 commutativity of the connection operation. -/
 lemma connection_comp_connection_comp_swap (n : Dim) (i : Fin n) (α : Fin 2) :
-    (connection n i α).comp ((connection (n + 1) i.succ α).comp
-      (permute (Equiv.swap i.castSucc.castSucc i.succ.castSucc))) =
-    (connection n i α).comp (connection (n + 1) i.succ α) := by
+    γ[i, α] ∘ₒ γ[i.succ, α] ∘ₒ permute (Equiv.swap i.castSucc.castSucc i.succ.castSucc) =
+    γ[i, α] ∘ₒ γ[i.succ, α] := by
   apply OrderHom.ext; funext x k
-  change connection n i α (connection (n + 1) i.succ α (permute _ x)) k =
-    connection n i α (connection (n + 1) i.succ α x) k
+  change γ[i, α] (γ[i.succ, α] (permute _ x)) k =
+    γ[i, α] (γ[i.succ, α] x) k
   by_cases hk : k = i
   · subst hk
     -- Both sides are `op` of the coordinates `k, k+1, k+2`, the first two swapped.
@@ -164,14 +161,14 @@ lemma ConnectionWord.weight_nil (n : Dim) (i : ℕ) : (ConnectionWord.nil n).wei
 lemma ConnectionWord.toOrderHom_comp_swap_of_isBlockSwap {p q : Dim}
     (γ : ConnectionWord p q) (hγ : KConnectionLettersCanonical γ.letters)
     {i : ℕ} (h : i + 1 < p) (hi : γ.IsBlockSwap i) :
-    γ.toOrderHom.comp (permute (Equiv.swap ⟨i, Nat.lt_of_succ_lt h⟩ ⟨i + 1, h⟩)) =
+    γ.toOrderHom ∘ₒ permute (Equiv.swap ⟨i, Nat.lt_of_succ_lt h⟩ ⟨i + 1, h⟩) =
       γ.toOrderHom := by
   induction γ generalizing i with
   | nil n => simp [ConnectionWord.IsBlockSwap, ConnectionWord.weight_nil] at hi
   | @cons n m a α rest ih =>
       obtain ⟨hi₁, hi₂⟩ := hi
-      change (rest.toOrderHom.comp (connection n a α)).comp _ =
-        rest.toOrderHom.comp (connection n a α)
+      change (rest.toOrderHom ∘ₒ γ[a, α]) ∘ₒ _ =
+        rest.toOrderHom ∘ₒ γ[a, α]
       rw [OrderHom.comp_assoc]
       simp only [ConnectionWord.weight_cons] at hi₁ hi₂
       by_cases hia : i = a
@@ -207,9 +204,8 @@ lemma ConnectionWord.toOrderHom_comp_swap_of_isBlockSwap {p q : Dim}
               have hs : Equiv.swap (⟨b, Nat.lt_of_succ_lt h⟩ : Fin (n' + 1 + 1)) ⟨b + 1, h⟩ =
                   Equiv.swap b.castSucc.castSucc b.succ.castSucc := rfl
               rw [hs]
-              change rest'.toOrderHom.comp
-                  ((connection n' b β).comp ((connection (n' + 1) b.succ β).comp _)) =
-                rest'.toOrderHom.comp ((connection n' b β).comp (connection (n' + 1) b.succ β))
+              change rest'.toOrderHom ∘ₒ γ[b, β] ∘ₒ γ[b.succ, β] ∘ₒ _ =
+                rest'.toOrderHom ∘ₒ γ[b, β] ∘ₒ γ[b.succ, β]
               rw [connection_comp_connection_comp_swap]
       · -- The swap is below `a` and commutes past the first connection.
         have h' : i + 1 < n := by omega
@@ -221,7 +217,7 @@ eq. (34)). -/
 lemma ConnectionWord.toOrderHom_comp_permute_of_mem_blockSubgroup {p q : Dim}
     (γ : ConnectionWord p q) (hγ : KConnectionLettersCanonical γ.letters)
     {σ : Equiv.Perm (Fin p)} (hσ : σ ∈ γ.blockSubgroup) :
-    γ.toOrderHom.comp (permute σ) = γ.toOrderHom := by
+    γ.toOrderHom ∘ₒ permute σ = γ.toOrderHom := by
   induction hσ using Subgroup.closure_induction with
   | mem σ h =>
       obtain ⟨i, h, hi, rfl⟩ := h
@@ -260,7 +256,7 @@ step (a)–(b).
 /-- Precomposing with a permutation preserves coordinatewise essentiality. -/
 lemma CoordinatewiseEssential.comp_permute {p q : Dim} {g : Cube p →o Cube q}
     (hg : CoordinatewiseEssential g) (π : Equiv.Perm (Fin p)) :
-    CoordinatewiseEssential (g.comp (permute π)) := by
+    CoordinatewiseEssential (g ∘ₒ permute π) := by
   -- If `g · π` ignores coordinate `i`, then `g` ignores coordinate `π⁻¹ i`.
   intro i hi
   apply hg (π.symm i)
@@ -282,7 +278,7 @@ lemma kCanonicalFactorization_degeneracy_dim_eq_and_heq {m n : Dim}
     F.p = G.p ∧ HEq F.ε G.ε := by
   -- `δ · γ · λ` depends on every input, so `ε` deletes exactly the coordinates `f` ignores.
   have hu : ∀ H : KCanonicalFactorization f,
-      CoordinatewiseEssential (H.δ.toOrderHom.comp (H.γ.toOrderHom.comp (permute H.π))) :=
+      CoordinatewiseEssential (H.δ.toOrderHom ∘ₒ H.γ.toOrderHom ∘ₒ permute H.π) :=
     fun H => ((H.γ.coordinatewiseEssential.comp_permute H.π).comp_injective H.hδ.injective)
   exact F.hε.dim_eq_and_heq_of_essential_postcomp_eq G.hε (hu F) (hu G)
     (F.fac.trans G.fac.symm)
@@ -291,7 +287,7 @@ lemma kCanonicalFactorization_degeneracy_dim_eq_and_heq {m n : Dim}
 factorization. -/
 lemma KCanonicalFactorization.range_eq {m n : Dim} {f : Cube m →o Cube n}
     (F : KCanonicalFactorization f) : Set.range ⇑f = Set.range ⇑F.δ.toOrderHom := by
-  have hs : Function.Surjective ⇑(F.γ.toOrderHom.comp ((permute F.π).comp F.ε.toOrderHom)) :=
+  have hs : Function.Surjective ⇑(F.γ.toOrderHom ∘ₒ permute F.π ∘ₒ F.ε.toOrderHom) :=
     F.γ.surjective.comp ((permute_surjective F.π).comp F.hε.surjective)
   -- `F.fac` is used through `congrArg`: rewriting with it fails, as `F`'s type mentions `f`.
   exact (congrArg (fun v : Cube m →o Cube n => Set.range ⇑v) F.fac).symm.trans
@@ -309,7 +305,7 @@ for strictly monotone words onto `2¹`, `γ · λ = γ' · λ'` forces `γ = γ'
 lemma ConnectionWord.eq_and_mem_blockSubgroup_of_target_one {p : Dim}
     (γ γ' : ConnectionWord p 1) (hγ : KConnectionLettersCanonical γ.letters)
     (hγ' : KConnectionLettersCanonical γ'.letters) (π π' : Equiv.Perm (Fin p))
-    (h : γ.toOrderHom.comp (permute π) = γ'.toOrderHom.comp (permute π')) :
+    (h : γ.toOrderHom ∘ₒ permute π = γ'.toOrderHom ∘ₒ permute π') :
     γ = γ' ∧ π⁻¹ * π' ∈ γ.blockSubgroup := by
   sorry
 
@@ -318,7 +314,7 @@ permutations are equal, and the permutations differ by an element of `Sₚ(j, α
 lemma ConnectionWord.eq_and_mem_blockSubgroup_of_kCanonical {p q : Dim}
     (γ γ' : ConnectionWord p q) (hγ : KConnectionLettersCanonical γ.letters)
     (hγ' : KConnectionLettersCanonical γ'.letters) (π π' : Equiv.Perm (Fin p))
-    (h : γ.toOrderHom.comp (permute π) = γ'.toOrderHom.comp (permute π')) :
+    (h : γ.toOrderHom ∘ₒ permute π = γ'.toOrderHom ∘ₒ permute π') :
     γ = γ' ∧ π⁻¹ * π' ∈ γ.blockSubgroup := by
   sorry
 
@@ -336,7 +332,7 @@ theorem kCanonicalFactorization_unique {m n : Dim} {f : Cube m →o Cube n}
   obtain rfl := eq_of_heq hε
   obtain rfl := eq_of_heq hδ
   -- Cancel the surjection `ε` and the injection `δ` from `hfac.trans hfac'.symm`.
-  have hmap : γ.toOrderHom.comp (permute π) = γ'.toOrderHom.comp (permute π') := by
+  have hmap : γ.toOrderHom ∘ₒ permute π = γ'.toOrderHom ∘ₒ permute π' := by
     apply OrderHom.ext
     funext y
     obtain ⟨x, rfl⟩ := hεF.surjective y

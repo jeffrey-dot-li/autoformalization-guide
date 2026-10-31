@@ -86,7 +86,7 @@ structure KCanonicalFactorization {m n : Dim} (f : Cube m →o Cube n) where
   /-- The final face composite. -/
   δ : 𝕀 q ⟶ 𝕀 n
   /-- The four blocks compose to the original map. -/
-  fac : δ.toOrderHom.comp (γ.toOrderHom.comp ((permute π).comp ε.toOrderHom)) = f
+  fac : δ.toOrderHom ∘ₒ γ.toOrderHom ∘ₒ permute π ∘ₒ ε.toOrderHom = f
   /-- The first block contains only degeneracies. -/
   hε : IsDegeneracyComposite ε
   /-- The connection indices strictly decrease in application order. -/
@@ -97,18 +97,6 @@ structure KCanonicalFactorization {m n : Dim} (f : Cube m →o Cube n) where
 /-!
 ## The counterexample
 -/
-
-/-- Products of maps, read as in the paper: the rightmost factor is applied first. -/
-local infixr:80 " ∘ₒ " => OrderHom.comp
-
-/-- The connection `γ_i^α`. The dimension is inferred from the surrounding product. -/
-local notation "γ[" i ", " α "]" => connection _ i α
-
-/-- The interchange `σ_i` of the adjacent coordinates `i` and `i + 1`. -/
-local notation "σ[" i "]" => permute (Equiv.swap i (i + 1))
-
-/-- The transposition of the coordinates `i` and `j`. -/
-local notation "τ[" i ", " j "]" => permute (Equiv.swap i j)
 
 /-- The map `(t₀ ∨ t₁) ∧ (t₂ ∨ t₃) : 2⁴ → 2`: merge `t₂, t₃` by `max`, then `t₀, t₁`
 by `max`, then the two results by `min`. -/
@@ -156,7 +144,7 @@ finitely many cases. -/
 lemma ConnectionWord.toOrderHom_comp_permute_ne_balancedConnection
     (γ : ConnectionWord 4 1) (hγ : KConnectionLettersCanonical γ.letters)
     (π : Equiv.Perm (Fin 4)) :
-    γ.toOrderHom.comp (permute π) ≠ balancedConnection := by
+    γ.toOrderHom ∘ₒ permute π ≠ balancedConnection := by
   rcases γ with _ | ⟨i, c, _ | ⟨j, b, _ | ⟨k, a, _ | ⟨l, _, _⟩⟩⟩⟩
   rotate_left
   · exact l.elim0
@@ -170,7 +158,7 @@ lemma ConnectionWord.toOrderHom_comp_permute_ne_balancedConnection
   obtain rfl : j = 1 := by omega
   obtain rfl : k = 0 := by omega
   have key : ∀ a b c : Fin 2, ∀ σ : Equiv.Perm (Fin 4), ∃ x : Cube 4,
-      connection 1 0 a (connection 2 1 b (connection 3 2 c (permute σ x))) ≠
+      γ[0, a] (γ[1, b] (γ[2, c] (permute σ x))) ≠
         balancedConnection x := by
     decide
   obtain ⟨x, hx⟩ := key a b c π

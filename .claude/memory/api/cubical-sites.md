@@ -56,3 +56,18 @@ Pattern that works (see `ExtendedCanonicalForm.lean`: `connection_comp_swap_of_l
 - A `def Equiv.Perm.foo` declared inside `namespace …Cubical` becomes
   `Cubical.Equiv.Perm.foo`, so `π.foo` dot notation fails. Use a plain name (`permRemoveAt`).
 - Faithfulness for a functor into a `GeneratedSite`: `map_injective h := hom_ext (by injection h)`.
+
+## Notation (`∘ₒ`, `δ[i, ε]`, `ε[i]`, `γ[i, α]`, `σ[i]`, `τ[i, j]`)
+
+All scoped in `…CubicalSites.Cubical`, declared next to the definition they abbreviate
+(`GeneratedSite`, `CubicalSite`, `ExtendedSite`). Use them in new code.
+
+- Use `scoped notation3`, not `scoped notation` + `@[scoped app_unexpander]`: the scoped
+  unexpander never fired (Lean v4.35.0-rc3, tested in a module file); `notation3`
+  generates a delaborator that respects scoping, so goals print as `γ[i, α]`.
+- The dimension is `_`, inferred from the index type. Where the index type is
+  `Fin (n + (t + 1))` but a lemma is stated at `n + t + 1`, `rw`/`simpa` fail on the
+  syntactic mismatch. Keep the explicit `connection (n + t + 1) …` form there (done in
+  `absorb`/`absorbAt` and one `change` in the staircase lemma, with comments).
+- `∘ₒ` is `infixr:80`: `(a ∘ₒ b) ∘ₒ c` and `a ∘ₒ b ∘ₒ c` are different terms (`rfl`-equal,
+  but not for `rw`). Keep the parentheses that the proof relies on.

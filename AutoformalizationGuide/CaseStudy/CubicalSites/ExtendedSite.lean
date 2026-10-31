@@ -61,10 +61,10 @@ lemma permute_apply {n : Dim} (π : Equiv.Perm (Fin n)) (x : Cube n) (k : Fin n)
 lemma permute_one {n : Dim} : permute (1 : Equiv.Perm (Fin n)) = OrderHom.id := rfl
 
 lemma permute_mul {n : Dim} (π ρ : Equiv.Perm (Fin n)) :
-    permute (π * ρ) = (permute ρ).comp (permute π) := rfl
+    permute (π * ρ) = permute ρ ∘ₒ permute π := rfl
 
 lemma permute_comp_permute_inv {n : Dim} (π : Equiv.Perm (Fin n)) :
-    (permute π).comp (permute π⁻¹) = OrderHom.id := by
+    permute π ∘ₒ permute π⁻¹ = OrderHom.id := by
   rw [← permute_mul, inv_mul_cancel, permute_one]
 
 /-- The interchange `σᵢ : 2ⁿ⁺¹ → 2ⁿ⁺¹` swaps the coordinates `i` and `i+1`
@@ -72,9 +72,15 @@ lemma permute_comp_permute_inv {n : Dim} (π : Equiv.Perm (Fin n)) :
 def interchange (n : Dim) (i : Fin n) : Cube (n + 1) →o Cube (n + 1) :=
   permute (Equiv.swap i.castSucc i.succ)
 
+/-- The interchange `σᵢ`. The dimension is inferred from the type of `i`. -/
+scoped notation3 "σ[" i "]" => interchange _ i
+
+/-- The transposition `τᵢⱼ` of the coordinates `i` and `j`. -/
+scoped notation3 "τ[" i ", " j "]" => permute (Equiv.swap i j)
+
 /-- `σᵢ σᵢ = 1` (Grandis–Mauri eq. (28)). -/
 lemma interchange_interchange (n : Dim) (i : Fin n) :
-    (interchange n i).comp (interchange n i) = OrderHom.id := by
+    σ[i] ∘ₒ σ[i] = OrderHom.id := by
   rw [interchange, ← permute_mul, Equiv.swap_mul_self, permute_one]
 
 /-- The permutation of the `n` remaining coordinates induced by `π` after the
@@ -101,10 +107,10 @@ lemma succAbove_permRemoveAt {n : Dim} (π : Equiv.Perm (Fin (n + 1)))
 of Grandis–Mauri eq. (29). -/
 lemma permute_comp_face {n : Dim} (π : Equiv.Perm (Fin (n + 1))) (j : Fin (n + 1))
     (α : Fin 2) :
-    (permute π).comp (face n j α) =
-      (face n (π.symm j) α).comp (permute (permRemoveAt π j)) := by
+    permute π ∘ₒ δ[j, α] =
+      δ[π.symm j, α] ∘ₒ permute (permRemoveAt π j) := by
   apply OrderHom.ext; funext x k
-  change face n j α x (π k) = face n (π.symm j) α (permute (permRemoveAt π j) x) k
+  change δ[j, α] x (π k) = δ[π.symm j, α] (permute (permRemoveAt π j) x) k
   rcases eq_or_ne k (π.symm j) with rfl | hk
   · rw [Equiv.apply_symm_apply, face_apply_self, face_apply_self]
   · obtain ⟨l, rfl⟩ := Fin.exists_succAbove_eq hk
@@ -123,10 +129,10 @@ inductive IsKGen : (n m : Dim) → (Cube n →o Cube m) → Prop
   /-- Every intermediate-site map is a map of the extended site. -/
   | intermediate {n m : Dim} {f : Cube n →o Cube m} (hf : IsJGen n m f) : IsKGen n m f
   /-- Every interchange is a map of the extended site. -/
-  | interchange (n : Dim) (i : Fin n) : IsKGen (n + 1) (n + 1) (interchange n i)
+  | interchange (n : Dim) (i : Fin n) : IsKGen (n + 1) (n + 1) σ[i]
   /-- The extended-site maps are closed under composition. -/
   | comp {n m k : Dim} {f : Cube n →o Cube m} {g : Cube m →o Cube k} :
-      IsKGen n m f → IsKGen m k g → IsKGen n k (g.comp f)
+      IsKGen n m f → IsKGen m k g → IsKGen n k (g ∘ₒ f)
 
 /-- Every coordinate permutation is a map of `K`, since the adjacent
 transpositions generate the symmetric group. -/
@@ -148,7 +154,7 @@ after a permutation. -/
 lemma IsFaceComposite.permute_comp {p m : Dim} {δ : 𝕀 p ⟶ 𝕀 m} (hδ : IsFaceComposite δ)
     (π : Equiv.Perm (Fin m)) :
     ∃ (δ' : 𝕀 p ⟶ 𝕀 m) (π' : Equiv.Perm (Fin p)), IsFaceComposite δ' ∧
-      (permute π).comp δ.toOrderHom = δ'.toOrderHom.comp (permute π') := by
+      permute π ∘ₒ δ.toOrderHom = δ'.toOrderHom ∘ₒ permute π' := by
   induction hδ with
   | atom hδ =>
       cases hδ with
@@ -160,29 +166,29 @@ lemma IsFaceComposite.permute_comp {p m : Dim} {δ : 𝕀 p ⟶ 𝕀 m} (hδ : I
       obtain ⟨g', π₁, hg', h₁⟩ := ihg π
       obtain ⟨f', π₂, hf', h₂⟩ := ihf π₁
       refine ⟨f' ≫ g', π₂, .comp hf' hg', ?_⟩
-      change (permute π).comp (g.toOrderHom.comp f.toOrderHom) =
-        (g'.toOrderHom.comp f'.toOrderHom).comp (permute π₂)
+      change permute π ∘ₒ g.toOrderHom ∘ₒ f.toOrderHom =
+        (g'.toOrderHom ∘ₒ f'.toOrderHom) ∘ₒ permute π₂
       rw [← OrderHom.comp_assoc, h₁, OrderHom.comp_assoc, h₂, OrderHom.comp_assoc]
 
 /-- A `K`-map in split form: a split surjection of `K` followed by a face
 composite. -/
 def KSplitFactorization {n m : Dim} (f : Cube n →o Cube m) : Prop :=
   ∃ (q : Dim) (s : Cube n →o Cube q) (t : Cube q →o Cube n) (δ : 𝕀 q ⟶ 𝕀 m),
-    IsKGen n q s ∧ IsKGen q n t ∧ s.comp t = OrderHom.id ∧ IsFaceComposite δ ∧
-      δ.toOrderHom.comp s = f
+    IsKGen n q s ∧ IsKGen q n t ∧ s ∘ₒ t = OrderHom.id ∧ IsFaceComposite δ ∧
+      δ.toOrderHom ∘ₒ s = f
 
 /-- Split forms are stable under postcomposition by `K`-maps. A `J`-map after
 the face block is refactored by `exists_jFactorization`. An interchange is
 moved past the face block by `IsFaceComposite.permute_comp`. -/
 lemma KSplitFactorization.comp {n m k : Dim} {f : Cube n →o Cube m}
     {g : Cube m →o Cube k} (hf : KSplitFactorization f) (hg : IsKGen m k g) :
-    KSplitFactorization (g.comp f) := by
+    KSplitFactorization (g ∘ₒ f) := by
   induction hg generalizing n with
   | intermediate hg =>
       obtain ⟨q, s, t, δ, hs, ht, hst, hδ, rfl⟩ := hf
       obtain ⟨F⟩ := exists_jFactorization (.comp (.restricted δ.mem) hg)
       obtain ⟨t', ht', hst'⟩ := F.exists_section
-      refine ⟨F.q, (F.γ.toOrderHom.comp F.ε.toOrderHom).comp s, t.comp t', F.δ,
+      refine ⟨F.q, (F.γ.toOrderHom ∘ₒ F.ε.toOrderHom) ∘ₒ s, t ∘ₒ t', F.δ,
         .comp hs (.intermediate (.comp (.restricted F.ε.mem) F.γ.isJGen)),
         .comp (.intermediate (.restricted ht')) ht, ?_, F.hδ, ?_⟩
       · rw [OrderHom.comp_assoc, ← OrderHom.comp_assoc s, hst, OrderHom.id_comp, hst']
@@ -190,7 +196,7 @@ lemma KSplitFactorization.comp {n m k : Dim} {f : Cube n →o Cube m}
   | interchange p i =>
       obtain ⟨q, s, t, δ, hs, ht, hst, hδ, rfl⟩ := hf
       obtain ⟨δ', π', hδ', h⟩ := hδ.permute_comp (Equiv.swap i.castSucc i.succ)
-      refine ⟨q, (permute π').comp s, t.comp (permute π'⁻¹), δ', .comp hs (isKGen_permute π'),
+      refine ⟨q, permute π' ∘ₒ s, t ∘ₒ permute π'⁻¹, δ', .comp hs (isKGen_permute π'),
         .comp (isKGen_permute _) ht, ?_, hδ', ?_⟩
       · rw [OrderHom.comp_assoc, ← OrderHom.comp_assoc s, hst, OrderHom.id_comp,
           permute_comp_permute_inv]
@@ -224,7 +230,7 @@ graded by dimension. -/
 instance : BMGeneralizedReedyCategory ExtendedSite ℕ := inferInstance
 
 /-- The interchange `σ₀ : 2² → 2²` as an automorphism in `K`. -/
-def interchangeHom : (⟨2⟩ : ExtendedSite) ⟶ ⟨2⟩ := ⟨interchange 1 0, .interchange 1 0⟩
+def interchangeHom : (⟨2⟩ : ExtendedSite) ⟶ ⟨2⟩ := ⟨σ[0], .interchange 1 0⟩
 
 lemma interchangeHom_ne_id : interchangeHom ≠ 𝟙 _ := by
   intro h
@@ -237,10 +243,10 @@ and lowering maps: the interchange is a nontrivial automorphism. This is why
 theorem not_ordinaryReedy : IsEmpty (OrdinaryReedyCategory ExtendedSite ℕ) := by
   refine ⟨fun R => ?_⟩
   -- `σ₀` is its own inverse, hence bijective, hence invertible in `K`.
-  have hσ (x : Cube 2) : interchange 1 0 (interchange 1 0 x) = x :=
+  have hσ (x : Cube 2) : σ[0] (σ[0] x) = x :=
     DFunLike.congr_fun (interchange_interchange 1 0) x
   have : IsIso interchangeHom := GeneratedSite.isIso_of_bijective
-    (Function.bijective_iff_has_inverse.mpr ⟨interchange 1 0, hσ, hσ⟩)
+    (Function.bijective_iff_has_inverse.mpr ⟨σ[0], hσ, hσ⟩)
   obtain ⟨h, he⟩ := R.isIso_eqToHom interchangeHom this
   exact interchangeHom_ne_id (he.trans (eqToHom_refl _ _))
 

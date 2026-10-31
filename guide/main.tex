@@ -724,16 +724,30 @@ these is true:
         paper writes $\gamma_i^\alpha$ and does not give the dimension. Ask the
         agent to let Lean compute the argument from the context. We wrote
         \texttt{connection \_ i }$\alpha$ for this reason.
-  \item \textbf{You do not know where a symbol comes from.} Ask the agent to keep
-        the notation local to the file with \lean{local notation}, and to put its
-        definition near the top. A local symbol cannot change how other files read.
+  \item \textbf{You do not know where a symbol comes from.} Ask the agent to put
+        each symbol next to the definition that it abbreviates, and to make it
+        \lean{scoped}. A scoped symbol works only inside the project's namespace, so
+        it cannot change how other projects read. With \lean{notation3}, the editor
+        also shows the symbol in the goals, and not only in the source.
+  \item \textbf{The notation works in one file only.} We first defined the symbols
+        in the file of the counterexample. Then we moved them next to the
+        definitions, and the agent rewrote the whole project to use them. Ask for
+        this when the notation is stable. It makes all the proofs easier to read.
   \item \textbf{There are many symbols, and you must look them up.} Ask the agent to
         remove the ones that the paper does not use. A symbol that you must look
-        up is worse than the long name. We use four: the product, $\gamma$,
-        $\sigma$ and $\tau$. The symbols $\gamma$ and $\sigma$ are the paper's.
-        The paper writes a product without a symbol, so we added one. We also
-        added $\tau$ for a general transposition.
+        up is worse than the long name. We use six: the product, $\delta$,
+        $\varepsilon$, $\gamma$, $\sigma$ and $\tau$. The symbols for faces,
+        degeneracies, connections and interchanges are the paper's. The paper
+        writes a product without a symbol, so we added one. We also added $\tau$
+        for a general transposition.
 \end{itemize}
+
+Notation has a limit. Lean computes the omitted dimension from the context, and it
+can write the result in a different form. For example, it can write $n + (t + 1)$
+where the proof expects $n + t + 1$. The two numbers are equal, but a rewriting step
+needs the same form, and it fails. In the case study, this happened in three proofs.
+There, the agent kept the long form with the explicit dimension, and added a comment
+that gives the reason.
 
 After each change, you can ask one more thing: \emph{prove that the new definition
 is equal to the old one.} Notation changes how a term looks, and it must not change

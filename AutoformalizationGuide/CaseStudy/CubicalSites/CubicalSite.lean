@@ -75,6 +75,9 @@ def face (n : Dim) (i : Fin (n + 1)) (ε : Fin 2) : Cube n →o Cube (n + 1) whe
     · rcases Fin.exists_succAbove_eq h with ⟨k, rfl⟩
       simpa [Fin.insertNth, Fin.insertNth_comp_succAbove] using hxy k
 
+/-- The face `δᵢ^ε`. The dimension is inferred from the type of `i`. -/
+scoped notation3 "δ[" i ", " ε "]" => face _ i ε
+
 /--
 A degeneracy map drops a coordinate.
 
@@ -87,25 +90,28 @@ def degeneracy (n : Dim) (i : Fin (n + 1)) : Cube (n + 1) →o Cube n where
     intro x y hxy j
     exact hxy (Fin.succAbove i j)
 
+/-- The degeneracy `εᵢ`. The dimension is inferred from the type of `i`. -/
+scoped notation3 "ε[" i "]" => degeneracy _ i
+
 /-- The `i`-th coordinate of a face-map applied to `x` is `ε` at position `i`. -/
 lemma face_apply_self (n : Dim) (i : Fin (n + 1)) (ε : Fin 2) (x : Cube n) :
-    face n i ε x i = ε := by
+    δ[i, ε] x i = ε := by
   simp [face, Fin.insertNth]
 
 /-- A face-map's value at a non-`i` position equals `x`'s value at the shifted coord. -/
 lemma face_apply_succAbove (n : Dim) (i : Fin (n + 1)) (ε : Fin 2) (x : Cube n)
     (j : Fin n) :
-    face n i ε x (Fin.succAbove i j) = x j := by
+    δ[i, ε] x (Fin.succAbove i j) = x j := by
   simp [face, Fin.insertNth]
 
 /-- A degeneracy-map's value at `j` is the original value at `i.succAbove j`. -/
 lemma degeneracy_apply (n : Dim) (i : Fin (n + 1)) (y : Cube (n + 1)) (j : Fin n) :
-    degeneracy n i y j = y (Fin.succAbove i j) := by
+    ε[i] y j = y (Fin.succAbove i j) := by
   rfl
 
 /-- A face map is injective (an order-embedding). -/
 lemma face_injective (n : Dim) (i : Fin (n + 1)) (ε : Fin 2) :
-    Function.Injective (face n i ε) := by
+    Function.Injective δ[i, ε] := by
   intro x y h
   funext k
   have := congrFun h (Fin.succAbove i k)
@@ -113,7 +119,7 @@ lemma face_injective (n : Dim) (i : Fin (n + 1)) (ε : Fin 2) :
 
 /-- A face map is an order-embedding (reflects the order). -/
 lemma face_reflection (n : Dim) (i : Fin (n + 1)) (ε : Fin 2) {x y : Cube n} :
-    face n i ε x ≤ face n i ε y ↔ x ≤ y := by
+    δ[i, ε] x ≤ δ[i, ε] y ↔ x ≤ y := by
   constructor
   · intro h k
     simpa [face, Fin.insertNth] using h (Fin.succAbove i k)
@@ -128,7 +134,7 @@ lemma face_reflection (n : Dim) (i : Fin (n + 1)) (ε : Fin 2) {x y : Cube n} :
 def faceOrderEmbedding (n : Dim) (i : Fin (n + 1)) (ε : Fin 2) :
     Cube n ↪o Cube (n + 1) where
   toEmbedding := {
-    toFun := fun x => (face n i ε) x
+    toFun := fun x => δ[i, ε] x
     inj' := face_injective n i ε
   }
   map_rel_iff' := face_reflection n i ε
@@ -136,18 +142,18 @@ def faceOrderEmbedding (n : Dim) (i : Fin (n + 1)) (ε : Fin 2) :
 /-- A face followed by the corresponding degeneracy (dropping the just-inserted
 coordinate) is the identity: `εᵢ δᵢ = 1`. (Grandis–Mauri eq. (3).) -/
 lemma insert_then_drop (n : Dim) (i : Fin (n + 1)) (ε : Fin 2) :
-    (degeneracy n i) ∘ (face n i ε) = id := by
+    ε[i] ∘ δ[i, ε] = id := by
   funext x
   funext j
   simp [degeneracy, face_apply_succAbove]
 
 /-- A degeneracy map is surjective (a split epi on finite sets). -/
 lemma degeneracy_surjective (n : Dim) (i : Fin (n + 1)) :
-    Function.Surjective (degeneracy n i) := by
+    Function.Surjective ε[i] := by
   intro x
-  refine ⟨(face n i (0 : Fin 2)) x, ?_⟩
+  refine ⟨δ[i, (0 : Fin 2)] x, ?_⟩
   -- (degeneracy n i ∘ face n i 0) x = x  via insert_then_drop
-  rw [← Function.comp_apply (f := degeneracy n i) (g := face n i (0 : Fin 2))]
+  rw [← Function.comp_apply (f := ε[i]) (g := δ[i, (0 : Fin 2)])]
   rw [insert_then_drop]
   rfl
 
@@ -183,8 +189,8 @@ In 0-based `Fin` terms (composition right-to-left, `δᵢ` applied first):
 for `j ≤ i`. Verified by `native_decide` for several `n`.
 -/
 lemma face_face {n : Dim} (i j : Fin (n + 1)) (hij : j ≤ i) (α β : Fin 2) (x : Cube n) :
-    face (n + 1) (j.castSucc) β (face n i α x) =
-      face (n + 1) (i.succ) α (face n j β x) := by
+    δ[j.castSucc, β] (δ[i, α] x) =
+      δ[i.succ, α] (δ[j, β] x) := by
   funext k
   -- Case-split on whether `k` is the `j.castSucc`-hole, then (if not) on whether its
   -- preimage is the `i`-hole. Each case rewrites the index to `succAbove`-/`self`-shape
@@ -206,8 +212,8 @@ lemma face_face {n : Dim} (i j : Fin (n + 1)) (hij : j ≤ i) (α β : Fin 2) (x
     face_apply_succAbove, face_apply_succAbove]
 lemma degeneracy_degeneracy {n : Dim} (a b : Fin (n + 1)) (hba : b ≤ a)
     (x : Cube (n + 2)) :
-    (degeneracy n a) ((degeneracy (n + 1) b.castSucc) x) =
-      (degeneracy n b) ((degeneracy (n + 1) a.succ) x) := by
+    ε[a] (ε[b.castSucc] x) =
+      ε[b] (ε[a.succ] x) := by
   -- Both sides are `x` at a double-`succAbove` index; `succAbove_succAbove_comm`
   -- equates the two indices.
   funext j
@@ -221,10 +227,10 @@ dropping `j`. Verified by `native_decide`.
 -/
 lemma face_degeneracy_of_lt {n : Dim} (i j : Fin (n + 2)) (hij : j < i) (α : Fin 2)
     (x : Cube (n + 1)) :
-    (degeneracy (n + 1) j) ((face (n + 1) i α) x) =
-      (face n (i.pred (ne_of_gt (lt_of_le_of_lt (Fin.zero_le j) hij))) α)
-        ((degeneracy n (j.castLT (lt_of_lt_of_le (Fin.lt_def.mp hij)
-          (Nat.lt_succ_iff.mp i.isLt)))) x) := by
+    ε[j] (δ[i, α] x) =
+      δ[i.pred (ne_of_gt (lt_of_le_of_lt (Fin.zero_le j) hij)), α]
+        (ε[j.castLT (lt_of_lt_of_le (Fin.lt_def.mp hij)
+          (Nat.lt_succ_iff.mp i.isLt))] x) := by
   funext k
   -- Case-split on whether `k` is the `i.pred`-hole; if not, write it as
   -- `(i.pred _).succAbove b` and commute the two deletions via
@@ -260,15 +266,15 @@ dropping `j-1`. Verified by `native_decide`.
 -/
 lemma face_degeneracy_of_gt {n : Dim} (i j : Fin (n + 2)) (hij : i < j) (α : Fin 2)
     (x : Cube (n + 1)) :
-    (degeneracy (n + 1) j) ((face (n + 1) i α) x) =
-      (face n (i.castLT (lt_of_lt_of_le (Fin.lt_def.mp hij)
-          (Nat.lt_succ_iff.mp j.isLt))) α)
-        ((degeneracy n (j.pred (ne_of_gt (lt_of_le_of_lt (Fin.zero_le i) hij)))) x) := by
+    ε[j] (δ[i, α] x) =
+      δ[i.castLT (lt_of_lt_of_le (Fin.lt_def.mp hij)
+          (Nat.lt_succ_iff.mp j.isLt)), α]
+        (ε[j.pred (ne_of_gt (lt_of_le_of_lt (Fin.zero_le i) hij))] x) := by
   -- The goal's `i.castLT _` is definitionally `i.castPred _` (both are `⟨i, _⟩`),
   -- but `Fin.succAbove_castPred_of_lt` needs the latter syntactically.
-  change (degeneracy (n + 1) j) ((face (n + 1) i α) x) =
-    (face n (i.castPred (Fin.ne_of_lt (Nat.lt_of_lt_of_le hij (Fin.le_last j)))) α)
-      ((degeneracy n (j.pred (Fin.ne_of_gt (Fin.lt_of_le_of_lt i.zero_le hij)))) x)
+  change ε[j] (δ[i, α] x) =
+    δ[i.castPred (Fin.ne_of_lt (Nat.lt_of_lt_of_le hij (Fin.le_last j))), α]
+      (ε[j.pred (Fin.ne_of_gt (Fin.lt_of_le_of_lt i.zero_le hij))] x)
   funext k
   -- Case-split on whether `k` is the `i.castPred`-hole; if not, write it as
   -- `(i.castPred _).succAbove b` and commute the two deletions via
@@ -320,12 +326,12 @@ inductive IsGen : (n m : Dim) → (Cube n →o Cube m) → Prop
   /-- The identity is generated. -/
   | id (n : Dim) : IsGen n n (OrderHom.id)
   /-- Every face map is generated. -/
-  | face (n : Dim) (i : Fin (n + 1)) (ε : Fin 2) : IsGen n (n + 1) (face n i ε)
+  | face (n : Dim) (i : Fin (n + 1)) (ε : Fin 2) : IsGen n (n + 1) δ[i, ε]
   /-- Every degeneracy is generated. -/
-  | degeneracy (n : Dim) (i : Fin (n + 1)) : IsGen (n + 1) n (degeneracy n i)
+  | degeneracy (n : Dim) (i : Fin (n + 1)) : IsGen (n + 1) n ε[i]
   /-- The family is closed under composition (apply `f` first, then `g`). -/
   | comp {n m k : Dim} {f : Cube n →o Cube m} {g : Cube m →o Cube k} :
-      IsGen n m f → IsGen m k g → IsGen n k (g.comp f)
+      IsGen n m f → IsGen m k g → IsGen n k (g ∘ₒ f)
 
 instance : IsCubeFamily IsGen where
   id_mem := .id
@@ -340,11 +346,11 @@ abbrev 𝕀 (n : Dim) : RestrictedSite := ⟨n⟩
 
 /-- A face map bundled as a morphism of the restricted cubical site. -/
 def faceHom (n : Dim) (i : Fin (n + 1)) (ε : Fin 2) : 𝕀 n ⟶ 𝕀 (n + 1) :=
-  ⟨face n i ε, .face n i ε⟩
+  ⟨δ[i, ε], .face n i ε⟩
 
 /-- A degeneracy map bundled as a morphism of the restricted cubical site. -/
 def degeneracyHom (n : Dim) (i : Fin (n + 1)) : 𝕀 (n + 1) ⟶ 𝕀 n :=
-  ⟨degeneracy n i, .degeneracy n i⟩
+  ⟨ε[i], .degeneracy n i⟩
 
 /-- A morphism which is either an identity or a single face. -/
 inductive IsFaceAtom : {n m : Dim} → (𝕀 n ⟶ 𝕀 m) → Prop
@@ -792,14 +798,17 @@ def connection (n : Dim) (i : Fin n) (α : Fin 2) : Cube (n + 1) →o Cube n whe
     · simp only [hji, ↓reduceIte]
       exact hxy (i.succ.succAbove j)
 
+/-- The connection `γᵢ,α`. The dimension is inferred from the type of `i`. -/
+scoped notation3 "γ[" i ", " α "]" => connection _ i α
+
 @[simp]
 lemma connection_apply_self (n : Dim) (i : Fin n) (α : Fin 2) (x : Cube (n + 1)) :
-    connection n i α x i = connectionOp α (x i.castSucc) (x i.succ) := by
+    γ[i, α] x i = connectionOp α (x i.castSucc) (x i.succ) := by
   simp [connection]
 
 lemma connection_apply_of_ne (n : Dim) (i j : Fin n) (α : Fin 2) (x : Cube (n + 1))
     (hji : j ≠ i) :
-    connection n i α x j = x (i.succ.succAbove j) := by
+    γ[i, α] x j = x (i.succ.succAbove j) := by
   simp [connection, hji]
 
 @[simp]
@@ -814,7 +823,7 @@ lemma connectionOp_right_unit (α x : Fin 2) : connectionOp α x α = x := by
 
 /-- Inserting the unit immediately after coordinate `i` is a section of `γᵢ,α`. -/
 lemma face_then_connection (n : Dim) (i : Fin n) (α : Fin 2) (x : Cube n) :
-    connection n i α (face n i.succ α x) = x := by
+    γ[i, α] (δ[i.succ, α] x) = x := by
   funext j
   by_cases hji : j = i
   · subst j
@@ -824,9 +833,9 @@ lemma face_then_connection (n : Dim) (i : Fin n) (α : Fin 2) (x : Cube n) :
 
 /-- Every connection is surjective (indeed, split by either unit face). -/
 lemma connection_surjective (n : Dim) (i : Fin n) (α : Fin 2) :
-    Function.Surjective (connection n i α) := by
+    Function.Surjective γ[i, α] := by
   intro x
-  exact ⟨face n i.succ α x, face_then_connection n i α x⟩
+  exact ⟨δ[i.succ, α] x, face_then_connection n i α x⟩
 
 /-!
 ## 5.1 Connection relations
@@ -847,8 +856,8 @@ section ConnectionRelations
 `γⱼ,β γᵢ,α = γᵢ,α γⱼ₊₁,β` for `i < j`. -/
 lemma connection_connection_of_lt {n : Dim} (i j : Fin n) (hij : i < j)
     (α β : Fin 2) (x : Cube (n + 2)) :
-    connection n j β (connection (n + 1) i.castSucc α x) =
-      connection n i α (connection (n + 1) j.succ β x) := by
+    γ[j, β] (γ[i.castSucc, α] x) =
+      γ[i, α] (γ[j.succ, β] x) := by
   funext k
   rcases lt_trichotomy k i with hki | hki | hki
   · simp [connection, hki.ne, (hki.trans hij).ne]
@@ -884,8 +893,8 @@ lemma connection_connection_of_lt {n : Dim} (i j : Fin n) (hij : i < j)
 `γᵢ,α γᵢ,α = γᵢ,α γᵢ₊₁,α`. -/
 lemma connection_connection_self {n : Dim} (i : Fin n) (α : Fin 2)
     (x : Cube (n + 2)) :
-    connection n i α (connection (n + 1) i.castSucc α x) =
-      connection n i α (connection (n + 1) i.succ α x) := by
+    γ[i, α] (γ[i.castSucc, α] x) =
+      γ[i, α] (γ[i.succ, α] x) := by
   by_cases hα : α = 0
   · subst α
     funext k
@@ -907,9 +916,9 @@ lemma connection_connection_self {n : Dim} (i : Fin n) (α : Fin 2)
 `εⱼ γᵢ,α = γᵢ₋₁,α εⱼ` for `j < i`. -/
 lemma degeneracy_connection_of_lt {n : Dim} (i : Fin (n + 1)) (j : Fin n)
     (hji : j.castSucc < i) (α : Fin 2) (x : Cube (n + 2)) :
-    degeneracy n j.castSucc (connection (n + 1) i α x) =
-      connection n (i.pred (ne_of_gt (lt_of_le_of_lt (Fin.zero_le j.castSucc) hji))) α
-        (degeneracy (n + 1) j.castSucc.castSucc x) := by
+    ε[j.castSucc] (γ[i, α] x) =
+      γ[i.pred (ne_of_gt (lt_of_le_of_lt (Fin.zero_le j.castSucc) hji)), α]
+        (ε[j.castSucc.castSucc] x) := by
   funext k
   by_cases hk : k =
       i.pred (ne_of_gt (lt_of_le_of_lt (Fin.zero_le j.castSucc) hji))
@@ -955,8 +964,8 @@ lemma degeneracy_connection_of_lt {n : Dim} (i : Fin (n + 1)) (j : Fin n)
 `εᵢ γᵢ,α = εᵢ εᵢ`. -/
 lemma degeneracy_connection_self {n : Dim} (i : Fin (n + 1)) (α : Fin 2)
     (x : Cube (n + 2)) :
-    degeneracy n i (connection (n + 1) i α x) =
-      degeneracy n i (degeneracy (n + 1) i.castSucc x) := by
+    ε[i] (γ[i, α] x) =
+      ε[i] (ε[i.castSucc] x) := by
   funext k
   rw [degeneracy_apply,
     connection_apply_of_ne (n + 1) i (i.succAbove k) α x (Fin.succAbove_ne i k),
@@ -966,8 +975,8 @@ lemma degeneracy_connection_self {n : Dim} (i : Fin (n + 1)) (α : Fin 2)
 `εⱼ γᵢ,α = γᵢ,α εⱼ₊₁` for `i < j`. -/
 lemma degeneracy_connection_of_gt {n : Dim} (i : Fin n) (j : Fin (n + 1))
     (hij : i.castSucc < j) (α : Fin 2) (x : Cube (n + 2)) :
-    degeneracy n j (connection (n + 1) i.castSucc α x) =
-      connection n i α (degeneracy (n + 1) j.succ x) := by
+    ε[j] (γ[i.castSucc, α] x) =
+      γ[i, α] (ε[j.succ] x) := by
   have hle : i.succ ≤ j := by
     have h : (i : ℕ) < (j : ℕ) := hij
     change (i : ℕ) + 1 ≤ (j : ℕ)
@@ -994,8 +1003,8 @@ lemma degeneracy_connection_of_gt {n : Dim} (i : Fin n) (j : Fin (n + 1))
 `γⱼ,β δᵢ,α = δᵢ₋₁,α γⱼ,β` for `j < i - 1`. -/
 lemma connection_face_of_lt {n : Dim} (i : Fin (n + 1)) (j : Fin n)
     (hji : j.castSucc < i) (α β : Fin 2) (x : Cube (n + 1)) :
-    connection (n + 1) j.castSucc β (face (n + 1) i.succ α x) =
-      face n i α (connection n j β x) := by
+    γ[j.castSucc, β] (δ[i.succ, α] x) =
+      δ[i, α] (γ[j, β] x) := by
   have hle : j.succ ≤ i := by
     have h : (j : ℕ) < (i : ℕ) := hji
     change (j : ℕ) + 1 ≤ (i : ℕ)
@@ -1027,9 +1036,9 @@ lemma connection_face_of_lt {n : Dim} (i : Fin (n + 1)) (j : Fin n)
 `γⱼ,β δᵢ,α = δᵢ,α γⱼ₋₁,β` for `i < j`. -/
 lemma connection_face_of_gt {n : Dim} (i : Fin n) (j : Fin (n + 1))
     (hij : i.castSucc < j) (α β : Fin 2) (x : Cube (n + 1)) :
-    connection (n + 1) j β (face (n + 1) i.castSucc.castSucc α x) =
-      face n i.castSucc α
-        (connection n (j.pred (ne_of_gt (lt_of_le_of_lt (Fin.zero_le i.castSucc) hij))) β x) := by
+    γ[j, β] (δ[i.castSucc.castSucc, α] x) =
+      δ[i.castSucc, α]
+        (γ[j.pred (ne_of_gt (lt_of_le_of_lt (Fin.zero_le i.castSucc) hij)), β] x) := by
   funext k
   by_cases hk : k = i.castSucc
   · subst k
@@ -1086,7 +1095,7 @@ lemma connection_face_of_gt {n : Dim} (i : Fin n) (j : Fin (n + 1))
 `γᵢ,α δᵢ,α = 1`. -/
 lemma connection_face_castSucc_same {n : Dim} (i : Fin (n + 1)) (α : Fin 2)
     (x : Cube (n + 1)) :
-    connection (n + 1) i α (face (n + 1) i.castSucc α x) = x := by
+    γ[i, α] (δ[i.castSucc, α] x) = x := by
   funext k
   by_cases hk : k = i
   · subst k
@@ -1113,15 +1122,15 @@ lemma connection_face_castSucc_same {n : Dim} (i : Fin (n + 1)) (α : Fin 2)
 `γᵢ,α δᵢ₊₁,α = 1`. -/
 lemma connection_face_succ_same {n : Dim} (i : Fin (n + 1)) (α : Fin 2)
     (x : Cube (n + 1)) :
-    connection (n + 1) i α (face (n + 1) i.succ α x) = x := by
+    γ[i, α] (δ[i.succ, α] x) = x := by
   exact face_then_connection (n + 1) i α x
 
 /-- Inserting the absorbing endpoint in the first input makes the merged
 coordinate constant: `γᵢ,β δᵢ,α = δᵢ,α εᵢ` for `α ≠ β`. -/
 lemma connection_face_castSucc_ne {n : Dim} (i : Fin (n + 1)) (α β : Fin 2)
     (hαβ : α ≠ β) (x : Cube (n + 1)) :
-    connection (n + 1) i β (face (n + 1) i.castSucc α x) =
-      face n i α (degeneracy n i x) := by
+    γ[i, β] (δ[i.castSucc, α] x) =
+      δ[i, α] (ε[i] x) := by
   funext k
   by_cases hk : k = i
   · subst k
@@ -1158,8 +1167,8 @@ coordinate constant: `γᵢ,β δᵢ₊₁,α = δᵢ,α εᵢ` for `α ≠ β`.
 This corrects the `j = i - 1` absorbing case of Grandis–Mauri equation (16). -/
 lemma connection_face_succ_ne {n : Dim} (i : Fin (n + 1)) (α β : Fin 2)
     (hαβ : α ≠ β) (x : Cube (n + 1)) :
-    connection (n + 1) i β (face (n + 1) i.succ α x) =
-      face n i α (degeneracy n i x) := by
+    γ[i, β] (δ[i.succ, α] x) =
+      δ[i, α] (ε[i] x) := by
   funext k
   by_cases hk : k = i
   · subst k
@@ -1189,8 +1198,8 @@ In the paper's one-based indexing, take `i = 2`, `j = 1`, `α = 1`, `β = 0`.
 The two maps send `(0, 0)` to `(1, 0)` and `(0, 1)`, respectively.
 The corrected identity is `connection_face_succ_ne`. -/
 theorem grandisMauri_connection_face_counterexample :
-    (connection 2 (0 : Fin 2) 0).comp (face 2 (1 : Fin 3) 1) ≠
-      (face 1 (1 : Fin 2) 1).comp (degeneracy 1 (1 : Fin 2)) := by
+    γ[(0 : Fin 2), 0] ∘ₒ δ[(1 : Fin 3), 1] ≠
+      δ[(1 : Fin 2), 1] ∘ₒ ε[(1 : Fin 2)] := by
   intro h
   -- Equality of maps would imply equality of the first coordinates at `(0, 0)`.
   have hx := congrArg (fun f : Cube 2 →o Cube 2 => f (fun _ => 0) (0 : Fin 2)) h
@@ -1245,9 +1254,10 @@ and is absorbed at the final one, extending the spine by one degeneracy.
 -/
 private lemma absorb {n : Dim} {i : Fin (n + 1)}
     {t : ℕ} (S : ConsecutiveDegeneracySpine n i t) (α : Fin 2) :
-    S.toHom.toOrderHom.comp
-        (connection (n + t + 1) (alignedConnectionIndex i t) α) =
+    S.toHom.toOrderHom ∘ₒ γ[alignedConnectionIndex i t, α] =
       (ConsecutiveDegeneracySpine.extend S).toHom.toOrderHom := by
+  -- The proofs in this section keep the dimensions explicit (`connection (n + t + 1)`):
+  -- inferred dimensions come out as `n + (t + 1)`, and `rw` needs the syntactic match.
   have liftIndex_val (s : ℕ) : (liftIndex i s : ℕ) = (i : ℕ) := by
     induction s with
     | zero => rfl
@@ -1411,10 +1421,10 @@ inductive IsJGen : (n m : Dim) → (Cube n →o Cube m) → Prop
       IsJGen n m f
   /-- Every connection is a map of the intermediate site. -/
   | connection (n : Dim) (i : Fin n) (α : Fin 2) :
-      IsJGen (n + 1) n (connection n i α)
+      IsJGen (n + 1) n γ[i, α]
   /-- The intermediate-site maps are closed under composition. -/
   | comp {n m k : Dim} {f : Cube n →o Cube m} {g : Cube m →o Cube k} :
-      IsJGen n m f → IsJGen m k g → IsJGen n k (g.comp f)
+      IsJGen n m f → IsJGen m k g → IsJGen n k (g ∘ₒ f)
 
 /--
 A composable word of connections. A step first applies `γᵢ,α : 2ⁿ⁺¹ → 2ⁿ`
@@ -1430,7 +1440,7 @@ namespace ConnectionWord
 /-- The order hom represented by a composable connection word. -/
 def toOrderHom : {n m : Dim} → ConnectionWord n m → (Cube n →o Cube m)
   | _, _, .nil _ => OrderHom.id
-  | _, _, .cons i α rest => rest.toOrderHom.comp (connection _ i α)
+  | _, _, .cons i α rest => rest.toOrderHom ∘ₒ γ[i, α]
 
 /--
 The numerical index/sign sequence in application order (innermost connection
@@ -1472,7 +1482,7 @@ structure JFactorization {m n : Dim} (f : Cube m →o Cube n) where
   /-- The final face composite. -/
   δ : 𝕀 q ⟶ 𝕀 n
   /-- The three blocks compose to the original map. -/
-  fac : δ.toOrderHom.comp (γ.toOrderHom.comp ε.toOrderHom) = f
+  fac : δ.toOrderHom ∘ₒ γ.toOrderHom ∘ₒ ε.toOrderHom = f
   /-- The first block contains only degeneracies. -/
   hε : IsDegeneracyComposite ε
   /-- The final block contains only faces. -/
@@ -1495,7 +1505,7 @@ structure JCanonicalFactorization {m n : Dim} (f : Cube m →o Cube n) where
   /-- The final face composite. -/
   δ : 𝕀 q ⟶ 𝕀 n
   /-- The three blocks compose to the original map. -/
-  fac : δ.toOrderHom.comp (γ.toOrderHom.comp ε.toOrderHom) = f
+  fac : δ.toOrderHom ∘ₒ γ.toOrderHom ∘ₒ ε.toOrderHom = f
   /-- The first block contains only degeneracies. -/
   hε : IsDegeneracyComposite ε
   /-- The connection indices and signs satisfy condition `(*)`. -/
@@ -1513,7 +1523,7 @@ def ConnectionWord.comp {p q r : Dim}
 /-- Concatenation represents composition of the underlying connection maps. -/
 lemma ConnectionWord.toOrderHom_comp {p q r : Dim}
     (γ : ConnectionWord p q) (γ' : ConnectionWord q r) :
-    (γ.comp γ').toOrderHom = γ'.toOrderHom.comp γ.toOrderHom := by
+    (γ.comp γ').toOrderHom = γ'.toOrderHom ∘ₒ γ.toOrderHom := by
   induction γ with
   | nil => rfl
   | cons i α rest ih =>
@@ -1527,11 +1537,11 @@ survives with the same sign or is cancelled by the equal-index relation.
 private lemma connection_degeneracyComposite_factor_aux {n r : Dim}
     (i : Fin n) (α : Fin 2) {ε : 𝕀 n ⟶ 𝕀 r} (hε : IsDegeneracyComposite ε) :
     (∃ ε' : 𝕀 (n + 1) ⟶ 𝕀 r,
-        ε'.toOrderHom = ε.toOrderHom.comp (connection n i α) ∧
+        ε'.toOrderHom = ε.toOrderHom ∘ₒ γ[i, α] ∧
           IsDegeneracyComposite ε') ∨
       (∃ (ε' : 𝕀 (n + 1) ⟶ 𝕀 (r + 1)) (i' : Fin r),
-        (connection r i' α).comp ε'.toOrderHom =
-          ε.toOrderHom.comp (connection n i α) ∧
+        γ[i', α] ∘ₒ ε'.toOrderHom =
+          ε.toOrderHom ∘ₒ γ[i, α] ∧
             IsDegeneracyComposite ε') := by
   induction hε with
   | id n =>
@@ -1549,8 +1559,8 @@ private lemma connection_degeneracyComposite_factor_aux {n r : Dim}
           IsDegeneracyComposite.degeneracy _ _⟩
         apply OrderHom.ext
         funext x
-        change connection r i' α (degeneracy (r + 1) j.castSucc x) =
-          degeneracy r j (connection (r + 1) i α x)
+        change γ[i', α] (ε[j.castSucc] x) =
+          ε[j] (γ[i, α] x)
         simpa [j', i', Fin.castSucc_castPred] using
           (degeneracy_connection_of_lt i j' (by simpa [j'] using hji) α x).symm
       · subst j
@@ -1568,15 +1578,15 @@ private lemma connection_degeneracyComposite_factor_aux {n r : Dim}
           IsDegeneracyComposite.degeneracy _ _⟩
         apply OrderHom.ext
         funext x
-        change connection r i' α (degeneracy (r + 1) j.succ x) =
-          degeneracy r j (connection (r + 1) i α x)
+        change γ[i', α] (ε[j.succ] x) =
+          ε[j] (γ[i, α] x)
         simpa [i', Fin.castSucc_castPred] using
           (degeneracy_connection_of_gt i' j (by simpa [i'] using hji) α x).symm
   | @comp n s r ε₁ ε₂ hε₁ hε₂ ih₁ ih₂ =>
       rcases ih₁ i with ⟨ε₁', h₁, hε₁'⟩ | ⟨ε₁', i₁, h₁, hε₁'⟩
       · left
         refine ⟨ε₁' ≫ ε₂, ?_, .comp hε₁' hε₂⟩
-        rw [show (ε₁' ≫ ε₂).toOrderHom = ε₂.toOrderHom.comp ε₁'.toOrderHom from rfl,
+        rw [show (ε₁' ≫ ε₂).toOrderHom = ε₂.toOrderHom ∘ₒ ε₁'.toOrderHom from rfl,
           h₁]
         rfl
       · rcases ih₂ i₁ with ⟨ε₂', h₂, hε₂'⟩ | ⟨ε₂', i₂, h₂, hε₂'⟩
@@ -1584,27 +1594,20 @@ private lemma connection_degeneracyComposite_factor_aux {n r : Dim}
           refine ⟨ε₁' ≫ ε₂', ?_, .comp hε₁' hε₂'⟩
           calc
             (ε₁' ≫ ε₂').toOrderHom =
-                ε₂'.toOrderHom.comp ε₁'.toOrderHom := rfl
-            _ = (ε₂.toOrderHom.comp (connection s i₁ α)).comp
-                ε₁'.toOrderHom := by rw [h₂]
-            _ = ε₂.toOrderHom.comp
-                ((connection s i₁ α).comp ε₁'.toOrderHom) := rfl
-            _ = ε₂.toOrderHom.comp
-                (ε₁.toOrderHom.comp (connection n i α)) := by rw [h₁]
-            _ = (ε₁ ≫ ε₂).toOrderHom.comp (connection n i α) := rfl
+                ε₂'.toOrderHom ∘ₒ ε₁'.toOrderHom := rfl
+            _ = (ε₂.toOrderHom ∘ₒ γ[i₁, α]) ∘ₒ ε₁'.toOrderHom := by rw [h₂]
+            _ = ε₂.toOrderHom ∘ₒ γ[i₁, α] ∘ₒ ε₁'.toOrderHom := rfl
+            _ = ε₂.toOrderHom ∘ₒ ε₁.toOrderHom ∘ₒ γ[i, α] := by rw [h₁]
+            _ = (ε₁ ≫ ε₂).toOrderHom ∘ₒ γ[i, α] := rfl
         · right
           refine ⟨ε₁' ≫ ε₂', i₂, ?_, .comp hε₁' hε₂'⟩
           calc
-            (connection r i₂ α).comp (ε₁' ≫ ε₂').toOrderHom =
-                ((connection r i₂ α).comp ε₂'.toOrderHom).comp
-                  ε₁'.toOrderHom := rfl
-            _ = (ε₂.toOrderHom.comp (connection s i₁ α)).comp
-                ε₁'.toOrderHom := by rw [h₂]
-            _ = ε₂.toOrderHom.comp
-                ((connection s i₁ α).comp ε₁'.toOrderHom) := rfl
-            _ = ε₂.toOrderHom.comp
-                (ε₁.toOrderHom.comp (connection n i α)) := by rw [h₁]
-            _ = (ε₁ ≫ ε₂).toOrderHom.comp (connection n i α) := rfl
+            γ[i₂, α] ∘ₒ (ε₁' ≫ ε₂').toOrderHom =
+                (γ[i₂, α] ∘ₒ ε₂'.toOrderHom) ∘ₒ ε₁'.toOrderHom := rfl
+            _ = (ε₂.toOrderHom ∘ₒ γ[i₁, α]) ∘ₒ ε₁'.toOrderHom := by rw [h₂]
+            _ = ε₂.toOrderHom ∘ₒ γ[i₁, α] ∘ₒ ε₁'.toOrderHom := rfl
+            _ = ε₂.toOrderHom ∘ₒ ε₁.toOrderHom ∘ₒ γ[i, α] := by rw [h₁]
+            _ = (ε₁ ≫ ε₂).toOrderHom ∘ₒ γ[i, α] := rfl
 
 /--
 Move a degeneracy composite to the input side of a connection word using the
@@ -1613,7 +1616,7 @@ three degeneracy/connection relations in (16).
 lemma ConnectionWord.degeneracyComposite_factor {p q r : Dim}
     (γ : ConnectionWord p q) {ε : 𝕀 q ⟶ 𝕀 r} (hε : IsDegeneracyComposite ε) :
     ∃ (s : Dim) (ε' : 𝕀 p ⟶ 𝕀 s) (γ' : ConnectionWord s r),
-      γ'.toOrderHom.comp ε'.toOrderHom = ε.toOrderHom.comp γ.toOrderHom ∧
+      γ'.toOrderHom ∘ₒ ε'.toOrderHom = ε.toOrderHom ∘ₒ γ.toOrderHom ∧
         IsDegeneracyComposite ε' := by
   induction γ generalizing r with
   | nil q =>
@@ -1624,32 +1627,21 @@ lemma ConnectionWord.degeneracyComposite_factor {p q r : Dim}
         ⟨ε₀, h₀, hε₀⟩ | ⟨ε₀, i₀, h₀, hε₀⟩
       · refine ⟨s, ε₀, γ₁, ?_, hε₀⟩
         calc
-          γ₁.toOrderHom.comp ε₀.toOrderHom =
-              γ₁.toOrderHom.comp
-                (ε₁.toOrderHom.comp (connection n i α)) := by rw [h₀]
-          _ = (γ₁.toOrderHom.comp ε₁.toOrderHom).comp
-              (connection n i α) := rfl
-          _ = (ε.toOrderHom.comp rest.toOrderHom).comp
-              (connection n i α) := by rw [h₁]
-          _ = ε.toOrderHom.comp
-              (rest.toOrderHom.comp (connection n i α)) := rfl
-          _ = ε.toOrderHom.comp
-              (ConnectionWord.cons i α rest).toOrderHom := rfl
+          γ₁.toOrderHom ∘ₒ ε₀.toOrderHom =
+              γ₁.toOrderHom ∘ₒ ε₁.toOrderHom ∘ₒ γ[i, α] := by rw [h₀]
+          _ = (γ₁.toOrderHom ∘ₒ ε₁.toOrderHom) ∘ₒ γ[i, α] := rfl
+          _ = (ε.toOrderHom ∘ₒ rest.toOrderHom) ∘ₒ γ[i, α] := by rw [h₁]
+          _ = ε.toOrderHom ∘ₒ rest.toOrderHom ∘ₒ γ[i, α] := rfl
+          _ = ε.toOrderHom ∘ₒ (ConnectionWord.cons i α rest).toOrderHom := rfl
       · refine ⟨s + 1, ε₀, .cons i₀ α γ₁, ?_, hε₀⟩
         calc
-          (ConnectionWord.cons i₀ α γ₁).toOrderHom.comp ε₀.toOrderHom =
-              γ₁.toOrderHom.comp
-                ((connection s i₀ α).comp ε₀.toOrderHom) := rfl
-          _ = γ₁.toOrderHom.comp
-              (ε₁.toOrderHom.comp (connection n i α)) := by rw [h₀]
-          _ = (γ₁.toOrderHom.comp ε₁.toOrderHom).comp
-              (connection n i α) := rfl
-          _ = (ε.toOrderHom.comp rest.toOrderHom).comp
-              (connection n i α) := by rw [h₁]
-          _ = ε.toOrderHom.comp
-              (rest.toOrderHom.comp (connection n i α)) := rfl
-          _ = ε.toOrderHom.comp
-              (ConnectionWord.cons i α rest).toOrderHom := rfl
+          (ConnectionWord.cons i₀ α γ₁).toOrderHom ∘ₒ ε₀.toOrderHom =
+              γ₁.toOrderHom ∘ₒ γ[i₀, α] ∘ₒ ε₀.toOrderHom := rfl
+          _ = γ₁.toOrderHom ∘ₒ ε₁.toOrderHom ∘ₒ γ[i, α] := by rw [h₀]
+          _ = (γ₁.toOrderHom ∘ₒ ε₁.toOrderHom) ∘ₒ γ[i, α] := rfl
+          _ = (ε.toOrderHom ∘ₒ rest.toOrderHom) ∘ₒ γ[i, α] := by rw [h₁]
+          _ = ε.toOrderHom ∘ₒ rest.toOrderHom ∘ₒ γ[i, α] := rfl
+          _ = ε.toOrderHom ∘ₒ (ConnectionWord.cons i α rest).toOrderHom := rfl
 
 /--
 The two possible shapes obtained by moving a face block through one connection.
@@ -1667,10 +1659,10 @@ def FaceConnectionFactorizationShape {p r : Dim}
 lemma face_connection_factor_of_lt {n : Dim} (i : Fin (n + 1)) (j : Fin n)
     (hji : j.castSucc < i) (α β : Fin 2) :
     ∃ F : JFactorization
-        ((connection (n + 1) j.castSucc β).comp (face (n + 1) i.succ α)),
+        (γ[j.castSucc, β] ∘ₒ δ[i.succ, α]),
       FaceConnectionFactorizationShape F := by
   let F : JFactorization
-      ((connection (n + 1) j.castSucc β).comp (face (n + 1) i.succ α)) := {
+      (γ[j.castSucc, β] ∘ₒ δ[i.succ, α]) := {
     p := n + 1
     q := n
     ε := 𝟙 _
@@ -1679,8 +1671,8 @@ lemma face_connection_factor_of_lt {n : Dim} (i : Fin (n + 1)) (j : Fin n)
     fac := by
       apply OrderHom.ext
       funext x
-      change face n i α (connection n j β x) =
-        connection (n + 1) j.castSucc β (face (n + 1) i.succ α x)
+      change δ[i, α] (γ[j, β] x) =
+        γ[j.castSucc, β] (δ[i.succ, α] x)
       exact (connection_face_of_lt i j hji α β x).symm
     hε := .id _
     hδ := (IsFaceAtom.face n i α).isComposite }
@@ -1691,12 +1683,12 @@ lemma face_connection_factor_of_lt {n : Dim} (i : Fin (n + 1)) (j : Fin n)
 lemma face_connection_factor_of_gt {n : Dim} (i : Fin n) (j : Fin (n + 1))
     (hij : i.castSucc < j) (α β : Fin 2) :
     ∃ F : JFactorization
-        ((connection (n + 1) j β).comp (face (n + 1) i.castSucc.castSucc α)),
+        (γ[j, β] ∘ₒ δ[i.castSucc.castSucc, α]),
       FaceConnectionFactorizationShape F := by
   let j' : Fin n :=
     j.pred (ne_of_gt (lt_of_le_of_lt (Fin.zero_le i.castSucc) hij))
   let F : JFactorization
-      ((connection (n + 1) j β).comp (face (n + 1) i.castSucc.castSucc α)) := {
+      (γ[j, β] ∘ₒ δ[i.castSucc.castSucc, α]) := {
     p := n + 1
     q := n
     ε := 𝟙 _
@@ -1705,8 +1697,8 @@ lemma face_connection_factor_of_gt {n : Dim} (i : Fin n) (j : Fin (n + 1))
     fac := by
       apply OrderHom.ext
       funext x
-      change face n i.castSucc α (connection n j' β x) =
-        connection (n + 1) j β (face (n + 1) i.castSucc.castSucc α x)
+      change δ[i.castSucc, α] (γ[j', β] x) =
+        γ[j, β] (δ[i.castSucc.castSucc, α] x)
       exact (connection_face_of_gt i j hij α β x).symm
     hε := .id _
     hδ := (IsFaceAtom.face n i.castSucc α).isComposite }
@@ -1716,10 +1708,10 @@ lemma face_connection_factor_of_gt {n : Dim} (i : Fin n) (j : Fin (n + 1))
 /-- Package cancellation by a unit inserted in the first connection input. -/
 lemma face_connection_factor_castSucc_same {n : Dim} (i : Fin (n + 1)) (α : Fin 2) :
     ∃ F : JFactorization
-        ((connection (n + 1) i α).comp (face (n + 1) i.castSucc α)),
+        (γ[i, α] ∘ₒ δ[i.castSucc, α]),
       FaceConnectionFactorizationShape F := by
   let F : JFactorization
-      ((connection (n + 1) i α).comp (face (n + 1) i.castSucc α)) := {
+      (γ[i, α] ∘ₒ δ[i.castSucc, α]) := {
     p := n + 1
     q := n + 1
     ε := 𝟙 _
@@ -1728,7 +1720,7 @@ lemma face_connection_factor_castSucc_same {n : Dim} (i : Fin (n + 1)) (α : Fin
     fac := by
       apply OrderHom.ext
       funext x
-      change x = connection (n + 1) i α (face (n + 1) i.castSucc α x)
+      change x = γ[i, α] (δ[i.castSucc, α] x)
       exact (connection_face_castSucc_same i α x).symm
     hε := .id _
     hδ := (IsFaceAtom.id _).isComposite }
@@ -1737,10 +1729,10 @@ lemma face_connection_factor_castSucc_same {n : Dim} (i : Fin (n + 1)) (α : Fin
 /-- Package cancellation by a unit inserted in the second connection input. -/
 lemma face_connection_factor_succ_same {n : Dim} (i : Fin (n + 1)) (α : Fin 2) :
     ∃ F : JFactorization
-        ((connection (n + 1) i α).comp (face (n + 1) i.succ α)),
+        (γ[i, α] ∘ₒ δ[i.succ, α]),
       FaceConnectionFactorizationShape F := by
   let F : JFactorization
-      ((connection (n + 1) i α).comp (face (n + 1) i.succ α)) := {
+      (γ[i, α] ∘ₒ δ[i.succ, α]) := {
     p := n + 1
     q := n + 1
     ε := 𝟙 _
@@ -1749,7 +1741,7 @@ lemma face_connection_factor_succ_same {n : Dim} (i : Fin (n + 1)) (α : Fin 2) 
     fac := by
       apply OrderHom.ext
       funext x
-      change x = connection (n + 1) i α (face (n + 1) i.succ α x)
+      change x = γ[i, α] (δ[i.succ, α] x)
       exact (connection_face_succ_same i α x).symm
     hε := .id _
     hδ := (IsFaceAtom.id _).isComposite }
@@ -1759,10 +1751,10 @@ lemma face_connection_factor_succ_same {n : Dim} (i : Fin (n + 1)) (α : Fin 2) 
 lemma face_connection_factor_castSucc_ne {n : Dim} (i : Fin (n + 1))
     (α β : Fin 2) (hαβ : α ≠ β) :
     ∃ F : JFactorization
-        ((connection (n + 1) i β).comp (face (n + 1) i.castSucc α)),
+        (γ[i, β] ∘ₒ δ[i.castSucc, α]),
       FaceConnectionFactorizationShape F := by
   let F : JFactorization
-      ((connection (n + 1) i β).comp (face (n + 1) i.castSucc α)) := {
+      (γ[i, β] ∘ₒ δ[i.castSucc, α]) := {
     p := n
     q := n
     ε := degeneracyHom n i
@@ -1771,8 +1763,8 @@ lemma face_connection_factor_castSucc_ne {n : Dim} (i : Fin (n + 1))
     fac := by
       apply OrderHom.ext
       funext x
-      change face n i α (degeneracy n i x) =
-        connection (n + 1) i β (face (n + 1) i.castSucc α x)
+      change δ[i, α] (ε[i] x) =
+        γ[i, β] (δ[i.castSucc, α] x)
       exact (connection_face_castSucc_ne i α β hαβ x).symm
     hε := .degeneracy n i
     hδ := (IsFaceAtom.face n i α).isComposite }
@@ -1782,10 +1774,10 @@ lemma face_connection_factor_castSucc_ne {n : Dim} (i : Fin (n + 1))
 lemma face_connection_factor_succ_ne {n : Dim} (i : Fin (n + 1))
     (α β : Fin 2) (hαβ : α ≠ β) :
     ∃ F : JFactorization
-        ((connection (n + 1) i β).comp (face (n + 1) i.succ α)),
+        (γ[i, β] ∘ₒ δ[i.succ, α]),
       FaceConnectionFactorizationShape F := by
   let F : JFactorization
-      ((connection (n + 1) i β).comp (face (n + 1) i.succ α)) := {
+      (γ[i, β] ∘ₒ δ[i.succ, α]) := {
     p := n
     q := n
     ε := degeneracyHom n i
@@ -1794,8 +1786,8 @@ lemma face_connection_factor_succ_ne {n : Dim} (i : Fin (n + 1))
     fac := by
       apply OrderHom.ext
       funext x
-      change face n i α (degeneracy n i x) =
-        connection (n + 1) i β (face (n + 1) i.succ α x)
+      change δ[i, α] (ε[i] x) =
+        γ[i, β] (δ[i.succ, α] x)
       exact (connection_face_succ_ne i α β hαβ x).symm
     hε := .degeneracy n i
     hδ := (IsFaceAtom.face n i α).isComposite }
@@ -1804,12 +1796,11 @@ lemma face_connection_factor_succ_ne {n : Dim} (i : Fin (n + 1))
 /-- Move an identity-or-single-face atom through one connection. -/
 lemma IsFaceAtom.connection_factor {p r : Dim} {δ : 𝕀 p ⟶ 𝕀 (r + 1)}
     (hδ : IsFaceAtom δ) (i : Fin r) (α : Fin 2) :
-    ∃ F : JFactorization ((connection r i α).comp δ.toOrderHom),
+    ∃ F : JFactorization (γ[i, α] ∘ₒ δ.toOrderHom),
       FaceConnectionFactorizationShape F := by
   cases hδ with
   | id =>
-      let F : JFactorization ((connection r i α).comp
-          (𝟙 (𝕀 (r + 1)) : 𝕀 (r + 1) ⟶ 𝕀 (r + 1)).toOrderHom) := {
+      let F : JFactorization (γ[i, α] ∘ₒ (𝟙 (𝕀 (r + 1)) : 𝕀 (r + 1) ⟶ 𝕀 (r + 1)).toOrderHom) := {
         p := r + 1
         q := r
         ε := 𝟙 _
@@ -1879,13 +1870,13 @@ the commuting cases in equation (16).
 -/
 lemma IsFaceComposite.connection_factor {p r : Dim} {δ : 𝕀 p ⟶ 𝕀 (r + 1)}
     (hδ : IsFaceComposite δ) (i : Fin r) (α : Fin 2) :
-    ∃ F : JFactorization ((connection r i α).comp δ.toOrderHom),
+    ∃ F : JFactorization (γ[i, α] ∘ₒ δ.toOrderHom),
       FaceConnectionFactorizationShape F := by
   refine IsFaceComposite.rec
     (motive := fun {p q} δ _ =>
       ∀ (r : Dim) (h : q = r + 1) (i : Fin r) (α : Fin 2),
         ∃ F : JFactorization
-            ((connection r i α).comp (h ▸ δ.toOrderHom)),
+            (γ[i, α] ∘ₒ (h ▸ δ.toOrderHom)),
           FaceConnectionFactorizationShape F)
     ?_ ?_ hδ r rfl i α
   · intro p q δ hδ r h i α
@@ -1907,17 +1898,17 @@ lemma IsFaceComposite.connection_factor {p r : Dim} {δ : 𝕀 p ⟶ 𝕀 (r + 1
       obtain ⟨Z, ε', δ', hcomm, hε', hδ'⟩ :=
         faceComposite_degeneracyComposite_factor hδ₁ hεF
       have hcomm' :
-          ε.toOrderHom.comp δ₁.toOrderHom =
-            δ'.toOrderHom.comp ε'.toOrderHom :=
+          ε.toOrderHom ∘ₒ δ₁.toOrderHom =
+            δ'.toOrderHom ∘ₒ ε'.toOrderHom :=
         congrArg GeneratedSite.Hom.toOrderHom hcomm
       have hfac' :
-          δF.toOrderHom.comp ε.toOrderHom =
-            (connection r i α).comp δ₂.toOrderHom := by
-        change δF.toOrderHom.comp ε.toOrderHom =
-          (connection r i α).comp δ₂.toOrderHom at hfac
+          δF.toOrderHom ∘ₒ ε.toOrderHom =
+            γ[i, α] ∘ₒ δ₂.toOrderHom := by
+        change δF.toOrderHom ∘ₒ ε.toOrderHom =
+          γ[i, α] ∘ₒ δ₂.toOrderHom at hfac
         exact hfac
       let G : JFactorization
-          ((connection r i α).comp (δ₁ ≫ δ₂).toOrderHom) := {
+          (γ[i, α] ∘ₒ (δ₁ ≫ δ₂).toOrderHom) := {
         p := Z
         q := Z
         ε := ε'
@@ -1925,18 +1916,12 @@ lemma IsFaceComposite.connection_factor {p r : Dim} {δ : 𝕀 p ⟶ 𝕀 (r + 1
         δ := δ' ≫ δF
         fac := by
           calc
-            (δ' ≫ δF).toOrderHom.comp
-                ((ConnectionWord.nil Z).toOrderHom.comp ε'.toOrderHom) =
-              δF.toOrderHom.comp
-                (δ'.toOrderHom.comp ε'.toOrderHom) := rfl
-            _ = δF.toOrderHom.comp
-                (ε.toOrderHom.comp δ₁.toOrderHom) := by rw [hcomm']
-            _ = (δF.toOrderHom.comp ε.toOrderHom).comp
-                δ₁.toOrderHom := rfl
-            _ = ((connection r i α).comp δ₂.toOrderHom).comp
-                δ₁.toOrderHom := by rw [hfac']
-            _ = (connection r i α).comp
-                (δ₁ ≫ δ₂).toOrderHom := rfl
+            (δ' ≫ δF).toOrderHom ∘ₒ (ConnectionWord.nil Z).toOrderHom ∘ₒ ε'.toOrderHom =
+              δF.toOrderHom ∘ₒ δ'.toOrderHom ∘ₒ ε'.toOrderHom := rfl
+            _ = δF.toOrderHom ∘ₒ ε.toOrderHom ∘ₒ δ₁.toOrderHom := by rw [hcomm']
+            _ = (δF.toOrderHom ∘ₒ ε.toOrderHom) ∘ₒ δ₁.toOrderHom := rfl
+            _ = (γ[i, α] ∘ₒ δ₂.toOrderHom) ∘ₒ δ₁.toOrderHom := by rw [hfac']
+            _ = γ[i, α] ∘ₒ (δ₁ ≫ δ₂).toOrderHom := rfl
         hε := hε'
         hδ := .comp hδ' hδF }
       exact ⟨G, Or.inl ⟨rfl, HEq.rfl⟩⟩
@@ -1951,13 +1936,13 @@ lemma IsFaceComposite.connection_factor {p r : Dim} {δ : 𝕀 p ⟶ 𝕀 (r + 1
       subst γ
       obtain ⟨G, hG⟩ := ih₁ Fq rfl j β
       have hfac' :
-          δF.toOrderHom.comp (connection Fq j β) =
-            (connection r i α).comp δ₂.toOrderHom := by
-        change δF.toOrderHom.comp (connection Fq j β) =
-          (connection r i α).comp δ₂.toOrderHom at hfac
+          δF.toOrderHom ∘ₒ γ[j, β] =
+            γ[i, α] ∘ₒ δ₂.toOrderHom := by
+        change δF.toOrderHom ∘ₒ γ[j, β] =
+          γ[i, α] ∘ₒ δ₂.toOrderHom at hfac
         exact hfac
       let H : JFactorization
-          ((connection r i α).comp (δ₁ ≫ δ₂).toOrderHom) := {
+          (γ[i, α] ∘ₒ (δ₁ ≫ δ₂).toOrderHom) := {
         p := G.p
         q := G.q
         ε := G.ε
@@ -1965,19 +1950,12 @@ lemma IsFaceComposite.connection_factor {p r : Dim} {δ : 𝕀 p ⟶ 𝕀 (r + 1
         δ := G.δ ≫ δF
         fac := by
           calc
-            (G.δ ≫ δF).toOrderHom.comp
-                (G.γ.toOrderHom.comp G.ε.toOrderHom) =
-              δF.toOrderHom.comp
-                (G.δ.toOrderHom.comp
-                  (G.γ.toOrderHom.comp G.ε.toOrderHom)) := rfl
-            _ = δF.toOrderHom.comp
-                ((connection Fq j β).comp δ₁.toOrderHom) := by rw [G.fac]
-            _ = (δF.toOrderHom.comp (connection Fq j β)).comp
-                δ₁.toOrderHom := rfl
-            _ = ((connection r i α).comp δ₂.toOrderHom).comp
-                δ₁.toOrderHom := by rw [hfac']
-            _ = (connection r i α).comp
-                (δ₁ ≫ δ₂).toOrderHom := rfl
+            (G.δ ≫ δF).toOrderHom ∘ₒ G.γ.toOrderHom ∘ₒ G.ε.toOrderHom =
+              δF.toOrderHom ∘ₒ G.δ.toOrderHom ∘ₒ G.γ.toOrderHom ∘ₒ G.ε.toOrderHom := rfl
+            _ = δF.toOrderHom ∘ₒ γ[j, β] ∘ₒ δ₁.toOrderHom := by rw [G.fac]
+            _ = (δF.toOrderHom ∘ₒ γ[j, β]) ∘ₒ δ₁.toOrderHom := rfl
+            _ = (γ[i, α] ∘ₒ δ₂.toOrderHom) ∘ₒ δ₁.toOrderHom := by rw [hfac']
+            _ = γ[i, α] ∘ₒ (δ₁ ≫ δ₂).toOrderHom := rfl
         hε := G.hε
         hδ := .comp G.hδ hδF }
       exact ⟨H, hG⟩
@@ -1989,11 +1967,11 @@ degeneracy block, so the result is a general raw `J`-factorization.
 -/
 lemma IsFaceComposite.connectionWord_factor {p q r : Dim}
     {δ : 𝕀 p ⟶ 𝕀 q} (hδ : IsFaceComposite δ) (γ : ConnectionWord q r) :
-    Nonempty (JFactorization (γ.toOrderHom.comp δ.toOrderHom)) := by
+    Nonempty (JFactorization (γ.toOrderHom ∘ₒ δ.toOrderHom)) := by
   induction γ generalizing p with
   | nil q =>
       let F : JFactorization
-          ((ConnectionWord.nil q).toOrderHom.comp δ.toOrderHom) := {
+          ((ConnectionWord.nil q).toOrderHom ∘ₒ δ.toOrderHom) := {
         p := p
         q := p
         ε := 𝟙 (𝕀 p)
@@ -2009,7 +1987,7 @@ lemma IsFaceComposite.connectionWord_factor {p q r : Dim}
       obtain ⟨s, ε', γ', hcross, hε'⟩ :=
         F.γ.degeneracyComposite_factor G.hε
       let H : JFactorization
-          ((ConnectionWord.cons i α rest).toOrderHom.comp δ.toOrderHom) := {
+          ((ConnectionWord.cons i α rest).toOrderHom ∘ₒ δ.toOrderHom) := {
         p := s
         q := G.q
         ε := F.ε ≫ ε'
@@ -2017,31 +1995,20 @@ lemma IsFaceComposite.connectionWord_factor {p q r : Dim}
         δ := G.δ
         fac := by
           calc
-            G.δ.toOrderHom.comp
-                ((γ'.comp G.γ).toOrderHom.comp
-                  (F.ε ≫ ε').toOrderHom) =
-              G.δ.toOrderHom.comp
-                (G.γ.toOrderHom.comp
-                  ((γ'.toOrderHom.comp ε'.toOrderHom).comp
-                    F.ε.toOrderHom)) := by
+            G.δ.toOrderHom ∘ₒ (γ'.comp G.γ).toOrderHom ∘ₒ (F.ε ≫ ε').toOrderHom =
+              G.δ.toOrderHom ∘ₒ G.γ.toOrderHom ∘ₒ (γ'.toOrderHom ∘ₒ ε'.toOrderHom) ∘ₒ
+                F.ε.toOrderHom := by
                       rw [ConnectionWord.toOrderHom_comp]
                       rfl
-            _ = G.δ.toOrderHom.comp
-                (G.γ.toOrderHom.comp
-                  ((G.ε.toOrderHom.comp F.γ.toOrderHom).comp
-                    F.ε.toOrderHom)) := by rw [hcross]
-            _ = (G.δ.toOrderHom.comp
-                (G.γ.toOrderHom.comp G.ε.toOrderHom)).comp
-                  (F.γ.toOrderHom.comp F.ε.toOrderHom) := rfl
-            _ = (rest.toOrderHom.comp F.δ.toOrderHom).comp
-                (F.γ.toOrderHom.comp F.ε.toOrderHom) := by rw [G.fac]
-            _ = rest.toOrderHom.comp
-                (F.δ.toOrderHom.comp
-                  (F.γ.toOrderHom.comp F.ε.toOrderHom)) := rfl
-            _ = rest.toOrderHom.comp
-                ((connection q i α).comp δ.toOrderHom) := by rw [F.fac]
-            _ = (ConnectionWord.cons i α rest).toOrderHom.comp
-                δ.toOrderHom := rfl
+            _ = G.δ.toOrderHom ∘ₒ G.γ.toOrderHom ∘ₒ (G.ε.toOrderHom ∘ₒ F.γ.toOrderHom) ∘ₒ
+                F.ε.toOrderHom := by rw [hcross]
+            _ = (G.δ.toOrderHom ∘ₒ G.γ.toOrderHom ∘ₒ G.ε.toOrderHom) ∘ₒ F.γ.toOrderHom ∘ₒ
+                F.ε.toOrderHom := rfl
+            _ = (rest.toOrderHom ∘ₒ F.δ.toOrderHom) ∘ₒ F.γ.toOrderHom ∘ₒ
+                F.ε.toOrderHom := by rw [G.fac]
+            _ = rest.toOrderHom ∘ₒ F.δ.toOrderHom ∘ₒ F.γ.toOrderHom ∘ₒ F.ε.toOrderHom := rfl
+            _ = rest.toOrderHom ∘ₒ γ[i, α] ∘ₒ δ.toOrderHom := by rw [F.fac]
+            _ = (ConnectionWord.cons i α rest).toOrderHom ∘ₒ δ.toOrderHom := rfl
         hε := .comp F.hε hε'
         hδ := G.hδ }
       exact ⟨H⟩
@@ -2053,17 +2020,17 @@ This packages the block-level rewriting needed in the composition case of
 -/
 lemma JFactorization.comp {m n k : Dim} {f : Cube m →o Cube n} {g : Cube n →o Cube k}
     (F : JFactorization f) (G : JFactorization g) :
-    Nonempty (JFactorization (g.comp f)) := by
+    Nonempty (JFactorization (g ∘ₒ f)) := by
   obtain ⟨Z, εb, δb, hboundary, hεb, hδb⟩ :=
     faceComposite_degeneracyComposite_factor F.hδ G.hε
   obtain ⟨H⟩ := hδb.connectionWord_factor G.γ
   obtain ⟨s, ε', γ', hcross, hε'⟩ :=
     F.γ.degeneracyComposite_factor (.comp hεb H.hε)
   have hboundary' :
-      G.ε.toOrderHom.comp F.δ.toOrderHom =
-        δb.toOrderHom.comp εb.toOrderHom :=
+      G.ε.toOrderHom ∘ₒ F.δ.toOrderHom =
+        δb.toOrderHom ∘ₒ εb.toOrderHom :=
     congrArg GeneratedSite.Hom.toOrderHom hboundary
-  let K : JFactorization (g.comp f) := {
+  let K : JFactorization (g ∘ₒ f) := {
     p := s
     q := H.q
     ε := F.ε ≫ ε'
@@ -2071,43 +2038,24 @@ lemma JFactorization.comp {m n k : Dim} {f : Cube m →o Cube n} {g : Cube n →
     δ := H.δ ≫ G.δ
     fac := by
       calc
-        (H.δ ≫ G.δ).toOrderHom.comp
-            ((γ'.comp H.γ).toOrderHom.comp
-              (F.ε ≫ ε').toOrderHom) =
-          G.δ.toOrderHom.comp
-            (H.δ.toOrderHom.comp
-              (H.γ.toOrderHom.comp
-                ((γ'.toOrderHom.comp ε'.toOrderHom).comp
-                  F.ε.toOrderHom))) := by
+        (H.δ ≫ G.δ).toOrderHom ∘ₒ (γ'.comp H.γ).toOrderHom ∘ₒ (F.ε ≫ ε').toOrderHom =
+          G.δ.toOrderHom ∘ₒ H.δ.toOrderHom ∘ₒ H.γ.toOrderHom ∘ₒ
+            (γ'.toOrderHom ∘ₒ ε'.toOrderHom) ∘ₒ F.ε.toOrderHom := by
                     rw [ConnectionWord.toOrderHom_comp]
                     rfl
-        _ = G.δ.toOrderHom.comp
-            (H.δ.toOrderHom.comp
-              (H.γ.toOrderHom.comp
-                (((εb ≫ H.ε).toOrderHom.comp F.γ.toOrderHom).comp
-                  F.ε.toOrderHom))) := by rw [hcross]
-        _ = G.δ.toOrderHom.comp
-            ((H.δ.toOrderHom.comp
-              (H.γ.toOrderHom.comp H.ε.toOrderHom)).comp
-                (εb.toOrderHom.comp
-                  (F.γ.toOrderHom.comp F.ε.toOrderHom))) := rfl
-        _ = G.δ.toOrderHom.comp
-            ((G.γ.toOrderHom.comp δb.toOrderHom).comp
-              (εb.toOrderHom.comp
-                (F.γ.toOrderHom.comp F.ε.toOrderHom))) := by rw [H.fac]
-        _ = G.δ.toOrderHom.comp
-            (G.γ.toOrderHom.comp
-              ((δb.toOrderHom.comp εb.toOrderHom).comp
-                (F.γ.toOrderHom.comp F.ε.toOrderHom))) := rfl
-        _ = G.δ.toOrderHom.comp
-            (G.γ.toOrderHom.comp
-              ((G.ε.toOrderHom.comp F.δ.toOrderHom).comp
-                (F.γ.toOrderHom.comp F.ε.toOrderHom))) := by rw [← hboundary']
-        _ = (G.δ.toOrderHom.comp
-            (G.γ.toOrderHom.comp G.ε.toOrderHom)).comp
-              (F.δ.toOrderHom.comp
-                (F.γ.toOrderHom.comp F.ε.toOrderHom)) := rfl
-        _ = g.comp f := by rw [G.fac, F.fac]
+        _ = G.δ.toOrderHom ∘ₒ H.δ.toOrderHom ∘ₒ H.γ.toOrderHom ∘ₒ
+            ((εb ≫ H.ε).toOrderHom ∘ₒ F.γ.toOrderHom) ∘ₒ F.ε.toOrderHom := by rw [hcross]
+        _ = G.δ.toOrderHom ∘ₒ (H.δ.toOrderHom ∘ₒ H.γ.toOrderHom ∘ₒ H.ε.toOrderHom) ∘ₒ
+            εb.toOrderHom ∘ₒ F.γ.toOrderHom ∘ₒ F.ε.toOrderHom := rfl
+        _ = G.δ.toOrderHom ∘ₒ (G.γ.toOrderHom ∘ₒ δb.toOrderHom) ∘ₒ
+            εb.toOrderHom ∘ₒ F.γ.toOrderHom ∘ₒ F.ε.toOrderHom := by rw [H.fac]
+        _ = G.δ.toOrderHom ∘ₒ G.γ.toOrderHom ∘ₒ (δb.toOrderHom ∘ₒ εb.toOrderHom) ∘ₒ
+            F.γ.toOrderHom ∘ₒ F.ε.toOrderHom := rfl
+        _ = G.δ.toOrderHom ∘ₒ G.γ.toOrderHom ∘ₒ (G.ε.toOrderHom ∘ₒ F.δ.toOrderHom) ∘ₒ
+            F.γ.toOrderHom ∘ₒ F.ε.toOrderHom := by rw [← hboundary']
+        _ = (G.δ.toOrderHom ∘ₒ G.γ.toOrderHom ∘ₒ G.ε.toOrderHom) ∘ₒ
+            F.δ.toOrderHom ∘ₒ F.γ.toOrderHom ∘ₒ F.ε.toOrderHom := rfl
+        _ = g ∘ₒ f := by rw [G.fac, F.fac]
     hε := .comp F.hε hε'
     hδ := .comp H.hδ G.hδ }
   exact ⟨K⟩
@@ -2122,7 +2070,7 @@ lemma exists_jFactorization {m n : Dim} {f : Cube m →o Cube n}
   induction hf with
   | restricted hf =>
       obtain ⟨Z, ε, δ, hfac, hε, hδ⟩ := isGen_factorization hf
-      have hfac' : δ.toOrderHom.comp ε.toOrderHom = _ :=
+      have hfac' : δ.toOrderHom ∘ₒ ε.toOrderHom = _ :=
         congrArg GeneratedSite.Hom.toOrderHom hfac
       let F : JFactorization _ := {
         p := Z
@@ -2131,13 +2079,13 @@ lemma exists_jFactorization {m n : Dim} {f : Cube m →o Cube n}
         γ := .nil Z
         δ := δ
         fac := by
-          change δ.toOrderHom.comp ε.toOrderHom = _
+          change δ.toOrderHom ∘ₒ ε.toOrderHom = _
           exact hfac'
         hε := hε
         hδ := hδ }
       exact ⟨F⟩
   | connection n i α =>
-      let F : JFactorization (connection n i α) := {
+      let F : JFactorization γ[i, α] := {
         p := n + 1
         q := n
         ε := 𝟙 _
@@ -2203,16 +2151,10 @@ private lemma ConnectionWord.canonicalize_cons {n q : Dim}
         · calc
             (ConnectionWord.cons j.succ β
                 (ConnectionWord.cons a θ rest')).toOrderHom =
-              (ConnectionWord.cons a θ rest').toOrderHom.comp
-                (connection (n + 1) j.succ β) := rfl
-            _ = ((ConnectionWord.cons i' α rest).toOrderHom.comp
-                (connection (n + 1) j.succ β)) := by rw [hmap]
-            _ = rest.toOrderHom.comp
-                ((connection n i' α).comp
-                  (connection (n + 1) j.succ β)) := rfl
-            _ = rest.toOrderHom.comp
-                ((connection n j β).comp
-                  (connection (n + 1) i α)) := by
+              (ConnectionWord.cons a θ rest').toOrderHom ∘ₒ γ[j.succ, β] := rfl
+            _ = (ConnectionWord.cons i' α rest).toOrderHom ∘ₒ γ[j.succ, β] := by rw [hmap]
+            _ = rest.toOrderHom ∘ₒ γ[i', α] ∘ₒ γ[j.succ, β] := rfl
+            _ = rest.toOrderHom ∘ₒ γ[j, β] ∘ₒ γ[i, α] := by
                     congr 1
                     apply OrderHom.ext
                     funext x
@@ -2241,9 +2183,9 @@ private lemma ConnectionWord.canonicalize_cons {n q : Dim}
           · apply OrderHom.ext
             funext x
             change rest.toOrderHom
-                (connection n j β (connection (n + 1) j.succ β x)) =
+                (γ[j, β] (γ[j.succ, β] x)) =
               rest.toOrderHom
-                (connection n j β (connection (n + 1) j.castSucc β x))
+                (γ[j, β] (γ[j.castSucc, β] x))
             congr 1
             exact (connection_connection_self j β x).symm
           · intro k η hik _
@@ -2286,8 +2228,8 @@ lemma ConnectionWord.exists_canonical {p q : Dim} (γ : ConnectionWord p q) :
       obtain ⟨j, β, γ', hcan, hins, _⟩ :=
         ConnectionWord.canonicalize_cons i α rest' hrest'
       refine ⟨.cons j β γ', hcan, hins.trans ?_⟩
-      change rest'.toOrderHom.comp (connection _ i α) =
-        rest.toOrderHom.comp (connection _ i α)
+      change rest'.toOrderHom ∘ₒ γ[i, α] =
+        rest.toOrderHom ∘ₒ γ[i, α]
       rw [hmap]
 
 /-- Canonicalize the middle word of an unconstrained `J`-factorization. -/
@@ -2332,8 +2274,8 @@ precomposition it ignores either input merged by that connection.
 private lemma CoordinateIndependent.comp_connection_self
     {n q : Dim} {f : Cube n →o Cube q} (i : Fin n) (α : Fin 2)
     (hf : CoordinateIndependent f i) :
-    CoordinateIndependent (f.comp (connection n i α)) i.castSucc ∧
-      CoordinateIndependent (f.comp (connection n i α)) i.succ := by
+    CoordinateIndependent (f ∘ₒ γ[i, α]) i.castSucc ∧
+      CoordinateIndependent (f ∘ₒ γ[i, α]) i.succ := by
   constructor
   · intro x y hxy
     apply hf
@@ -2358,7 +2300,7 @@ private lemma CoordinateIndependent.comp_connection_self
 /-- Postcomposition cannot restore dependence on a coordinate deleted by a degeneracy. -/
 private lemma CoordinateIndependent.comp_degeneracy_self
     {n q : Dim} {f : Cube n →o Cube q} (i : Fin (n + 1)) :
-    CoordinateIndependent (f.comp (degeneracy n i)) i := by
+    CoordinateIndependent (f ∘ₒ ε[i]) i := by
   intro x y hxy
   apply congrArg f
   funext j
@@ -2369,21 +2311,20 @@ private lemma ConnectionWord.absorbing_face_independent
     {n q : Dim} (k : Fin n) (σ β : Fin 2)
     (rest : ConnectionWord n q) (hβσ : β ≠ σ) :
     CoordinateIndependent
-      ((ConnectionWord.cons k σ rest).toOrderHom.comp
-        (face n k.castSucc β))
+      ((ConnectionWord.cons k σ rest).toOrderHom ∘ₒ δ[k.castSucc, β])
       k := by
   cases n with
   | zero => exact Fin.elim0 k
   | succ n =>
       have hindependent :
           CoordinateIndependent
-            ((rest.toOrderHom.comp (face n k β)).comp (degeneracy n k)) k :=
+            ((rest.toOrderHom ∘ₒ δ[k, β]) ∘ₒ ε[k]) k :=
         CoordinateIndependent.comp_degeneracy_self k
       intro x y hxy
       change rest.toOrderHom
-          (connection (n + 1) k σ (face (n + 1) k.castSucc β x)) =
+          (γ[k, σ] (δ[k.castSucc, β] x)) =
         rest.toOrderHom
-          (connection (n + 1) k σ (face (n + 1) k.castSucc β y))
+          (γ[k, σ] (δ[k.castSucc, β] y))
       rw [connection_face_castSucc_ne k β σ hβσ,
         connection_face_castSucc_ne k β σ hβσ]
       exact hindependent x y hxy
@@ -2391,7 +2332,7 @@ private lemma ConnectionWord.absorbing_face_independent
 /-- Essentiality after precomposition by a connection implies essentiality beforehand. -/
 private lemma CoordinatewiseEssential.of_comp_connection
     {n q : Dim} {f : Cube n →o Cube q} (i : Fin n) (α : Fin 2)
-    (h : CoordinatewiseEssential (f.comp (connection n i α))) :
+    (h : CoordinatewiseEssential (f ∘ₒ γ[i, α])) :
     CoordinatewiseEssential f := by
   intro j hj
   by_cases hji : j = i
@@ -2425,7 +2366,7 @@ private lemma CoordinatewiseEssential.of_comp_connection
 private lemma CoordinatewiseEssential.comp_connection {n q : Dim}
     {f : Cube n →o Cube q} (hf : CoordinatewiseEssential f)
     (i : Fin n) (α : Fin 2) :
-    CoordinatewiseEssential (f.comp (connection n i α)) := by
+    CoordinatewiseEssential (f ∘ₒ γ[i, α]) := by
   cases n with
   | zero => exact Fin.elim0 i
   | succ n =>
@@ -2434,8 +2375,8 @@ private lemma CoordinatewiseEssential.comp_connection {n q : Dim}
       · subst k
         apply hf i
         intro x y hxy
-        let X := face (n + 1) i.castSucc α x
-        let Y := face (n + 1) i.castSucc α y
+        let X := δ[i.castSucc, α] x
+        let Y := δ[i.castSucc, α] y
         have hXY : ∀ j : Fin (n + 2), j ≠ i.succ → X j = Y j := by
           intro j hj
           by_cases hji : j = i.castSucc
@@ -2451,18 +2392,18 @@ private lemma CoordinatewiseEssential.comp_connection {n q : Dim}
             subst a
             exact hj (Fin.succAbove_castSucc_of_le i i le_rfl)
         have h := hk X Y hXY
-        change f (connection (n + 1) i α X) =
-          f (connection (n + 1) i α Y) at h
-        rw [show connection (n + 1) i α X = x from
+        change f (γ[i, α] X) =
+          f (γ[i, α] Y) at h
+        rw [show γ[i, α] X = x from
               connection_face_castSucc_same i α x,
-          show connection (n + 1) i α Y = y from
+          show γ[i, α] Y = y from
               connection_face_castSucc_same i α y] at h
         exact h
       · rcases Fin.exists_succAbove_eq hki with ⟨a, rfl⟩
         apply hf a
         intro x y hxy
-        let X := face (n + 1) i.succ α x
-        let Y := face (n + 1) i.succ α y
+        let X := δ[i.succ, α] x
+        let Y := δ[i.succ, α] y
         have hXY : ∀ j : Fin (n + 2), j ≠ i.succ.succAbove a → X j = Y j := by
           intro j hj
           by_cases hji : j = i.succ
@@ -2478,11 +2419,11 @@ private lemma CoordinatewiseEssential.comp_connection {n q : Dim}
             subst b
             exact hj rfl
         have h := hk X Y hXY
-        change f (connection (n + 1) i α X) =
-          f (connection (n + 1) i α Y) at h
-        rw [show connection (n + 1) i α X = x from
+        change f (γ[i, α] X) =
+          f (γ[i, α] Y) at h
+        rw [show γ[i, α] X = x from
               face_then_connection (n + 1) i α x,
-          show connection (n + 1) i α Y = y from
+          show γ[i, α] Y = y from
               face_then_connection (n + 1) i α y] at h
         exact h
 
@@ -2529,7 +2470,7 @@ lemma ConnectionWord.coordinatewiseEssential_of_canonical {p q : Dim}
 lemma CoordinatewiseEssential.comp_injective {m n k : Dim}
     {f : Cube m →o Cube n} {g : Cube n →o Cube k}
     (hf : CoordinatewiseEssential f) (hg : Function.Injective ⇑g) :
-    CoordinatewiseEssential (g.comp f) := by
+    CoordinatewiseEssential (g ∘ₒ f) := by
   intro i hi
   apply hf i
   intro x y hxy
@@ -2563,7 +2504,7 @@ the coordinates already deleted by that projection.
 lemma IsDegeneracyComposite.coordinateIndependent_comp_iff
     {m p n : Dim} {ε : 𝕀 m ⟶ 𝕀 p} (hε : IsDegeneracyComposite ε)
     {u : Cube p →o Cube n} (hu : CoordinatewiseEssential u) (i : Fin m) :
-    CoordinateIndependent (u.comp ε.toOrderHom) i ↔
+    CoordinateIndependent (u ∘ₒ ε.toOrderHom) i ↔
       CoordinateIndependent ε.toOrderHom i := by
   obtain ⟨σ, hσ, hsel⟩ := hε.exists_coordinateSelector
   constructor
@@ -2758,7 +2699,7 @@ lemma IsDegeneracyComposite.dim_eq_and_heq_of_essential_postcomp_eq
     (hε : IsDegeneracyComposite ε) (hε' : IsDegeneracyComposite ε')
     {u : Cube p →o Cube n} {u' : Cube p' →o Cube n}
     (hu : CoordinatewiseEssential u) (hu' : CoordinatewiseEssential u')
-    (h : u.comp ε.toOrderHom = u'.comp ε'.toOrderHom) : p = p' ∧ HEq ε ε' := by
+    (h : u ∘ₒ ε.toOrderHom = u' ∘ₒ ε'.toOrderHom) : p = p' ∧ HEq ε ε' := by
   apply hε.dim_eq_and_heq_of_coordinateIndependent_iff hε'
   intro i
   rw [← hε.coordinateIndependent_comp_iff hu i,
@@ -2770,7 +2711,7 @@ lemma IsDegeneracyComposite.heq_of_essential_postcomp_eq
     (hε : IsDegeneracyComposite ε) (hε' : IsDegeneracyComposite ε')
     {u : Cube p →o Cube n} {u' : Cube p' →o Cube n}
     (hu : CoordinatewiseEssential u) (hu' : CoordinatewiseEssential u')
-    (h : u.comp ε.toOrderHom = u'.comp ε'.toOrderHom) : HEq ε ε' :=
+    (h : u ∘ₒ ε.toOrderHom = u' ∘ₒ ε'.toOrderHom) : HEq ε ε' :=
   (hε.dim_eq_and_heq_of_essential_postcomp_eq hε' hu hu' h).2
 
 /--
@@ -2781,19 +2722,18 @@ lemma jCanonicalFactorization_degeneracy_dim_eq_and_heq
     {m n : Dim} {f : Cube m →o Cube n}
     (F G : JCanonicalFactorization f) : F.p = G.p ∧ HEq F.ε G.ε := by
   have hFessential :
-      CoordinatewiseEssential (F.δ.toOrderHom.comp F.γ.toOrderHom) :=
+      CoordinatewiseEssential (F.δ.toOrderHom ∘ₒ F.γ.toOrderHom) :=
     (F.γ.coordinatewiseEssential_of_canonical F.hγ).comp_injective F.hδ.injective
   have hGessential :
-      CoordinatewiseEssential (G.δ.toOrderHom.comp G.γ.toOrderHom) :=
+      CoordinatewiseEssential (G.δ.toOrderHom ∘ₒ G.γ.toOrderHom) :=
     (G.γ.coordinatewiseEssential_of_canonical G.hγ).comp_injective G.hδ.injective
   apply F.hε.dim_eq_and_heq_of_essential_postcomp_eq G.hε hFessential hGessential
   calc
-    (F.δ.toOrderHom.comp F.γ.toOrderHom).comp F.ε.toOrderHom =
-        F.δ.toOrderHom.comp (F.γ.toOrderHom.comp F.ε.toOrderHom) := rfl
+    (F.δ.toOrderHom ∘ₒ F.γ.toOrderHom) ∘ₒ F.ε.toOrderHom =
+        F.δ.toOrderHom ∘ₒ F.γ.toOrderHom ∘ₒ F.ε.toOrderHom := rfl
     _ = f := F.fac
-    _ = G.δ.toOrderHom.comp
-        (G.γ.toOrderHom.comp G.ε.toOrderHom) := G.fac.symm
-    _ = (G.δ.toOrderHom.comp G.γ.toOrderHom).comp G.ε.toOrderHom := rfl
+    _ = G.δ.toOrderHom ∘ₒ G.γ.toOrderHom ∘ₒ G.ε.toOrderHom := G.fac.symm
+    _ = (G.δ.toOrderHom ∘ₒ G.γ.toOrderHom) ∘ₒ G.ε.toOrderHom := rfl
 
 /-- The initial degeneracy blocks of two canonical factorizations agree. -/
 lemma jCanonicalFactorization_degeneracy_unique {m n : Dim} {f : Cube m →o Cube n}
@@ -2930,25 +2870,23 @@ lemma jCanonicalFactorization_face_dim_eq_and_heq
     {m n : Dim} {f : Cube m →o Cube n}
     (F G : JCanonicalFactorization f) : F.q = G.q ∧ HEq F.δ G.δ := by
   have hFsurjective :
-      Function.Surjective ⇑(F.γ.toOrderHom.comp F.ε.toOrderHom) :=
+      Function.Surjective ⇑(F.γ.toOrderHom ∘ₒ F.ε.toOrderHom) :=
     F.γ.surjective.comp F.hε.surjective
   have hGsurjective :
-      Function.Surjective ⇑(G.γ.toOrderHom.comp G.ε.toOrderHom) :=
+      Function.Surjective ⇑(G.γ.toOrderHom ∘ₒ G.ε.toOrderHom) :=
     G.γ.surjective.comp G.hε.surjective
   have hFrange : Set.range ⇑f = Set.range ⇑F.δ.toOrderHom := by
     have hfac := congrArg (fun v : Cube m →o Cube n => Set.range ⇑v) F.fac
     have hrange :=
       range_comp_of_surjective hFsurjective ⇑F.δ.toOrderHom
-    change Set.range ⇑(F.δ.toOrderHom.comp
-      (F.γ.toOrderHom.comp F.ε.toOrderHom)) =
+    change Set.range ⇑(F.δ.toOrderHom ∘ₒ F.γ.toOrderHom ∘ₒ F.ε.toOrderHom) =
         Set.range ⇑F.δ.toOrderHom at hrange
     exact hfac.symm.trans hrange
   have hGrange : Set.range ⇑f = Set.range ⇑G.δ.toOrderHom := by
     have hfac := congrArg (fun v : Cube m →o Cube n => Set.range ⇑v) G.fac
     have hrange :=
       range_comp_of_surjective hGsurjective ⇑G.δ.toOrderHom
-    change Set.range ⇑(G.δ.toOrderHom.comp
-      (G.γ.toOrderHom.comp G.ε.toOrderHom)) =
+    change Set.range ⇑(G.δ.toOrderHom ∘ₒ G.γ.toOrderHom ∘ₒ G.ε.toOrderHom) =
         Set.range ⇑G.δ.toOrderHom at hrange
     exact hfac.symm.trans hrange
   exact F.hδ.dim_eq_and_heq_of_range_eq G.hδ (hFrange.symm.trans hGrange)
@@ -3083,9 +3021,9 @@ private lemma ConnectionWord.TypedNoHoleStaircase.exists_face_transport
     ∃ R : ConnectionWord (m + t + 1) (m + 1),
       R.letters = P.letters.map (fun a => (a.1 - 1, a.2)) ∧
       (∀ α : Fin 2,
-        P.toOrderHom.comp (face (m + t + 1) ⟨k, by have := k.isLt; omega⟩ α) =
-          (face (m + 1) k.castSucc α).comp R.toOrderHom) ∧
-      (degeneracy m k).comp R.toOrderHom =
+        P.toOrderHom ∘ₒ face (m + t + 1) ⟨k, by have := k.isLt; omega⟩ α =
+          δ[k.castSucc, α] ∘ₒ R.toOrderHom) ∧
+      ε[k] ∘ₒ R.toOrderHom =
         (ConsecutiveDegeneracySpine.ofLength k t).toHom.toOrderHom := by
   induction t with
   | zero =>
@@ -3112,15 +3050,15 @@ private lemma ConnectionWord.TypedNoHoleStaircase.exists_face_transport
               omega
             apply OrderHom.ext
             funext x
+            -- Restate at dimension `m + t + 2`: `i` has type `Fin (m + (t + 1) + 1)`.
             change rest.toOrderHom
                 (connection (m + t + 2) i β
                   (face (m + t + 2) k'.castSucc.castSucc α x)) =
-              face (m + 1) k.castSucc α (R.toOrderHom (connection (m + t + 1) j β x))
+              δ[k.castSucc, α] (R.toOrderHom (γ[j, β] x))
             rw [connection_face_of_gt k' i hki α β]
             exact congrFun (congrArg DFunLike.coe (hface α))
-              (connection (m + t + 1) j β x)
-          · change ((degeneracy m k).comp R.toOrderHom).comp
-                (connection (m + t + 1) j β) = _
+              (γ[j, β] x)
+          · change (ε[k] ∘ₒ R.toOrderHom) ∘ₒ γ[j, β] = _
             rw [hspine]
             let s : Fin (t + 1) := ⟨(i : ℕ) - (k : ℕ) - 1, by omega⟩
             have hj : j = ⟨(k : ℕ) + (s : ℕ), by
@@ -3376,7 +3314,7 @@ private lemma ConnectionWord.face_reduction_of_all_indices_eq
         ((ConnectionWord.cons i α rest).letters.map (fun a => a.1))
         (rest.letters.map (fun a => a.1)) i (rest.letters.length + 1) ∧
       rest.toOrderHom =
-        (ConnectionWord.cons i α rest).toOrderHom.comp (face n i.castSucc α) := by
+        (ConnectionWord.cons i α rest).toOrderHom ∘ₒ δ[i.castSucc, α] := by
   have hall' : rest.letters.map (fun a => a.1) =
       List.replicate rest.letters.length (i : ℕ) := by
     rw [hall]
@@ -3404,7 +3342,7 @@ private lemma ConnectionWord.face_reduction_of_all_indices_eq
         funext x
         change rest.toOrderHom x =
           rest.toOrderHom
-            (connection (n + 1) i α (face (n + 1) i.castSucc α x))
+            (γ[i, α] (δ[i.castSucc, α] x))
         rw [connection_face_castSucc_same]
 
 /--
@@ -3529,14 +3467,14 @@ private lemma ConnectionWord.lift_noHole_face_reduction
         NoHoleIndexReduction
             (rest.letters.map (fun a => a.1))
             (reduced.letters.map (fun a => a.1)) i h ∧
-          reduced.toOrderHom = rest.toOrderHom.comp (face r i α)) :
+          reduced.toOrderHom = rest.toOrderHom ∘ₒ δ[i, α]) :
     ∃ (i : Fin (r + 2)) (h : ℕ) (α : Fin 2)
         (reduced : ConnectionWord (r + 1) q),
       NoHoleIndexReduction
           ((ConnectionWord.cons j β rest).letters.map (fun a => a.1))
           (reduced.letters.map (fun a => a.1)) i h ∧
         reduced.toOrderHom =
-          (ConnectionWord.cons j β rest).toOrderHom.comp (face (r + 1) i α) := by
+          (ConnectionWord.cons j β rest).toOrderHom ∘ₒ δ[i, α] := by
   obtain ⟨i, h, α, reduced, hredIndex, hredMap⟩ := hred
   obtain ⟨xs, hh, hold, hnew⟩ := hredIndex
   have hnot' : rest.letters.map (fun a => a.1) ≠
@@ -3575,14 +3513,14 @@ private lemma ConnectionWord.lift_noHole_face_reduction
       simp only [j', Fin.val_pred, Fin.val_castSucc]
   · apply OrderHom.ext
     funext x
-    change reduced.toOrderHom (connection r j' β x) =
+    change reduced.toOrderHom (γ[j', β] x) =
       rest.toOrderHom
-        (connection (r + 1) j β (face (r + 1) i.castSucc α x))
+        (γ[j, β] (δ[i.castSucc, α] x))
     rw [hredMap]
     change rest.toOrderHom
-        (face r i α (connection r j' β x)) =
+        (δ[i, α] (γ[j', β] x)) =
       rest.toOrderHom
-        (connection (r + 1) j β (face (r + 1) i.castSucc α x))
+        (γ[j, β] (δ[i.castSucc, α] x))
     congr 1
     simpa only [i', j', Fin.castSucc_castPred] using
       (connection_face_of_gt i' j (by simpa only [i', Fin.castSucc_castPred] using hij)
@@ -3602,14 +3540,14 @@ private lemma ConnectionWord.lift_maximal_noHole_face_reduction
         MaximalNoHoleIndexReduction
             (rest.letters.map (fun a => a.1))
             (reduced.letters.map (fun a => a.1)) i h ∧
-          reduced.toOrderHom = rest.toOrderHom.comp (face r i α)) :
+          reduced.toOrderHom = rest.toOrderHom ∘ₒ δ[i, α]) :
     ∃ (i : Fin (r + 2)) (h : ℕ) (α : Fin 2)
         (reduced : ConnectionWord (r + 1) q),
       MaximalNoHoleIndexReduction
           ((ConnectionWord.cons j β rest).letters.map (fun a => a.1))
           (reduced.letters.map (fun a => a.1)) i h ∧
         reduced.toOrderHom =
-          (ConnectionWord.cons j β rest).toOrderHom.comp (face (r + 1) i α) := by
+          (ConnectionWord.cons j β rest).toOrderHom ∘ₒ δ[i, α] := by
   obtain ⟨i, h, α, reduced, hredIndex, hredMap⟩ := hred
   obtain ⟨xs, hh, hold, hnew, hmax⟩ := hredIndex
   have hnot' : rest.letters.map (fun a => a.1) ≠
@@ -3661,14 +3599,14 @@ private lemma ConnectionWord.lift_maximal_noHole_face_reduction
           · simpa only [List.getLast?_cons_cons, Fin.val_castSucc] using hlast
   · apply OrderHom.ext
     funext x
-    change reduced.toOrderHom (connection r j' β x) =
+    change reduced.toOrderHom (γ[j', β] x) =
       rest.toOrderHom
-        (connection (r + 1) j β (face (r + 1) i.castSucc α x))
+        (γ[j, β] (δ[i.castSucc, α] x))
     rw [hredMap]
     change rest.toOrderHom
-        (face r i α (connection r j' β x)) =
+        (δ[i, α] (γ[j', β] x)) =
       rest.toOrderHom
-        (connection (r + 1) j β (face (r + 1) i.castSucc α x))
+        (γ[j, β] (δ[i.castSucc, α] x))
     congr 1
     simpa only [i', j', Fin.castSucc_castPred] using
       (connection_face_of_gt i' j (by simpa only [i', Fin.castSucc_castPred] using hij)
@@ -3684,7 +3622,7 @@ private lemma ConnectionWord.exists_maximal_noHole_face_reduction
       MaximalNoHoleIndexReduction
           (γ.letters.map (fun a => a.1))
           (reduced.letters.map (fun a => a.1)) i h ∧
-        reduced.toOrderHom = γ.toOrderHom.comp (face n i α) ∧
+        reduced.toOrderHom = γ.toOrderHom ∘ₒ δ[i, α] ∧
         CoordinatewiseEssential reduced.toOrderHom := by
   induction n using Nat.strong_induction_on generalizing q with
   | h n ih =>
@@ -3755,14 +3693,13 @@ private lemma ConnectionWord.allEqual_absorbing_face_factor
     ∃ (p : Dim) (ε : 𝕀 n ⟶ 𝕀 p) (u : Cube p →o Cube q),
       IsDegeneracyComposite ε ∧
       CoordinatewiseEssential u ∧
-      u.comp ε.toOrderHom =
-        (ConnectionWord.cons k σ rest).toOrderHom.comp
-          (face n k.castSucc β) ∧
+      u ∘ₒ ε.toOrderHom =
+        (ConnectionWord.cons k σ rest).toOrderHom ∘ₒ δ[k.castSucc, β] ∧
       p + 1 = n := by
   cases n with
   | zero => exact Fin.elim0 k
   | succ n =>
-      let u : Cube n →o Cube q := rest.toOrderHom.comp (face n k β)
+      let u : Cube n →o Cube q := rest.toOrderHom ∘ₒ δ[k, β]
       have hu : CoordinatewiseEssential u := by
         cases rest with
         | nil =>
@@ -3790,7 +3727,7 @@ private lemma ConnectionWord.allEqual_absorbing_face_factor
                   apply OrderHom.ext
                   funext x
                   change tail.toOrderHom
-                      (connection (n + 1) j τ (face (n + 1) k τ x)) =
+                      (γ[j, τ] (δ[k, τ] x)) =
                     tail.toOrderHom x
                   rw [← hjk, connection_face_castSucc_same]
                 rw [huEq]
@@ -3798,9 +3735,9 @@ private lemma ConnectionWord.allEqual_absorbing_face_factor
       refine ⟨n, degeneracyHom n k, u, .degeneracy n k, hu, ?_, rfl⟩
       apply OrderHom.ext
       funext x
-      change rest.toOrderHom (face n k β (degeneracy n k x)) =
+      change rest.toOrderHom (δ[k, β] (ε[k] x)) =
         rest.toOrderHom
-          (connection (n + 1) k σ (face (n + 1) k.castSucc β x))
+          (γ[k, σ] (δ[k.castSucc, β] x))
       rw [connection_face_castSucc_ne k β σ hβσ]
 
 /--
@@ -3816,12 +3753,12 @@ private lemma ConnectionWord.allEqual_opposite_face_factor
     (hall : γ.letters.map (fun a => a.1) =
       List.replicate γ.letters.length (k : ℕ))
     (hmap : reduced.toOrderHom =
-      γ.toOrderHom.comp (face n k.castSucc α))
+      γ.toOrderHom ∘ₒ δ[k.castSucc, α])
     (hβα : β ≠ α) :
     ∃ (p : Dim) (ε : 𝕀 n ⟶ 𝕀 p) (u : Cube p →o Cube q),
       IsDegeneracyComposite ε ∧ CoordinatewiseEssential u ∧
-      u.comp ε.toOrderHom =
-        γ.toOrderHom.comp (face n k.castSucc β) ∧
+      u ∘ₒ ε.toOrderHom =
+        γ.toOrderHom ∘ₒ δ[k.castSucc, β] ∧
       p + 1 = n := by
   cases γ with
   | nil => exact False.elim (hne rfl)
@@ -3858,7 +3795,7 @@ private lemma ConnectionWord.allEqual_opposite_face_factor
           apply hxy
           intro hρji
           exact hi ⟨j, hρji⟩
-        have hui : CoordinateIndependent (u.comp ε.toOrderHom) i :=
+        have hui : CoordinateIndependent (u ∘ₒ ε.toOrderHom) i :=
           (hε.coordinateIndependent_comp_iff hu i).2 hεi
         rw [hfac, ← hmap] at hui
         exact False.elim (reduced.coordinatewiseEssential i hui)
@@ -3877,7 +3814,7 @@ private lemma ConnectionWord.exists_noHole_face_reduction
       NoHoleIndexReduction
           (γ.letters.map (fun a => a.1))
           (reduced.letters.map (fun a => a.1)) i h ∧
-        reduced.toOrderHom = γ.toOrderHom.comp (face n i α) ∧
+        reduced.toOrderHom = γ.toOrderHom ∘ₒ δ[i, α] ∧
         CoordinatewiseEssential reduced.toOrderHom := by
   induction n using Nat.strong_induction_on generalizing q with
   | h n ih =>
@@ -3927,16 +3864,16 @@ private lemma connection_comp_face_not_surjective
     {n : Dim} (j : Fin n) (β : Fin 2)
     (i : Fin (n + 1)) (α : Fin 2)
     (hbad : α ≠ β ∨ (i ≠ j.castSucc ∧ i ≠ j.succ)) :
-    ¬Function.Surjective ⇑((connection n j β).comp (face n i α)) := by
+    ¬Function.Surjective ⇑(γ[j, β] ∘ₒ δ[i, α]) := by
   intro hsurj
   have hfixed :
       ∃ k : Fin n, ∀ x : Cube n,
-        (connection n j β).comp (face n i α) x k = α := by
+        (γ[j, β] ∘ₒ δ[i, α]) x k = α := by
     rcases lt_trichotomy (i : ℕ) (j : ℕ) with hij | hij | hij
     · let k : Fin n := ⟨i, hij.trans j.isLt⟩
       have hki : k.castSucc = i := Fin.ext rfl
       refine ⟨k, fun x => ?_⟩
-      change connection n j β (face n i α x) k = α
+      change γ[j, β] (δ[i, α] x) k = α
       rw [connection_apply_of_ne n j k β _ (ne_of_lt (by
         change (i : ℕ) < (j : ℕ)
         exact hij))]
@@ -3950,7 +3887,7 @@ private lemma connection_comp_face_not_surjective
         · exact hαβ
         · exact False.elim (hi rfl)
       refine ⟨j, fun x => ?_⟩
-      change connection n j β (face n j.castSucc α x) j = α
+      change γ[j, β] (δ[j.castSucc, α] x) j = α
       rw [connection_apply_self, face_apply_self,
         ← Fin.succAbove_castSucc_of_le j j le_rfl, face_apply_succAbove]
       rcases (show α = 0 ∨ α = 1 by omega) with hα | hα <;>
@@ -3968,7 +3905,7 @@ private lemma connection_comp_face_not_surjective
           · exact hαβ
           · exact False.elim (hi rfl)
         refine ⟨j, fun x => ?_⟩
-        change connection n j β (face n j.succ α x) j = α
+        change γ[j, β] (δ[j.succ, α] x) j = α
         rw [connection_apply_self,
           ← Fin.succAbove_succ_of_le j j le_rfl, face_apply_succAbove,
           face_apply_self]
@@ -3991,7 +3928,7 @@ private lemma connection_comp_face_not_surjective
             change ((i : ℕ) - 1) < (j : ℕ) + 1 at hlt
             omega
         refine ⟨k, fun x => ?_⟩
-        change connection n j β (face n i α x) k = α
+        change γ[j, β] (δ[i, α] x) k = α
         rw [connection_apply_of_ne n j k β _ (by
           intro hkj
           have := congrArg Fin.val hkj
@@ -4014,7 +3951,7 @@ private lemma connection_comp_face_not_surjective
 private lemma connection_comp_face_surjective_iff
     {n : Dim} (j : Fin n) (β : Fin 2)
     (i : Fin (n + 1)) (α : Fin 2) :
-    Function.Surjective ⇑((connection n j β).comp (face n i α)) ↔
+    Function.Surjective ⇑(γ[j, β] ∘ₒ δ[i, α]) ↔
       α = β ∧ (i = j.castSucc ∨ i = j.succ) := by
   constructor
   · intro hsurj
@@ -4059,29 +3996,29 @@ uniqueness proof does not require canonicalizing the reduced words in (23)–(24
 
 /-- Reinserting a coordinate at its original value reverses its deletion. -/
 private lemma face_degeneracy_reconstruct {n : Dim} (i : Fin (n + 1))
-    (x : Cube (n + 1)) : face n i (x i) (degeneracy n i x) = x := by
+    (x : Cube (n + 1)) : δ[i, x i] (ε[i] x) = x := by
   exact Fin.insertNth_self_removeNth i x
 
 /-- Equality on all parallel faces means independence of the inserted coordinate. -/
 private lemma CoordinateIndependent.of_face_eq {n q : Dim}
     (f : Cube (n + 1) →o Cube q) (i : Fin (n + 1))
-    (h : ∀ (x : Cube n) (a b : Fin 2), f (face n i a x) = f (face n i b x)) :
+    (h : ∀ (x : Cube n) (a b : Fin 2), f (δ[i, a] x) = f (δ[i, b] x)) :
     CoordinateIndependent f i := by
   intro x y hxy
-  have hd : degeneracy n i x = degeneracy n i y := by
+  have hd : ε[i] x = ε[i] y := by
     funext j
     exact hxy (i.succAbove j) (Fin.succAbove_ne i j)
   calc
-    f x = f (face n i (x i) (degeneracy n i x)) :=
+    f x = f (δ[i, x i] (ε[i] x)) :=
       congrArg f (face_degeneracy_reconstruct i x).symm
-    _ = f (face n i (y i) (degeneracy n i y)) := by rw [hd]; exact h _ _ _
+    _ = f (δ[i, y i] (ε[i] y)) := by rw [hd]; exact h _ _ _
     _ = f y := congrArg f (face_degeneracy_reconstruct i y)
 
 /-- Merging two inserted adjacent coordinates combines their endpoints. -/
 private lemma connection_face_pair {n : Dim} (i : Fin (n + 1))
     (α a b : Fin 2) (x : Cube n) :
-    connection (n + 1) i α (face (n + 1) i.castSucc a (face n i b x)) =
-      face n i (connectionOp α a b) x := by
+    γ[i, α] (δ[i.castSucc, a] (δ[i, b] x)) =
+      δ[i, connectionOp α a b] x := by
   funext j
   by_cases hji : j = i
   · subst j
@@ -4133,8 +4070,8 @@ private lemma connectionOp_overlapping_opposite_factors {A : Type*}
 /-- An essential map cannot factor through both signs of the same connection. -/
 private lemma connection_factor_sign_unique {n q : Dim} (i : Fin n) (α β : Fin 2)
     (u v : Cube n →o Cube q)
-    (hu : CoordinatewiseEssential (u.comp (connection n i α)))
-    (h : u.comp (connection n i α) = v.comp (connection n i β)) : α = β := by
+    (hu : CoordinatewiseEssential (u ∘ₒ γ[i, α]))
+    (h : u ∘ₒ γ[i, α] = v ∘ₒ γ[i, β]) : α = β := by
   cases n with
   | zero => exact Fin.elim0 i
   | succ n =>
@@ -4143,47 +4080,47 @@ private lemma connection_factor_sign_unique {n q : Dim} (i : Fin n) (α β : Fin
       apply CoordinateIndependent.of_face_eq u i
       intro x a b
       apply connectionOp_opposite_factors
-        (fun s => u (face n i s x)) (fun s => v (face n i s x)) α β hne
+        (fun s => u (δ[i, s] x)) (fun s => v (δ[i, s] x)) α β hne
       intro s t
       have hx := congrArg (fun f : Cube (n + 2) →o Cube q =>
-        f (face (n + 1) i.castSucc s (face n i t x))) h
+        f (δ[i.castSucc, s] (δ[i, t] x))) h
       dsimp only [OrderHom.comp, OrderHom.coe_mk] at hx
       simpa only [Function.comp_apply, connection_face_pair] using hx
 
 /-- Essentiality forces overlapping connection factors to have the same sign. -/
 private lemma connection_factor_adjacent_sign_unique_succ {n q : Dim}
     (i : Fin (n + 1)) (α β : Fin 2) (u v : Cube (n + 2) →o Cube q)
-    (hu : CoordinatewiseEssential (u.comp (connection (n + 2) i.castSucc α)))
-    (h : u.comp (connection (n + 2) i.castSucc α) =
-      v.comp (connection (n + 2) i.succ β)) : α = β := by
+    (hu : CoordinatewiseEssential (u ∘ₒ γ[i.castSucc, α]))
+    (h : u ∘ₒ γ[i.castSucc, α] =
+      v ∘ₒ γ[i.succ, β]) : α = β := by
   by_contra hne
   apply (CoordinatewiseEssential.of_comp_connection i.castSucc α hu) i.castSucc
   apply CoordinateIndependent.of_face_eq u i.castSucc
   intro x a a'
-  let z := degeneracy n i x
+  let z := ε[i] x
   let c := x i
   have hp (s t r : Fin 2) :
-      u (face (n + 1) i.castSucc (connectionOp α s t) (face n i r z)) =
-        v (face (n + 1) i.castSucc s (face n i (connectionOp β t r) z)) := by
+      u (δ[i.castSucc, connectionOp α s t] (δ[i, r] z)) =
+        v (δ[i.castSucc, s] (δ[i, connectionOp β t r] z)) := by
     have hx := congrArg (fun f : Cube (n + 3) →o Cube q =>
-      f (face (n + 2) i.castSucc.castSucc s
-        (face (n + 1) i.castSucc t (face n i r z)))) h
+      f (δ[i.castSucc.castSucc, s]
+        (δ[i.castSucc, t] (δ[i, r] z)))) h
     dsimp only [OrderHom.comp, OrderHom.coe_mk] at hx
     simpa only [Function.comp_apply, connection_face_pair,
       connection_face_of_gt i i.succ (Fin.castSucc_lt_succ (i := i)),
       Fin.pred_succ] using hx
   have heq := connectionOp_overlapping_opposite_factors
-    (fun s t => u (face (n + 1) i.castSucc s (face n i t z)))
-    (fun s t => v (face (n + 1) i.castSucc s (face n i t z)))
+    (fun s t => u (δ[i.castSucc, s] (δ[i, t] z)))
+    (fun s t => v (δ[i.castSucc, s] (δ[i, t] z)))
     α β hne hp a a' α c
   simpa only [connectionOp_right_unit, z, c, face_degeneracy_reconstruct] using heq
 
 /-- Dimension-uniform form of uniqueness of signs for overlapping factors. -/
 private lemma connection_factor_adjacent_sign_unique {n q : Dim}
     (i : Fin n) (α β : Fin 2) (u v : Cube (n + 1) →o Cube q)
-    (hu : CoordinatewiseEssential (u.comp (connection (n + 1) i.castSucc α)))
-    (h : u.comp (connection (n + 1) i.castSucc α) =
-      v.comp (connection (n + 1) i.succ β)) : α = β := by
+    (hu : CoordinatewiseEssential (u ∘ₒ γ[i.castSucc, α]))
+    (h : u ∘ₒ γ[i.castSucc, α] =
+      v ∘ₒ γ[i.succ, β]) : α = β := by
   cases n with
   | zero => exact Fin.elim0 i
   | succ n => exact connection_factor_adjacent_sign_unique_succ i α β u v hu h
@@ -4195,31 +4132,30 @@ index descends to a connection factor of the remaining map, with index reduced b
 private lemma connection_factor_tail_of_lt {n q : Dim}
     (i : Fin n) (j : Fin (n + 1)) (hij : i.castSucc < j) (α β : Fin 2)
     (u v : Cube (n + 1) →o Cube q)
-    (h : u.comp (connection (n + 1) i.castSucc α) =
-      v.comp (connection (n + 1) j β)) :
-    u = (v.comp (face n i.castSucc α)).comp
-      (connection n (j.pred (ne_of_gt ((Fin.zero_le i.castSucc).trans_lt hij))) β) := by
+    (h : u ∘ₒ γ[i.castSucc, α] = v ∘ₒ γ[j, β]) :
+    u = (v ∘ₒ δ[i.castSucc, α]) ∘ₒ
+      γ[j.pred (ne_of_gt ((Fin.zero_le i.castSucc).trans_lt hij)), β] := by
   apply OrderHom.ext
   funext x
   have hx := congrArg (fun f : Cube (n + 2) →o Cube q =>
-    f (face (n + 1) i.castSucc.castSucc α x)) h
-  change u (connection (n + 1) i.castSucc α
-      (face (n + 1) i.castSucc.castSucc α x)) =
-    v (connection (n + 1) j β (face (n + 1) i.castSucc.castSucc α x)) at hx
+    f (δ[i.castSucc.castSucc, α] x)) h
+  change u (γ[i.castSucc, α]
+      (δ[i.castSucc.castSucc, α] x)) =
+    v (γ[j, β] (δ[i.castSucc.castSucc, α] x)) at hx
   rw [connection_face_castSucc_same, connection_face_of_gt i j hij α β] at hx
   exact hx
 
 /-- A connection identifies the two inputs obtained by interchanging 0 and 1. -/
 private lemma connection_not_injective {n : Dim} (i : Fin n) (α : Fin 2) :
-    ¬Function.Injective (connection n i α) := by
+    ¬Function.Injective γ[i, α] := by
   cases n with
   | zero => exact Fin.elim0 i
   | succ n =>
       intro hi
       have hop : connectionOp α 0 1 = connectionOp α 1 0 := by
         rcases finTwo_cases α with rfl | rfl <;> simp [connectionOp]
-      have heq := hi (a₁ := face (n + 1) i.castSucc 0 (face n i 1 (fun _ => 0)))
-        (a₂ := face (n + 1) i.castSucc 1 (face n i 0 (fun _ => 0))) (by
+      have heq := hi (a₁ := δ[i.castSucc, 0] (δ[i, 1] (fun _ => 0)))
+        (a₂ := δ[i.castSucc, 1] (δ[i, 0] (fun _ => 0))) (by
           rw [connection_face_pair, connection_face_pair, hop])
       have := congrFun heq i.castSucc
       simp only [face_apply_self] at this
@@ -4240,7 +4176,7 @@ index among all connection factors of its map. At that index the sign is unique.
 private lemma ConnectionWord.canonical_factor_head {n q : Dim}
     (γ : ConnectionWord (n + 1) q) (hγ : ConnectionLettersCanonical γ.letters)
     (j : Fin n) (β : Fin 2) (v : Cube n →o Cube q)
-    (hmap : γ.toOrderHom = v.comp (connection n j β)) :
+    (hmap : γ.toOrderHom = v ∘ₒ γ[j, β]) :
     ∃ a, γ.letters.head? = some a ∧ (j : ℕ) ≤ a.1 ∧
       ((j : ℕ) = a.1 → β = a.2) := by
   induction n generalizing q with
@@ -4253,8 +4189,8 @@ private lemma ConnectionWord.canonical_factor_head {n q : Dim}
           intro x y hxy
           have hx := congrArg (fun f : Cube (n + 2) →o Cube (n + 2) => f x) hmap
           have hy := congrArg (fun f : Cube (n + 2) →o Cube (n + 2) => f y) hmap
-          change x = v (connection (n + 1) j β x) at hx
-          change y = v (connection (n + 1) j β y) at hy
+          change x = v (γ[j, β] x) at hx
+          change y = v (γ[j, β] y) at hy
           exact hx.trans ((congrArg v hxy).trans hy.symm)
       | cons i α rest =>
           have hessential := (ConnectionWord.cons i α rest).coordinatewiseEssential
@@ -4269,7 +4205,7 @@ private lemma ConnectionWord.canonical_factor_head {n q : Dim}
               (by simpa only [ConnectionWord.toOrderHom, i', Fin.castSucc_castPred] using hmap)
             obtain ⟨a, ha, hja, hsign⟩ := ih rest (ConnectionLettersCanonical.tail hγ)
               (j.pred (ne_of_gt ((Fin.zero_le i'.castSucc).trans_lt hij')))
-              (v.comp (face n i'.castSucc α)) htail
+              (v ∘ₒ δ[i'.castSucc, α]) htail
             cases rest with
             | nil => simp [ConnectionWord.letters] at ha
             | cons k θ tail =>

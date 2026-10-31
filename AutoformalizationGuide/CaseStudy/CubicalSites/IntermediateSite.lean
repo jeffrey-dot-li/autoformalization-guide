@@ -44,14 +44,14 @@ lemma ConnectionWord.isJGen {p q : Dim} (γ : ConnectionWord p q) :
 /-- A connection word has a section made of faces: inserting the unit `α`
 immediately after coordinate `i` is a section of `γᵢ,α`. -/
 lemma ConnectionWord.exists_faceSection {p q : Dim} (γ : ConnectionWord p q) :
-    ∃ t : 𝕀 q ⟶ 𝕀 p, IsFaceComposite t ∧ γ.toOrderHom.comp t.toOrderHom = OrderHom.id := by
+    ∃ t : 𝕀 q ⟶ 𝕀 p, IsFaceComposite t ∧ γ.toOrderHom ∘ₒ t.toOrderHom = OrderHom.id := by
   induction γ with
   | nil n => exact ⟨𝟙 (𝕀 n), (IsFaceAtom.id n).isComposite, rfl⟩
   | @cons n m i α rest ih =>
       obtain ⟨t, ht, htγ⟩ := ih
       refine ⟨t ≫ faceHom n i.succ α, .comp ht (IsFaceAtom.face n i.succ α).isComposite, ?_⟩
       apply OrderHom.ext; funext x
-      change rest.toOrderHom (connection n i α (face n i.succ α (t.toOrderHom x))) = x
+      change rest.toOrderHom (γ[i, α] (δ[i.succ, α] (t.toOrderHom x))) = x
       rw [face_then_connection]
       exact congrArg (fun u : Cube m →o Cube m => u x) htγ
 
@@ -68,10 +68,10 @@ the restricted site. -/
 lemma JFactorization.exists_section {m n : Dim} {f : Cube m →o Cube n}
     (F : JFactorization f) :
     ∃ t : Cube F.q →o Cube m, IsGen F.q m t ∧
-      (F.γ.toOrderHom.comp F.ε.toOrderHom).comp t = OrderHom.id := by
+      (F.γ.toOrderHom ∘ₒ F.ε.toOrderHom) ∘ₒ t = OrderHom.id := by
   obtain ⟨sε, hsε⟩ := F.hε.hasSection
   obtain ⟨tγ, -, htγ⟩ := F.γ.exists_faceSection
-  refine ⟨sε.toOrderHom.comp tγ.toOrderHom, .comp tγ.mem sε.mem, ?_⟩
+  refine ⟨sε.toOrderHom ∘ₒ tγ.toOrderHom, .comp tγ.mem sε.mem, ?_⟩
   apply OrderHom.ext; funext x
   -- `γ (ε (sε (tγ x))) = γ (tγ x) = x`.
   change F.γ.toOrderHom (F.ε.toOrderHom (sε.toOrderHom (tγ.toOrderHom x))) = x
@@ -85,7 +85,7 @@ instance : HasSplitFactorization IsJGen where
   exists_fac {X Y} f := by
     obtain ⟨F⟩ := exists_jFactorization f.mem
     obtain ⟨t, ht, hts⟩ := F.exists_section
-    exact ⟨⟨F.q⟩, ⟨F.γ.toOrderHom.comp F.ε.toOrderHom, .comp (.restricted F.ε.mem)
+    exact ⟨⟨F.q⟩, ⟨F.γ.toOrderHom ∘ₒ F.ε.toOrderHom, .comp (.restricted F.ε.mem)
         F.γ.isJGen⟩, ⟨t, .restricted ht⟩, ⟨F.δ.toOrderHom, .restricted F.δ.mem⟩,
       GeneratedSite.hom_ext hts, F.hδ.injective, GeneratedSite.hom_ext F.fac⟩
 

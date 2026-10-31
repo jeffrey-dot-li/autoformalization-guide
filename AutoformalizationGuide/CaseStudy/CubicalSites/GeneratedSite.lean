@@ -49,6 +49,10 @@ order (`0 < 1` in each coordinate).
 -/
 abbrev Cube (n : Dim) := Fin n → Fin 2
 
+/-- Composition of cube maps, written as in Grandis–Mauri: `g ∘ₒ f` applies `f`
+first. It associates to the right, so `h ∘ₒ g ∘ₒ f` is `h ∘ₒ (g ∘ₒ f)`. -/
+scoped infixr:80 " ∘ₒ " => OrderHom.comp
+
 /-- The number of points of the `n`-cube is `2ⁿ`. -/
 lemma card_cube (n : Dim) : Fintype.card (Cube n) = 2 ^ n := by
   classical
@@ -75,7 +79,7 @@ class IsCubeFamily (P : ∀ n m : Dim, (Cube n →o Cube m) → Prop) : Prop whe
   id_mem (n : Dim) : P n n OrderHom.id
   /-- The family is closed under composition (apply `f` first, then `g`). -/
   comp_mem {n m k : Dim} {f : Cube n →o Cube m} {g : Cube m →o Cube k} :
-    P n m f → P m k g → P n k (g.comp f)
+    P n m f → P m k g → P n k (g ∘ₒ f)
 
 /-- The cubical site whose morphisms are the cube maps in the family `P`. An
 object is an elementary cube, recorded by its dimension. -/
@@ -102,7 +106,7 @@ variable [IsCubeFamily P]
 instance : Category (GeneratedSite P) where
   Hom := Hom
   id X := ⟨OrderHom.id, IsCubeFamily.id_mem X.dim⟩
-  comp f g := ⟨g.toOrderHom.comp f.toOrderHom, IsCubeFamily.comp_mem f.mem g.mem⟩
+  comp f g := ⟨g.toOrderHom ∘ₒ f.toOrderHom, IsCubeFamily.comp_mem f.mem g.mem⟩
 
 /-- Morphisms are determined by their underlying cube maps. -/
 @[ext]
@@ -115,7 +119,7 @@ lemma id_toOrderHom (X : GeneratedSite P) : Hom.toOrderHom (𝟙 X) = OrderHom.i
 
 @[simp]
 lemma comp_toOrderHom {X Y Z : GeneratedSite P} (f : X ⟶ Y) (g : Y ⟶ Z) :
-    (f ≫ g).toOrderHom = g.toOrderHom.comp f.toOrderHom := rfl
+    (f ≫ g).toOrderHom = g.toOrderHom ∘ₒ f.toOrderHom := rfl
 
 lemma comp_apply {X Y Z : GeneratedSite P} (f : X ⟶ Y) (g : Y ⟶ Z) (x : Cube X.dim) :
     (f ≫ g).toOrderHom x = g.toOrderHom (f.toOrderHom x) := rfl
