@@ -1035,7 +1035,7 @@ line.
 \subsection{What was built}
 
 \Cref{tab:status} shows the state of the development. All of it builds with no
-warnings and with no \lean{sorry}, except for the last row.
+warnings and with no \lean{sorry}.
 
 \begin{table}[ht]
       \centering
@@ -1051,8 +1051,7 @@ warnings and with no \lean{sorry}, except for the last row.
             Theorem 5.1 ($J$)             & Proved. It depends only on the three standard axioms.     \\
             Theorem 8.1 ($K$), existence  & \textbf{False as printed.} A counterexample is proved
             (\cref{sec:erratum-81}).                                                                  \\
-            Theorem 8.1 ($K$), uniqueness & In progress. Two lemmas still have a \lean{sorry},
-            and the file is not part of the build.                                                    \\
+            Theorem 8.1 ($K$), uniqueness & Proved, with a different proof from the paper's.                                                    \\
             \bottomrule
       \end{tabular}
       \caption{The state of the case study.}
@@ -1107,6 +1106,12 @@ factorization, so it does not depend on the false claim.
 \subsection{What took effort}
 
 \begin{itemize}[nosep]
+      \item \textbf{A different proof of uniqueness.} The paper proves the uniqueness
+            half of Theorem 8.1 by an induction over the blocks of inputs. The agent
+            proposed a different argument. It sorts the permutation with one swap at a
+            time, and it shows that each swap leaves the map unchanged. We accepted the
+            change, because the statement in Lean did not change. The new proof also
+            uses the proof of Theorem 5.1 again.
       \item \textbf{The code was not new.} About 5\,100 lines came from an earlier
             project, written for an older Mathlib. Moving it to the current Mathlib took
             one change of one line.
@@ -1124,7 +1129,7 @@ factorization, so it does not depend on the false claim.
 \subsection{What the formalization does not cover}
 
 The development does not prove Theorem 8.1 in the form that the paper states. We
-prove the existence half false and we state the uniqueness half. A corrected
+prove the existence half false and we prove the uniqueness half. A corrected
 statement of the existence half is not yet in the development. Sections 6, 9 and 10
 of the paper are not formalized.
 
@@ -1187,8 +1192,8 @@ own requirements:
 Read the current contribution rules of the project before you start. The rules
 change. Ask the agent to read them and to list what your development must change.
 
-The case study is not complete, because two uniqueness lemmas still have a
-\lean{sorry}, so it does not meet the requirement of Lean Pool yet.
+The case study passes the local checks of Lean Pool. The review of the project is
+the next step.
 
 \appendix
 

@@ -7,11 +7,13 @@ module
 
 public import AutoformalizationGuide.CaseStudy.CubicalSites.AbsoluteLimits
 public import AutoformalizationGuide.CaseStudy.CubicalSites.CubicalSite
+public import AutoformalizationGuide.CaseStudy.CubicalSites.ExtendedCanonicalForm
 public import AutoformalizationGuide.CaseStudy.CubicalSites.ExtendedCanonicalFormCounterexample
 public import AutoformalizationGuide.CaseStudy.CubicalSites.ExtendedSite
 public import AutoformalizationGuide.CaseStudy.CubicalSites.GeneralizedReedyCategory
 public import AutoformalizationGuide.CaseStudy.CubicalSites.GeneratedSite
 public import AutoformalizationGuide.CaseStudy.CubicalSites.IntermediateSite
+public import AutoformalizationGuide.CaseStudy.CubicalSites.StrictConnectionWord
 public import AutoformalizationGuide.CaseStudy.CubicalSites.WideSubcategory
 
 /-!

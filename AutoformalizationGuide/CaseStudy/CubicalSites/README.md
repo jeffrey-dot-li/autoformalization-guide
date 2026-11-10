@@ -73,8 +73,10 @@ Mathlib bumps.
     interchange is a nontrivial automorphism, so no strict Reedy structure exists);
   - Theorem 8.1, existence: **false as printed**. See "Theorem 8.1 erratum" below and
     `ExtendedCanonicalFormCounterexample.lean`;
-  - remaining: Theorem 8.1 uniqueness (`λ` unique up to `Sₚ(j,α)`), skeleton in
-    `ExtendedCanonicalForm.lean` with 6 sorries, deliberately not in `Imports.lean`.
+  - Theorem 8.1, uniqueness: **proved** (`kCanonicalFactorization_unique`, 2026-10-31):
+    two canonical factorizations differ only in `λ`, by an element of `Sₚ(j,α)`.
+    Axiom-clean. The proof replaces the paper's steps (a)–(b) by a descent argument
+    over a closed form for strict words (`StrictConnectionWord.lean`).
 
 ### Theorem 8.1 erratum (2026-10-30)
 

@@ -71,3 +71,16 @@ All scoped in `…CubicalSites.Cubical`, declared next to the definition they ab
   `absorb`/`absorbAt` and one `change` in the staircase lemma, with comments).
 - `∘ₒ` is `infixr:80`: `(a ∘ₒ b) ∘ₒ c` and `a ∘ₒ b ∘ₒ c` are different terms (`rfl`-equal,
   but not for `rw`). Keep the parentheses that the proof relies on.
+
+## Theorem 8.1 uniqueness (StrictConnectionWord.lean, ExtendedCanonicalForm.lean)
+
+- Strict (`KConnectionLettersCanonical`) letters are J-canonical (`.toJ`), so
+  `ConnectionWord.eq_of_canonical_of_toOrderHom_eq` gives word = word from map = map.
+- Closed form: `γ x k = chainVal γ.weight x (γ.blockStart k)`. Prove facts about strict
+  words through it, not by induction on the word.
+- Permutation arguments: transport map-defined relations (`DependsAt`, `Kills`,
+  `Precedes`) along `x ↦ x ∘ τ`, then descent on `∑ j τ⁻¹(j)` (bounded by
+  `Monovary.sum_mul_comp_perm_le_sum_mul`; `Equiv.Perm.monotone_iff` for the base case).
+- Lemmas over `Fin p` positions recurse with `termination_by p - j` directly in the
+  proof. Inside the recursion, section variables (`hw`) are not re-passed.
+- `omega` treats `↑(⟨j + 1, h⟩ : Fin p)` as an atom: add `have : (⟨j+1,h⟩ : Fin p).val = j+1 := rfl`.

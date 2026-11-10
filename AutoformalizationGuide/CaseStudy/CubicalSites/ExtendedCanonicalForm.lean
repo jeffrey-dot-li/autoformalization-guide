@@ -5,7 +5,11 @@ Authors: Jeffrey Li
 -/
 module
 
-public import AutoformalizationGuide.CaseStudy.CubicalSites.ExtendedCanonicalFormCounterexample
+public import AutoformalizationGuide.CaseStudy.CubicalSites.StrictConnectionWord
+public import Mathlib.Algebra.BigOperators.Ring.Finset
+public import Mathlib.Algebra.Order.Rearrangement
+public import Mathlib.Data.Fin.Tuple.Sort
+public import Mathlib.Tactic.Ring
 
 /-!
 # Uniqueness of the canonical form for the extended cubical site (Grandis–Mauri Theorem 8.1)
@@ -128,35 +132,6 @@ lemma connection_comp_connection_comp_swap (n : Dim) (i : Fin n) (α : Fin 2) :
     simp only [ne_eq, Fin.ext_iff, val_succAbove, Fin.val_castSucc, Fin.val_succ] <;>
     split_ifs <;> omega
 
-lemma KConnectionLettersCanonical.tail {a : ℕ × Fin 2} {l : List (ℕ × Fin 2)}
-    (h : KConnectionLettersCanonical (a :: l)) : KConnectionLettersCanonical l := by
-  cases l with
-  | nil => trivial
-  | cons b l => exact h.2
-
-/-- In a strictly decreasing letter list, every later index is below the head. -/
-lemma KConnectionLettersCanonical.lt_of_lookup_isSome {a : ℕ × Fin 2}
-    {l : List (ℕ × Fin 2)} (h : KConnectionLettersCanonical (a :: l)) {i : ℕ}
-    (hi : (l.lookup i).isSome) : i < a.1 := by
-  induction l generalizing a with
-  | nil => simp at hi
-  | cons b l ih =>
-      rw [List.lookup_cons] at hi
-      split at hi
-      · rename_i hib
-        rw [beq_iff_eq] at hib
-        exact hib ▸ h.1
-      · exact (ih h.2 hi).trans h.1
-
-lemma ConnectionWord.weight_cons {n m : Dim} (a : Fin n) (α : Fin 2)
-    (rest : ConnectionWord n m) (i : ℕ) :
-    (ConnectionWord.cons a α rest).weight i = if i = a then some α else rest.weight i := by
-  simp only [ConnectionWord.weight, ConnectionWord.letters, List.lookup_cons]
-  split <;> simp_all
-
-lemma ConnectionWord.weight_nil (n : Dim) (i : ℕ) : (ConnectionWord.nil n).weight i = none :=
-  rfl
-
 /-- A generator of `Sₚ(j, α)` fixes a canonical word: `γ σᵢ = γ`. -/
 lemma ConnectionWord.toOrderHom_comp_swap_of_isBlockSwap {p q : Dim}
     (γ : ConnectionWord p q) (hγ : KConnectionLettersCanonical γ.letters)
@@ -251,7 +226,20 @@ The face block is recovered from the image of `f`, and the degeneracy block from
 the coordinates `f` does not depend on, exactly as in Theorem 5.1. What remains is
 `γ · λ = γ' · λ'` for strictly monotone `γ, γ'` (eq. (40)), the paper's delicate
 step (a)–(b).
+
+We do not follow the paper's induction over blocks. Instead, a descent argument
+(`ConnectionWord.toOrderHom_eq_and_mem_of_comp_permute`) uses two order facts about
+strict words from `StrictConnectionWord.lean`. A descent of the permutation can only
+sit at a generator of `Sₚ(j, α)`, so it can be swapped away until the permutation is
+the identity. The words are then equal by the uniqueness of Theorem 5.1, because
+strict letters are canonical in `J`.
 -/
+
+-- TODO(guide): the skeleton followed the paper, with step (a) (one block) and step (b)
+-- (induction over blocks) as separate sorried lemmas. Planning step (b) showed that it
+-- needs a decomposition of words into blocks. The descent argument replaced both
+-- steps. It needs only the closed form of a strict word, as a chain over each block,
+-- and it reuses the uniqueness proof of Theorem 5.1 for the words themselves.
 
 /-- Precomposing with a permutation preserves coordinatewise essentiality. -/
 lemma CoordinatewiseEssential.comp_permute {p q : Dim} {g : Cube p →o Cube q}
@@ -299,24 +287,117 @@ lemma kCanonicalFactorization_face_dim_eq_and_heq {m n : Dim}
     F.q = G.q ∧ HEq F.δ G.δ :=
   F.hδ.dim_eq_and_heq_of_range_eq G.hδ (F.range_eq.symm.trans G.range_eq)
 
-/-- Eq. (40), the case of a single block of consecutive indices (paper step (a)):
-for strictly monotone words onto `2¹`, `γ · λ = γ' · λ'` forces `γ = γ'` and
-`λ⁻¹ λ' ∈ Sₚ(j, α)`. -/
-lemma ConnectionWord.eq_and_mem_blockSubgroup_of_target_one {p : Dim}
-    (γ γ' : ConnectionWord p 1) (hγ : KConnectionLettersCanonical γ.letters)
-    (hγ' : KConnectionLettersCanonical γ'.letters) (π π' : Equiv.Perm (Fin p))
-    (h : γ.toOrderHom ∘ₒ permute π = γ'.toOrderHom ∘ₒ permute π') :
-    γ = γ' ∧ π⁻¹ * π' ∈ γ.blockSubgroup := by
-  sorry
+/-- Strict letters satisfy the canonicality condition of the intermediate site. -/
+lemma KConnectionLettersCanonical.toJ :
+    ∀ {l : List (ℕ × Fin 2)}, KConnectionLettersCanonical l → ConnectionLettersCanonical l
+  | [], _ => trivial
+  | [_], _ => trivial
+  | _ :: _ :: _, h => ⟨h.1.le, fun he => absurd he h.1.ne', toJ h.2⟩
 
-/-- Eq. (40) in general (paper step (b)): strictly monotone words that agree up to
-permutations are equal, and the permutations differ by an element of `Sₚ(j, α)`. -/
+/-- A permutation that is not monotone has an adjacent descent. -/
+lemma Equiv.Perm.exists_descent_of_not_monotone {p : ℕ} (σ : Equiv.Perm (Fin p))
+    (h : ¬Monotone σ) : ∃ (i : ℕ) (hi : i + 1 < p), σ ⟨i + 1, hi⟩ < σ ⟨i, by omega⟩ := by
+  cases p with
+  | zero => exact absurd (fun a => a.elim0) h
+  | succ m =>
+      rw [Fin.monotone_iff_le_succ] at h
+      push Not at h
+      obtain ⟨i, hi⟩ := h
+      exact ⟨i, by omega, hi⟩
+
+/-- The rearrangement bound: `∑ j σ(j) ≤ ∑ j²`. -/
+lemma Equiv.Perm.sum_mul_le {p : ℕ} (σ : Equiv.Perm (Fin p)) :
+    ∑ j : Fin p, (j : ℕ) * (σ j : ℕ) ≤ ∑ j : Fin p, (j : ℕ) * (j : ℕ) :=
+  (monovary_self fun j : Fin p => (j : ℕ)).sum_mul_comp_perm_le_sum_mul
+
+/-- Removing an adjacent descent increases `∑ j σ(j)`. -/
+lemma Equiv.Perm.sum_mul_lt_of_descent {p : ℕ} (σ : Equiv.Perm (Fin p)) (i : ℕ)
+    (h : i + 1 < p) (hσ : σ ⟨i + 1, h⟩ < σ ⟨i, by omega⟩) :
+    ∑ j : Fin p, (j : ℕ) * (σ j : ℕ) <
+      ∑ j : Fin p, (j : ℕ) * ((σ * Equiv.swap (⟨i, by omega⟩ : Fin p) ⟨i + 1, h⟩) j : ℕ) := by
+  set a : Fin p := ⟨i, by omega⟩
+  set b : Fin p := ⟨i + 1, h⟩
+  have hab : a ≠ b := by simp [a, b, Fin.ext_iff]
+  -- Reindex by the swap: `∑ j σ(s j) = ∑ s(j) σ(j)`.
+  have hre : ∑ j : Fin p, (j : ℕ) * ((σ * Equiv.swap a b) j : ℕ) =
+      ∑ j : Fin p, (Equiv.swap a b j : ℕ) * (σ j : ℕ) := by
+    rw [← Equiv.sum_comp (Equiv.swap a b)]
+    simp [Equiv.Perm.mul_apply, Equiv.swap_apply_self]
+  rw [hre]
+  -- The two sums differ only at `a` and `b`, by `σ a - σ b`.
+  have hdiff : ((∑ j : Fin p, (Equiv.swap a b j : ℕ) * (σ j : ℕ) : ℕ) : ℤ) -
+      ((∑ j : Fin p, (j : ℕ) * (σ j : ℕ) : ℕ) : ℤ) = (σ a : ℤ) - (σ b : ℤ) := by
+    rw [Nat.cast_sum, Nat.cast_sum, ← Finset.sum_sub_distrib, Finset.sum_eq_add a b hab]
+    · simp only [Equiv.swap_apply_left, Equiv.swap_apply_right, a, b]
+      push_cast
+      ring
+    · intro c _ hc
+      rw [Equiv.swap_apply_of_ne_of_ne hc.1 hc.2]
+      push_cast
+      ring
+    · simp
+    · simp
+  have : (σ b : ℕ) < σ a := hσ
+  omega
+
+/-- The core of eq. (40): if `γ · τ = γ'` for strict words, then the two words have
+the same map and `τ ∈ Sₚ(j, α)`. A descent of `τ⁻¹` sits at a generator of `Sₚ(j, α)`,
+so it can be swapped away. This terminates because `∑ j τ⁻¹(j)` grows. -/
+lemma ConnectionWord.toOrderHom_eq_and_mem_of_comp_permute {p q : Dim}
+    (γ γ' : ConnectionWord p q) (hγ : KConnectionLettersCanonical γ.letters)
+    (hγ' : KConnectionLettersCanonical γ'.letters) (τ : Equiv.Perm (Fin p))
+    (hτ : γ.toOrderHom ∘ₒ permute τ = γ'.toOrderHom) :
+    γ.toOrderHom = γ'.toOrderHom ∧ τ ∈ γ'.blockSubgroup := by
+  -- Strong induction on the gap `∑ j² - ∑ j τ⁻¹(j)`.
+  generalize hn : ∑ j : Fin p, (j : ℕ) * (j : ℕ) - ∑ j : Fin p, (j : ℕ) * (τ⁻¹ j : ℕ) = n
+  induction n using Nat.strong_induction_on generalizing τ with
+  | _ n ih =>
+  by_cases hmono : Monotone ⇑τ⁻¹
+  · -- A monotone permutation is the identity.
+    obtain rfl : τ = 1 := inv_eq_one.mp ((Equiv.Perm.monotone_iff _).mp hmono)
+    rw [permute_one, OrderHom.comp_id] at hτ
+    exact ⟨hτ, one_mem _⟩
+  obtain ⟨i, hi, hdesc⟩ := Equiv.Perm.exists_descent_of_not_monotone _ hmono
+  -- The descent sits at a generator of `Sₚ(j, α)` for `γ'`: otherwise `i` precedes
+  -- `i + 1` for `γ' = γ · τ`, so `τ⁻¹ i` precedes `τ⁻¹ (i + 1)` for `γ`.
+  have hswap : γ'.IsBlockSwap i := by
+    by_contra hns
+    have hpre := γ'.precedes_of_not_isBlockSwap hγ' i hi hns
+    have hfun : (⇑γ'.toOrderHom) = fun x => γ.toOrderHom (x ∘ τ) := by rw [← hτ]; rfl
+    rw [hfun, precedes_comp_perm] at hpre
+    rw [Equiv.Perm.inv_def] at hdesc
+    exact lt_asymm (γ.lt_of_precedes hγ hpre) hdesc
+  set s : Equiv.Perm (Fin p) := Equiv.swap ⟨i, by omega⟩ ⟨i + 1, hi⟩ with hs_def
+  have hs : s ∈ γ'.blockSubgroup := Subgroup.subset_closure ⟨i, hi, hswap, rfl⟩
+  have hτ₂ : γ.toOrderHom ∘ₒ permute (s * τ) = γ'.toOrderHom := by
+    rw [permute_mul, ← OrderHom.comp_assoc, hτ,
+      γ'.toOrderHom_comp_swap_of_isBlockSwap hγ' hi hswap]
+  have hlt : ∑ j : Fin p, (j : ℕ) * (τ⁻¹ j : ℕ) <
+      ∑ j : Fin p, (j : ℕ) * ((s * τ)⁻¹ j : ℕ) := by
+    rw [mul_inv_rev, Equiv.swap_inv]
+    exact Equiv.Perm.sum_mul_lt_of_descent _ i hi hdesc
+  have hle := Equiv.Perm.sum_mul_le (s * τ)⁻¹
+  obtain ⟨hmap, hmem⟩ := ih _ (by omega) (s * τ) hτ₂ rfl
+  refine ⟨hmap, ?_⟩
+  have : τ = s * (s * τ) := by rw [← mul_assoc, Equiv.swap_mul_self, one_mul]
+  rw [this]
+  exact mul_mem hs hmem
+
+/-- Eq. (40): strictly monotone words that agree up to permutations are equal, and the
+permutations differ by an element of `Sₚ(j, α)`. -/
 lemma ConnectionWord.eq_and_mem_blockSubgroup_of_kCanonical {p q : Dim}
     (γ γ' : ConnectionWord p q) (hγ : KConnectionLettersCanonical γ.letters)
     (hγ' : KConnectionLettersCanonical γ'.letters) (π π' : Equiv.Perm (Fin p))
     (h : γ.toOrderHom ∘ₒ permute π = γ'.toOrderHom ∘ₒ permute π') :
     γ = γ' ∧ π⁻¹ * π' ∈ γ.blockSubgroup := by
-  sorry
+  -- `γ · (π'⁻¹ π) = γ'`.
+  have hτ : γ.toOrderHom ∘ₒ permute (π'⁻¹ * π) = γ'.toOrderHom := by
+    rw [permute_mul, ← OrderHom.comp_assoc, h, OrderHom.comp_assoc, permute_comp_permute_inv,
+      OrderHom.comp_id]
+  obtain ⟨hmap, hmem⟩ := γ.toOrderHom_eq_and_mem_of_comp_permute γ' hγ hγ' _ hτ
+  obtain rfl := ConnectionWord.eq_of_canonical_of_toOrderHom_eq γ γ' hγ.toJ hγ'.toJ hmap
+  refine ⟨rfl, ?_⟩
+  simpa [mul_inv_rev] using inv_mem hmem
 
 /-- Grandis–Mauri Theorem 8.1, uniqueness: two canonical factorizations of the
 same map differ only in `λ`, by an element of `Sₚ(j, α)`. -/
