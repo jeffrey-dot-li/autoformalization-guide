@@ -84,3 +84,26 @@ All scoped in `…CubicalSites.Cubical`, declared next to the definition they ab
 - Lemmas over `Fin p` positions recurse with `termination_by p - j` directly in the
   proof. Inside the recursion, section variables (`hw`) are not re-passed.
 - `omega` treats `↑(⟨j + 1, h⟩ : Fin p)` as an atom: add `have : (⟨j+1,h⟩ : Fin p).val = j+1 := rfl`.
+
+## Theorem 8.1 weak existence (ExtendedWeakCanonicalForm.lean)
+
+- Moving permutations past generators: `permInsert a b π` (`a ↦ b`,
+  `a.succAbove k ↦ b.succAbove (π k)`, built from `finSuccEquiv'` and `optionCongr`)
+  handles both `π · εᵢ` and `π · γᵢ,α`. `permRemoveAt` handles `εᵢ · π` and `π · δⱼ`.
+  Lift to composites by induction on `IsGen`/`IsJGen`/`IsDegeneracyComposite`. The `comp`
+  case is always `rw [← comp_assoc, h₁, comp_assoc, h₂, comp_assoc]`.
+- `permute_mul π ρ = permute ρ ∘ₒ permute π` (contravariant): pick `π * π''` when
+  `permute π''` is applied first.
+- A `ConnectionLettersCanonical` goal on a concrete word is not `Decidable`. Use
+  `simp [word, ConnectionWord.letters, ConnectionLettersCanonical]`.
+
+## Theorem 8.1 minimal canonical form (ExtendedMinimalCanonicalForm.lean)
+
+- "Smallest representative" canonical forms: minimize a key over a `Set` shown finite by
+  `Set.Finite.of_finite_image` (finite range of `τ ↦ γ ∘ₒ permute τ` + injectivity of
+  canonical words on maps), then `hS.toFinset.exists_min_image`. Uniqueness is
+  `le_antisymm` on the key plus an injective key.
+- Lexicographic key on letters: map `(i, α) ↦ 2i + α` and use `List ℕ`'s
+  `List.instLinearOrder`. `Lex (ℕ × Fin 2)` had no `LinearOrder` instance with the
+  imports at hand.
+- `ConnectionWord.eq_of_letters_eq` was `private`; it is public now.

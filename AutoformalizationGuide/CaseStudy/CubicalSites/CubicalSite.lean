@@ -2907,7 +2907,7 @@ lemma ConnectionWord.letters_length_add_target {p q : Dim} (γ : ConnectionWord 
       omega
 
 /-- Two composable connection words with the same letter sequence are equal. -/
-private lemma ConnectionWord.eq_of_letters_eq {p q : Dim}
+lemma ConnectionWord.eq_of_letters_eq {p q : Dim}
     (γ γ' : ConnectionWord p q) (h : γ.letters = γ'.letters) : γ = γ' := by
   induction γ with
   | nil =>

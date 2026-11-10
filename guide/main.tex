@@ -1051,7 +1051,12 @@ warnings and with no \lean{sorry}.
             Theorem 5.1 ($J$)             & Proved. It depends only on the three standard axioms.     \\
             Theorem 8.1 ($K$), existence  & \textbf{False as printed.} A counterexample is proved
             (\cref{sec:erratum-81}).                                                                  \\
+            Theorem 8.1 ($K$), existence, corrected & Proved when $\gamma$ satisfies the
+            condition of Theorem 5.1. In this form $\gamma$ is not unique, and Lean
+            proves an example.                                                                        \\
             Theorem 8.1 ($K$), uniqueness & Proved, with a different proof from the paper's.                                                    \\
+            Theorem 8.1 ($K$), corrected canonical form & Proved, with existence and
+            uniqueness. The word $\gamma$ is the smallest word among its permuted forms.  \\
             \bottomrule
       \end{tabular}
       \caption{The state of the case study.}
@@ -1103,6 +1108,30 @@ We then searched the papers that cite the article. We found no published
 correction. The search was not exhaustive. One later paper uses only a weaker
 factorization, so it does not depend on the false claim.
 
+\paragraph{A corrected statement.} The correction was a decision for the
+researcher, not for the agent. The agent proposed three options:
+\begin{enumerate}[nosep]
+      \item a weak form, in which $\gamma$ satisfies only the condition of
+            Theorem 5.1;
+      \item a new canonical form with existence and uniqueness, which the paper does
+            not contain;
+      \item a description of the maps that have a strict factorization.
+\end{enumerate}
+We chose the weak form, because it needs no new mathematics. Lean proves it in
+three steps. Every map of $K$ is a map of $J$ after a permutation. Theorem 5.1
+factors the map of $J$. The permutation then moves past the block $\varepsilon$.
+In this form $\gamma$ is not unique. The map $(t_0 \vee t_1) \wedge t_2$ has two
+weak factorizations with different words, and Lean proves this.
+
+The two words draw the same tree of $\vee$ and $\wedge$ in two orders. To get a unique
+form, we must choose one drawing. Again the agent proposed two options. The first
+takes the smallest word in a fixed order. The second states an explicit rule, for
+example that subtrees appear in sorted order. The second option needs a large
+amount of new mathematics. We chose the first option. Its proof uses Theorem 5.1
+and the uniqueness proof again, and it took one file of about 230 lines. The
+condition is less explicit than the paper's condition, and a reader cannot check it
+by eye.
+
 \subsection{What took effort}
 
 \begin{itemize}[nosep]
@@ -1129,9 +1158,12 @@ factorization, so it does not depend on the false claim.
 \subsection{What the formalization does not cover}
 
 The development does not prove Theorem 8.1 in the form that the paper states. We
-prove the existence half false and we prove the uniqueness half. A corrected
-statement of the existence half is not yet in the development. Sections 6, 9 and 10
-of the paper are not formalized.
+prove the existence half false, and we prove the uniqueness half. We also prove a
+corrected canonical form, with existence and uniqueness. Its condition on $\gamma$ is
+\enquote{smallest among its permuted forms}, not an explicit rule. An explicit rule is
+not formalized. The presentations of the sites by generators and relations are not
+formalized. Sections 6, 9 and 10 of the paper are
+not formalized.
 
 \section{Sharing the result}
 \label{sec:sharing}

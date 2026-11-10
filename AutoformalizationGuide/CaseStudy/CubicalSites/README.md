@@ -73,6 +73,18 @@ Mathlib bumps.
     interchange is a nontrivial automorphism, so no strict Reedy structure exists);
   - Theorem 8.1, existence: **false as printed**. See "Theorem 8.1 erratum" below and
     `ExtendedCanonicalFormCounterexample.lean`;
+  - Theorem 8.1, existence, **weak form proved** (`exists_kWeakCanonicalFactorization`,
+    `ExtendedWeakCanonicalForm.lean`, 2026-11-10): `f = δ · γ · λ · ε` with `γ` only
+    J-canonical (condition `(*)` of Theorem 5.1). Route: every K-map is a J-map after a
+    permutation (`IsKGen.exists_isJGen_comp_permute`), then Theorem 5.1. In this form `γ`
+    is not unique (`kWeakCanonicalFactorization_not_unique`: `(t₀ ∨ t₁) ∧ t₂`);
+  - Theorem 8.1, **corrected canonical form, both halves proved**
+    (`ExtendedMinimalCanonicalForm.lean`, 2026-11-10): a weak factorization whose `γ` is
+    lexicographically minimal (letter `(i, α)` ↦ `2i + α`) among the J-canonical words
+    `γ · τ`. Existence: `exists_kMinimalFactorization`. Uniqueness:
+    `kMinimalFactorization_unique`, `λ` up to the stabilizer `{τ | γ · τ = γ}`. The
+    condition is "smallest", not an explicit rule on the word. An explicit rule (sorted
+    subtrees) and the presentation of `K` by generators and relations are open;
   - Theorem 8.1, uniqueness: **proved** (`kCanonicalFactorization_unique`, 2026-10-31):
     two canonical factorizations differ only in `λ`, by an element of `Sₚ(j,α)`.
     Axiom-clean. The proof replaces the paper's steps (a)–(b) by a descent argument
