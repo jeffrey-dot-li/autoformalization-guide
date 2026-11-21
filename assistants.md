@@ -78,10 +78,14 @@ Improve the assistant setup — instructions, skills, memory, conventions. **All
 
 The guide's reader is a math researcher with **no Lean experience** who wants to
 check a result or support a submission. Archive submission (Lean Pool) is an
-optional destination, not the goal. Keep it short. Write the prose in
-ASD-STE100-flavored English (https://github.com/danyuchn/asd-ste100-skill):
-sentences of at most 25 words, no semicolons, active voice, simple tenses, no
-phrasal verbs ("set up" -> "install", "configure").
+optional destination, not the goal. Keep it short. Write the prose in the register
+of a human-written mathematics report, modelled on Carranza–Liu–Riehl–Rijke,
+*Autoformalizing the calculation of π₃(S²)* (arXiv:2608.23721): first person plural
+for what the authors did, plain declarative paragraphs of ordinary length, concrete
+numbers and dates, candid mention of mistakes and limits, honest hedging ("it is hard
+to say", "we made no controlled comparison"), no marketing words. Do not use bold
+lead-ins on list items, one-line morals, or the same header template in every
+section. Do not state a fact that the repository or the session does not show.
 
 ### Front matter is not a mode
 Editing `guide/**` is ordinary editing work. Treat TeX prose like code: it is
