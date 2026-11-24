@@ -4,8 +4,9 @@
 #   make watch    rebuild on save
 #   make clean    remove intermediate files
 #   make distclean clean + remove _build/
+#   make web      build the website into _site/ (HTML from the same main.tex)
 
-.PHONY: all watch clean distclean check gates require-tex
+.PHONY: all watch clean distclean check gates require-tex web
 
 # latexmk/texlive come from the devenv environment, not the bare shell. Failing
 # with a clear message beats a bare "latexmk: No such file or directory" (exit 127).
@@ -52,3 +53,20 @@ check: _build/main.pdf
 gates:
 	python3 ../scripts/check-proof-lengths.py .
 	../scripts/check-gates.sh
+
+# Website. The HTML comes from the same main.tex as the PDF, through tex4ht
+# (make4ht, part of texlive), so the two cannot drift apart. Page-level changes go
+# in web/style.css and web/guide.cfg, not in main.tex.
+web: require-tex _build/main.pdf
+	rm -rf _site _web && mkdir -p _web
+	cp -r main.tex refs.bib listings web/guide.cfg web/build.lua _web/
+	cd _web && make4ht -u -c guide.cfg -e build.lua -d ../_site main.tex "mathjax,2"
+	cat web/style.css >> _site/main.css
+	cp _site/main.html _site/index.html
+	cp _build/main.pdf _site/guide.pdf
+	sed -i 's|<body>|<body><nav class="site"><a href="index.html">Contents</a> \&middot; <a href="guide.pdf">PDF version</a></nav>|' _site/*.html
+	@# MathJax skips <pre> and <code> by default, but the Lean listings contain math
+	@# (the literate table in main.tex), so let it typeset inside them.
+	sed -i "s|tex: { tags: \"ams\", },|tex: { tags: \"ams\" }, options: { skipHtmlTags: ['script','noscript','style','textarea','annotation','annotation-xml'] },|" _site/*.html
+	rm -rf _web
+	@echo "wrote _site/index.html"

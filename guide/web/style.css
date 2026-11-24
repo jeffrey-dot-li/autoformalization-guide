@@ -1,0 +1,50 @@
+/* Appended to the tex4ht stylesheet by `make web`. */
+:root {
+  --fg: #1f2328; --bg: #ffffff; --muted: #59636e; --rule: #d1d9e0;
+  --accent: #0b5cad; --code-bg: #f6f8fa;
+  --warn-bg: #fff8e6; --warn-bar: #bf8700;
+  --step-bg: #eef5fc; --step-bar: #0b5cad;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fg: #e6edf3; --bg: #0d1117; --muted: #9198a1; --rule: #30363d;
+    --accent: #6cb6ff; --code-bg: #161b22;
+    --warn-bg: #2b2208; --warn-bar: #d29922;
+    --step-bg: #0f1f33; --step-bar: #6cb6ff;
+  }
+}
+html { background: var(--bg); }
+body {
+  max-width: 46rem; margin: 0 auto; padding: 1.5rem 16px 4rem;
+  color: var(--fg); background: var(--bg);
+  font: 1.0625rem/1.65 Georgia, "Times New Roman", serif;
+}
+a { color: var(--accent); }
+h1, h2, h3, h4, h5 { font-family: system-ui, sans-serif; line-height: 1.25; }
+.titleHead, .likesectionHead, .sectionHead { margin-top: 2.2rem; }
+nav.site {
+  font: 0.9rem system-ui, sans-serif; color: var(--muted);
+  border-bottom: 1px solid var(--rule); padding-bottom: .6rem; margin-bottom: 1.5rem;
+}
+.crosslinks { font: 0.85rem system-ui, sans-serif; color: var(--muted); }
+code, pre, code.lstinline, pre.lstlisting, pre.verbatim {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+code.lstinline { background: var(--code-bg); padding: .05em .3em; border-radius: 3px; font-size: .9em; }
+pre.lstlisting, pre.verbatim {
+  background: var(--code-bg); border: 1px solid var(--rule); border-radius: 6px;
+  padding: .8rem 1rem; overflow-x: auto; white-space: pre; font-size: .85rem; line-height: 1.5;
+}
+.lstlisting .label { color: var(--muted); user-select: none; }
+/* tex4ht hard-codes colours for listings; let the page theme decide. */
+pre.lstlisting span[style*="color:#000000"], code.lstinline span[style*="color:#000000"] { color: inherit !important; }
+.tcolorbox {
+  margin: 1.2rem 0; border: 1px solid var(--rule); border-left-width: 4px; border-radius: 4px;
+  background: var(--step-bg); border-left-color: var(--step-bar);
+}
+.tcolorbox.pitfallbox { background: var(--warn-bg); border-left-color: var(--warn-bar); }
+.tcolorbox-title { font: 600 .9rem system-ui, sans-serif; padding: .5rem 1rem 0; }
+.tcolorbox-content { padding: 0 1rem .6rem; }
+table { border-collapse: collapse; font: .92rem system-ui, sans-serif; }
+th, td { border-bottom: 1px solid var(--rule); padding: .35rem .7rem; text-align: left; vertical-align: top; }
+@media (max-width: 40rem) { body { font-size: 1rem; } }

@@ -44,3 +44,7 @@ guide/**/*.toc
 guide/main.pdf
 !guide/.gitkeep
 guide/main.synctex(busy)
+
+# Website build output (make -C guide web)
+guide/_site/
+guide/_web/
