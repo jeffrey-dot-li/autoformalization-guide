@@ -3230,7 +3230,7 @@ private lemma ConnectionWord.typedNoHoleStaircase_of_terminalRun
       ConnectionWord.TypedNoHoleStaircase D.index P := by
     intro a P
     induction a using Nat.strong_induction_on with
-    | h a ih =>
+    | ind a ih =>
       cases P with
       | nil =>
         intro _ _ _
@@ -3625,7 +3625,7 @@ private lemma ConnectionWord.exists_maximal_noHole_face_reduction
         reduced.toOrderHom = γ.toOrderHom ∘ₒ δ[i, α] ∧
         CoordinatewiseEssential reduced.toOrderHom := by
   induction n using Nat.strong_induction_on generalizing q with
-  | h n ih =>
+  | ind n ih =>
       cases γ with
       | nil =>
           exact False.elim (hne rfl)
@@ -3817,7 +3817,7 @@ private lemma ConnectionWord.exists_noHole_face_reduction
         reduced.toOrderHom = γ.toOrderHom ∘ₒ δ[i, α] ∧
         CoordinatewiseEssential reduced.toOrderHom := by
   induction n using Nat.strong_induction_on generalizing q with
-  | h n ih =>
+  | ind n ih =>
       cases γ with
       | nil =>
           exact False.elim (hne rfl)

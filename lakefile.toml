@@ -3,9 +3,8 @@ version = "0.1.0"
 keywords = ["math"]
 defaultTargets = ["AutoformalizationGuide"]
 
-# Lean Pool's library is compiled in module mode, so importing its modules
-# requires the same setting here. Without it Lake warns on every legacy file
-# that imports Lean Pool.
+# TauCeti is compiled in module mode, so importing its modules requires the
+# same setting here.
 requiresModuleSystem = true
 
 [leanOptions]
@@ -14,45 +13,40 @@ relaxedAutoImplicit = false
 weak.linter.mathlibStandardSet = true
 maxSynthPendingDepth = 3
 
-# Lean Pool: AI-maintained archive of formalized mathematics
-# (https://github.com/LeanPool/lean-pool).
+# TauCeti (https://github.com/TauCetiProject/TauCeti): AI-maintained library of
+# formalized mathematics. Required directly, for its algebraic topology
+# (simplicial complexes, realizations, simplicial approximation, connectivity),
+# which the Kneser library needs.
 #
-# Pinned to a commit rather than a branch, so the pool cannot move underneath a
-# half-finished case study. Bump deliberately, then rebuild and fix breakage.
+# On this branch Lean Pool is dropped: it pinned an older TauCeti (0642eae, no
+# simplicial approximation). TauCeti is pinned to a commit of `main`, so it cannot
+# move underneath us. Bump deliberately, then rebuild and fix breakage.
 [[require]]
-name = "lean-pool"
-git = "https://github.com/LeanPool/lean-pool"
-rev = "edbe5bd56f476cc2965564676b66199f281ab714"
+name = "TauCeti"
+git = "https://github.com/TauCetiProject/TauCeti"
+rev = "9226c72a60ba8620de520d1c88df8581ec8e8077"
 
-# Mathlib: pinned to Lean Pool's own revision, deliberately.
-#
-# This project tracks the archive's pins (Lean v4.35.0-rc3 and Mathlib
-# v4.35.0-rc3) rather than the newest stable release, because that is the only
-# configuration in which archive code is *tested*. Lean Pool's CI builds the
-# pool at exactly these pins, so `import LeanPool.…` works as published. Newer
-# Mathlib is not a supported configuration: at Mathlib v4.35.0 the pool's
-# `LeanPool/FiveEighthsTheorem/Basic.lean` fails with `unknown tactic` because
-# the `field_simp` tactic is no longer reachable transitively from the two
-# modules it imports (the tactic still exists; the import closure changed).
+# Mathlib: pinned to TauCeti's own revision (from its lake-manifest.json), so that
+# TauCeti builds at the Mathlib its CI tests.
 #
 # Keep this require LAST. Lake resolves each transitive dependency to a single
 # revision, and requiring Mathlib last makes Mathlib's own pins win for shared
-# dependencies (aesop, batteries, plausible, Qq, ...). If the archive's pins won
-# instead, the manifest would disagree with Mathlib's and `lake exe cache get`
-# would refuse to run:
-#
-#   Warning: your project pins different versions of some dependencies than
-#   Mathlib. This will cause `lake exe cache get` to compute wrong hashes.
-#   error: mathlib: failed to fetch cache
-#
-# The consequence of getting that wrong is not a warning but a silent fallback
-# to compiling all of Mathlib from source.
+# dependencies (aesop, batteries, plausible, Qq, ...). Otherwise the manifest
+# disagrees with Mathlib's and `lake exe cache get` computes wrong hashes, which
+# silently falls back to compiling all of Mathlib from source.
 [[require]]
 name = "mathlib"
-scope = "leanprover-community"
-rev = "v4.35.0-rc3"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "31ce06eaadf4a200c0e1407c5f10953cf606b8f8"
 
 # The library root is `AutoformalizationGuide.lean` and its default globs cover
 # `AutoformalizationGuide/**`, i.e. the case study.
 [[lean_lib]]
 name = "AutoformalizationGuide"
+
+# Kneser's conjecture via Lovász's topological proof (moved from lean-homology).
+# Not part of the case study: not a default target, outside `scripts/check-gates.sh`
+# (which scans `AutoformalizationGuide/`), and it contains `sorry`s.
+# Build with `lake build Kneser`.
+[[lean_lib]]
+name = "Kneser"

@@ -48,3 +48,25 @@ avoid dependent-type transport. That decision is why this port was one line.
   rejects any command before an import in module mode.
 - A fresh aggregate/index file with a docstring above its imports hits the same
   rule ("invalid 'import' command, it must be used in the beginning of the file").
+
+## Specific breakages seen at v4.35.0-rc3 → v4.36.0 (2026-11-29, with Lean Pool `e1cc9f2f`)
+
+Cubical sites: **3 errors, one cause**, plus the pool smoke test built unchanged.
+
+1. **`Nat.strong_induction_on`'s case is now named `ind`, not `h`.** Symptom:
+   `Invalid alternative name 'h': Expected 'ind'`. Fix: `| h n ih =>` → `| ind n ih =>`.
+
+Kneser library (moved from `lean-homology`, which is on v4.31.0):
+
+2. **`Mathlib.Combinatorics.SimpleGraph.Coloring` is now a directory.** Import
+   `Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex` for `Coloring`/`chromaticNumber`.
+3. **`SimpleGraph.symm`/`loopless` are `Std.Symm Adj`/`Std.Irrefl Adj` structures.**
+   A bare lambda gives `Type mismatch … expected Std.Symm …`. Wrap it: `symm := ⟨fun …⟩`.
+
+## v4.36.0 → TauCeti `main` pins (Lean v4.37.0-rc1, Mathlib `31ce06e`), 2026-11-29
+
+Branch `kneser-tauceti-main`, which drops Lean Pool and requires TauCeti directly.
+Cubical sites: **0 errors**. New warnings only: "Numeric projections are disallowed"
+(`x.1`/`x.2` on structures; use named fields such as `.val`/`.property`) at
+`ExtendedMinimalCanonicalForm.lean:199-200`. Mathlib master is in module mode, so
+every non-`module` file now warns once per Mathlib import.

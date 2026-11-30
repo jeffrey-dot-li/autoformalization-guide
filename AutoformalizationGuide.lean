@@ -7,7 +7,6 @@ module
 
 public import AutoformalizationGuide.CaseStudy.Basic
 public import AutoformalizationGuide.CaseStudy.CubicalSites.Imports
-public import AutoformalizationGuide.Pool
 
 /-!
 # Autoformalization Guide — formalization companion
@@ -29,15 +28,12 @@ Pool with minimal surgery — see `README.md` for the mapping.
 * `AutoformalizationGuide.CaseStudy.Basic` — a one-line sanity check that the
   toolchain and dependency pins are wired up (quoted in the guide as the
   smallest possible excerpt).
-* `AutoformalizationGuide.Pool` — imports an accepted Lean Pool project, as a
-  check that the archive's pins are wired up correctly.
 
 ## Pins
 
-This project tracks Lean Pool's own pins (Lean and Mathlib `v4.35.0-rc3`), not
-the newest stable Mathlib, because that is the only configuration the archive
-tests. See `lakefile.toml` for the reasoning and for what breaks at stable
-Mathlib.
+On the `kneser-tauceti-main` branch this project requires TauCeti `main` directly
+(Lean `v4.37.0-rc1`, Mathlib at TauCeti's own revision) and no longer depends on
+Lean Pool, so the Lean Pool import smoke test is gone. See `lakefile.toml`.
 
 ## Note on file layout
 
