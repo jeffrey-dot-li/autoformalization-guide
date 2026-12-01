@@ -1,0 +1,11 @@
+node_modules/
+.next/
+.vercel/
+next-env.d.ts
+*.tsbuildinfo
+.env
+.env.local
+# Copied from ../SKILL.md and ../report-template.md by scripts/copy-skill.mjs
+skill/
+public/guide.pdf
+.workspace/
