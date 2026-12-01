@@ -3,12 +3,13 @@ Copyright (c) 2026 Jeffrey Li. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Jeffrey Li
 -/
+module
 
-import Kneser.Basic
-import Kneser.Connectivity
-import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Map
-import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Cone
-import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.SimplicialApproximation
+public import Kneser.Basic
+public import Kneser.Connectivity
+public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Map
+public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Cone
+public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.SimplicialApproximation
 
 /-!
 # Lovász's Theorem 3: connectivity of the Kneser complex
@@ -39,7 +40,7 @@ We add the hypothesis `n ≤ |S|`. Without it `𝒦` has no vertices, and an emp
 * `|S| > n + k`, `k = 0`: `ConnectedBelow _ 0` is nonemptiness.
 -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 open Finset AbstractSimplicialComplex TauCeti.SetLike
 
@@ -49,17 +50,18 @@ variable {α : Type*} [DecidableEq α]
 
 /-- The union `U(A) = A₀ ∪ ⋯ ∪ Aₘ` of a set of `n`-subsets. -/
 def kneserUnion {S : Finset α} {n : ℕ} (σ : Finset (nSubsets S n)) : Finset α :=
-  σ.biUnion fun A => A.1
+  σ.biUnion fun A => A.val
 
 /-- Lovász's complex `𝒦` of Theorem 3: vertices are the `n`-subsets of `S`; a nonempty set of them
 is a simplex when its union has at most `n + k` elements. -/
 def kneserComplex (S : Finset α) (n k : ℕ) : AbstractSimplicialComplex (nSubsets S n) where
   faces := {σ | σ.Nonempty ∧ (kneserUnion σ).card ≤ n + k}
   isRelLowerSet_faces := fun _ ⟨hne, hcard⟩ =>
-    ⟨hne, fun _ hts htne => ⟨htne, (card_le_card (biUnion_subset_biUnion_of_subset_left _ hts)).trans hcard⟩⟩
+    ⟨hne, fun _ hts htne =>
+      ⟨htne, (card_le_card (biUnion_subset_biUnion_of_subset_left _ hts)).trans hcard⟩⟩
   singleton_mem A := by
     refine ⟨singleton_nonempty _, ?_⟩
-    have := (mem_powersetCard.1 A.2).2
+    have := (mem_powersetCard.1 A.property).2
     simp [kneserUnion, this]
 
 @[simp]
@@ -76,7 +78,7 @@ theorem kneserComplex_eq_top {S : Finset α} {n k : ℕ} (h : S.card ≤ n + k) 
     kneserComplex S n k = ⊤ := by
   refine le_antisymm le_top fun σ hσ => ⟨TauCeti.AbstractSimplicialComplex.mem_top_iff.1 hσ, ?_⟩
   refine (card_le_card (biUnion_subset.2 fun A _ => ?_)).trans h
-  exact (mem_powersetCard.1 A.2).1
+  exact (mem_powersetCard.1 A.property).1
 
 /-- The base case of the induction: the full simplex is `(k - 1)`-connected (indeed contractible)
 when it has a vertex. -/
@@ -93,14 +95,14 @@ theorem connectedBelow_kneserComplex_of_card_le {S : Finset α} {n k : ℕ} (hS 
 /-- The full subcomplex of `kneserComplex S n k` on the `n`-subsets of `T ⊆ S` is
 `kneserComplex T n k`. Used to apply the induction hypothesis to `𝒦'_A`, with `T = U(A)`. -/
 theorem kneserComplex_restrict_homeomorph {S T : Finset α} (hT : T ⊆ S) (n k : ℕ) :
-    Nonempty (Realization ((kneserComplex S n k).restrict {A | A.1 ⊆ T}) ≃ₜ
+    Nonempty (Realization ((kneserComplex S n k).restrict {A | A.val ⊆ T}) ≃ₜ
       Realization (kneserComplex T n k)) := by
-  let s : Set (nSubsets S n) := {A | A.1 ⊆ T}
+  let s : Set (nSubsets S n) := {A | A.val ⊆ T}
   let r : s → nSubsets T n := fun A =>
-    ⟨A.1.1, mem_powersetCard.2 ⟨A.2, (mem_powersetCard.1 A.1.2).2⟩⟩
+    ⟨A.val.val, mem_powersetCard.2 ⟨A.property, (mem_powersetCard.1 A.val.property).2⟩⟩
   let r' : nSubsets T n → s := fun B =>
-    ⟨⟨B.1, mem_powersetCard.2 ⟨(mem_powersetCard.1 B.2).1.trans hT,
-      (mem_powersetCard.1 B.2).2⟩⟩, (mem_powersetCard.1 B.2).1⟩
+    ⟨⟨B.val, mem_powersetCard.2 ⟨(mem_powersetCard.1 B.property).1.trans hT,
+      (mem_powersetCard.1 B.property).2⟩⟩, (mem_powersetCard.1 B.property).1⟩
   have hrr' : ∀ B, r (r' B) = B := fun _ => rfl
   have hr'r : ∀ A, r' (r A) = A := fun _ => rfl
   -- Both unions are the union of the underlying subsets of `α`.
@@ -119,26 +121,26 @@ theorem kneserComplex_restrict_homeomorph {S T : Finset α} (hT : T ⊆ S) (n k 
     ⟨r', fun τ hτ => by
       refine (key _).2 ?_
       rwa [image_image, show r ∘ r' = id from funext hrr', image_id]⟩
-  exact ⟨f.realizationHomeomorph g (DFunLike.coe_injective (funext hr'r))
-    (DFunLike.coe_injective (funext hrr'))⟩
+  exact ⟨f.realizationHomeomorph g (DFunLike.ext _ _ fun A => by simpa [f, g] using hr'r A)
+    (DFunLike.ext _ _ fun B => by simpa [f, g] using hrr' B)⟩
 
 /-! ### The swap maps `φᵤᵥ` -/
 
 /-- Lovász's `φᵤᵥ`: replace `u` by `v` in an `n`-subset containing `u` but not `v`. -/
 def swap {S : Finset α} {n : ℕ} (u : α) {v : α} (hv : v ∈ S) (X : nSubsets S n) : nSubsets S n :=
-  if h : u ∈ X.1 ∧ v ∉ X.1 then
-    ⟨insert v (X.1.erase u), by
-      obtain ⟨hXS, hXn⟩ := mem_powersetCard.1 X.2
+  if h : u ∈ X.val ∧ v ∉ X.val then
+    ⟨insert v (X.val.erase u), by
+      obtain ⟨hXS, hXn⟩ := mem_powersetCard.1 X.property
       refine mem_powersetCard.2 ⟨insert_subset hv ((erase_subset _ _).trans hXS), ?_⟩
       rw [card_insert_of_notMem (fun h' => h.2 (mem_of_mem_erase h')), card_erase_of_mem h.1,
         hXn]
-      have : 0 < (X.1).card := card_pos.2 ⟨u, h.1⟩
+      have : 0 < (X.val).card := card_pos.2 ⟨u, h.1⟩
       omega⟩
   else X
 
 /-- `φᵤᵥ(X) ⊆ X ∪ {v}`. -/
 theorem swap_subset {S : Finset α} {n : ℕ} (u : α) {v : α} (hv : v ∈ S) (X : nSubsets S n) :
-    (swap u hv X).1 ⊆ insert v X.1 := by
+    (swap u hv X).val ⊆ insert v X.val := by
   unfold swap
   split_ifs
   · exact insert_subset_insert _ (erase_subset _ _)
@@ -146,11 +148,11 @@ theorem swap_subset {S : Finset α} {n : ℕ} (u : α) {v : α} (hv : v ∈ S) (
 
 /-- `φᵤᵥ` only removes `u`: if `u ∈ X` and `v ∉ X` it is replaced by `v`. -/
 theorem swap_of_mem {S : Finset α} {n : ℕ} {u v : α} (hv : v ∈ S) {X : nSubsets S n}
-    (hu : u ∈ X.1) (hvX : v ∉ X.1) : (swap u hv X).1 = insert v (X.1.erase u) := by
+    (hu : u ∈ X.val) (hvX : v ∉ X.val) : (swap u hv X).val = insert v (X.val.erase u) := by
   simp [swap, hu, hvX]
 
 theorem swap_of_not {S : Finset α} {n : ℕ} {u v : α} (hv : v ∈ S) {X : nSubsets S n}
-    (h : ¬ (u ∈ X.1 ∧ v ∉ X.1)) : swap u hv X = X := by
+    (h : ¬ (u ∈ X.val ∧ v ∉ X.val)) : swap u hv X = X := by
   simp [swap, h]
 
 /-- `U(φᵤᵥ(σ)) ⊆ U(σ) ∪ {v}`. -/
@@ -160,7 +162,7 @@ theorem kneserUnion_image_swap_subset {S : Finset α} {n : ℕ} (u : α) {v : α
   simp only [kneserUnion, biUnion_subset, mem_image]
   rintro _ ⟨X, hX, rfl⟩
   exact (swap_subset u hv X).trans
-    (insert_subset_insert _ (subset_biUnion_of_mem (fun A : nSubsets S n => A.1) hX))
+    (insert_subset_insert _ (subset_biUnion_of_mem (fun A : nSubsets S n => A.val) hX))
 
 /-- Lovász: `|U(φᵤᵥ(σ))| ≤ |U(σ)|`. If `v ∈ U(σ)` this is `U(φᵤᵥ σ) ⊆ U(σ)`; otherwise every
 member containing `u` is moved, so `u` disappears and `v` replaces it. -/
@@ -169,15 +171,15 @@ theorem card_kneserUnion_image_swap_le {S : Finset α} {n : ℕ} (u : α) {v : �
     (kneserUnion (σ.image (swap u hv))).card ≤ (kneserUnion σ).card := by
   by_cases hvU : v ∈ kneserUnion σ
   · exact card_le_card ((kneserUnion_image_swap_subset u hv σ).trans (insert_subset hvU le_rfl))
-  · have hvσ : ∀ X ∈ σ, v ∉ X.1 := fun X hX h =>
+  · have hvσ : ∀ X ∈ σ, v ∉ X.val := fun X hX h =>
       hvU (mem_biUnion.2 ⟨X, hX, h⟩)
     have hsub : kneserUnion (σ.image (swap u hv)) ⊆ insert v ((kneserUnion σ).erase u) := by
       simp only [kneserUnion, biUnion_subset, mem_image]
       rintro _ ⟨X, hX, rfl⟩
-      by_cases huX : u ∈ X.1
+      by_cases huX : u ∈ X.val
       · rw [swap_of_mem hv huX (hvσ X hX)]
         exact insert_subset_insert _ (erase_subset_erase _
-          (subset_biUnion_of_mem (fun A : nSubsets S n => A.1) hX))
+          (subset_biUnion_of_mem (fun A : nSubsets S n => A.val) hX))
       · rw [swap_of_not hv (fun h => huX h.1)]
         intro a ha
         refine mem_insert_of_mem (mem_erase.2 ⟨fun h => huX (h ▸ ha), ?_⟩)
@@ -217,17 +219,17 @@ theorem swap_contiguous {S : Finset α} {n k : ℕ} (u : α) {v : α} (hv : v �
 every `t ∈ T`. -/
 theorem exists_swaps_const {S : Finset α} {n : ℕ} (T : nSubsets S n) :
     ∃ l : List (α × S), ∀ X : nSubsets S n,
-      (l.foldr (fun p f => swap p.1 p.2.2 ∘ f) id) X = T := by
+      (l.foldr (fun p f => swap p.1 p.2.property ∘ f) id) X = T := by
   set F : List (α × S) → nSubsets S n → nSubsets S n :=
-    fun l => l.foldr (fun p f => swap p.1 p.2.2 ∘ f) id with hF
-  have F_cons : ∀ p l X, F (p :: l) X = swap p.1 p.2.2 (F l X) := fun _ _ _ => rfl
+    fun l => l.foldr (fun p f => swap p.1 p.2.property ∘ f) id with hF
+  have F_cons : ∀ p l X, F (p :: l) X = swap p.1 p.2.property (F l X) := fun _ _ _ => rfl
   have F_append : ∀ l₁ l₂ X, F (l₁ ++ l₂) X = F l₁ (F l₂ X) := by
     intro l₁ l₂ X
     induction l₁ with
     | nil => rfl
     | cons p l ih => rw [List.cons_append, F_cons, F_cons, ih]
   -- Swaps towards `T` only add elements of `T`.
-  have F_subset : ∀ l, (∀ p ∈ l, p.2.1 ∈ T.1) → ∀ X, (F l X).1 ⊆ X.1 ∪ T.1 := by
+  have F_subset : ∀ l, (∀ p ∈ l, p.2.val ∈ T.val) → ∀ X, (F l X).val ⊆ X.val ∪ T.val := by
     intro l hl X
     induction l with
     | nil => exact subset_union_left
@@ -236,28 +238,30 @@ theorem exists_swaps_const {S : Finset α} {n : ℕ} (T : nSubsets S n) :
       refine (swap_subset _ _ _).trans (insert_subset (mem_union_right _ (hl p (by simp))) ?_)
       exact ih fun q hq => hl q (List.mem_cons_of_mem _ hq)
   -- Swaps fixing `w`'s absence: if `w ∉ X ∪ T` then `w ∉ F l X`.
-  have F_notMem : ∀ l, (∀ p ∈ l, p.2.1 ∈ T.1) → ∀ X w, w ∉ X.1 → w ∉ T.1 → w ∉ (F l X).1 :=
+  have F_notMem : ∀ l, (∀ p ∈ l, p.2.val ∈ T.val) →
+      ∀ X w, w ∉ X.val → w ∉ T.val → w ∉ (F l X).val :=
     fun l hl X w hX hT h => (mem_union.1 (F_subset l hl X h)).elim hX hT
   -- The block for `w`: `φ_{w t}` for each `t ∈ T`.
   let block : α → List (α × S) := fun w =>
-    T.1.attach.toList.map fun t => (w, ⟨t.1, (mem_powersetCard.1 T.2).1 t.2⟩)
-  have block_snd : ∀ w, ∀ p ∈ block w, p.2.1 ∈ T.1 := by
+    T.val.attach.toList.map fun t => (w, ⟨t.val, (mem_powersetCard.1 T.property).1 t.property⟩)
+  have block_snd : ∀ w, ∀ p ∈ block w, p.2.val ∈ T.val := by
     intro w p hp
     simp only [block, List.mem_map, mem_toList, mem_attach, true_and] at hp
     obtain ⟨t, rfl⟩ := hp
-    exact t.2
+    exact t.property
   -- Running a sub-list of the block on `X` with all its targets in `X` does nothing.
-  have block_fix : ∀ w (L : List T.1), ∀ X : nSubsets S n, (∀ t ∈ L, t.1 ∈ X.1) →
-      F (L.map fun t => (w, ⟨t.1, (mem_powersetCard.1 T.2).1 t.2⟩)) X = X := by
+  have block_fix : ∀ w (L : List T.val), ∀ X : nSubsets S n, (∀ t ∈ L, t.val ∈ X.val) →
+      F (L.map fun t => (w, ⟨t.val, (mem_powersetCard.1 T.property).1 t.property⟩)) X = X := by
     intro w L X hL
     induction L with
     | nil => rfl
     | cons t L ih =>
       rw [List.map_cons, F_cons, ih fun t' ht' => hL t' (List.mem_cons_of_mem _ ht')]
       exact swap_of_not _ fun h => h.2 (hL t (by simp))
-  have block_removes : ∀ w, w ∉ T.1 → ∀ (L : List T.1) (X : nSubsets S n),
-      (w ∉ X.1 ∨ ∃ t ∈ L, t.1 ∉ X.1) →
-      w ∉ (F (L.map fun t => (w, ⟨t.1, (mem_powersetCard.1 T.2).1 t.2⟩)) X).1 := by
+  have block_removes : ∀ w, w ∉ T.val → ∀ (L : List T.val) (X : nSubsets S n),
+      (w ∉ X.val ∨ ∃ t ∈ L, t.val ∉ X.val) →
+      w ∉ (F (L.map fun t => (w, ⟨t.val, (mem_powersetCard.1 T.property).1 t.property⟩))
+        X).val := by
     intro w hwT L X
     induction L with
     | nil =>
@@ -267,13 +271,13 @@ theorem exists_swaps_const {S : Finset α} {n : ℕ} (T : nSubsets S n) :
     | cons t L ih =>
       intro h
       rw [List.map_cons, F_cons]
-      by_cases hrest : w ∉ X.1 ∨ ∃ t' ∈ L, t'.1 ∉ X.1
+      by_cases hrest : w ∉ X.val ∨ ∃ t' ∈ L, t'.val ∉ X.val
       · intro hw
         refine ih hrest (mem_of_mem_insert_of_ne (swap_subset _ _ _ hw) ?_)
-        exact fun hwt => hwT (hwt ▸ t.2)
-      · push_neg at hrest
+        exact fun hwt => hwT (hwt ▸ t.property)
+      · push Not at hrest
         rw [block_fix w L X hrest.2]
-        have htX : t.1 ∉ X.1 := by
+        have htX : t.val ∉ X.val := by
           rcases h with h | ⟨t', ht', h⟩
           · exact absurd hrest.1 h
           · rcases List.mem_cons.1 ht' with rfl | ht'
@@ -281,19 +285,19 @@ theorem exists_swaps_const {S : Finset α} {n : ℕ} (T : nSubsets S n) :
             · exact absurd (hrest.2 t' ht') h
         rw [swap_of_mem _ hrest.1 htX]
         simp only [mem_insert, mem_erase, ne_eq, not_true_eq_false, false_and, or_false]
-        exact fun hwt => hwT (hwt ▸ t.2)
+        exact fun hwt => hwT (hwt ▸ t.property)
   -- After the block for `w ∉ T`, `w` is gone: an `n`-set containing `w` misses some `t ∈ T`.
-  have block_spec : ∀ w, w ∉ T.1 → ∀ X, w ∉ (F (block w) X).1 := by
+  have block_spec : ∀ w, w ∉ T.val → ∀ X, w ∉ (F (block w) X).val := by
     intro w hwT X
     refine block_removes w hwT _ X ?_
     by_contra! h
-    have hTX : T.1 ⊆ X.1 := fun t ht => h.2 ⟨t, ht⟩ (by simp)
+    have hTX : T.val ⊆ X.val := fun t ht => h.2 ⟨t, ht⟩ (by simp)
     have := eq_of_subset_of_card_le hTX
-      (by rw [(mem_powersetCard.1 X.2).2, (mem_powersetCard.1 T.2).2])
+      (by rw [(mem_powersetCard.1 X.property).2, (mem_powersetCard.1 T.property).2])
     exact hwT (this ▸ h.1)
   -- Induct over the elements to remove.
-  have main : ∀ W : Finset α, (∀ w ∈ W, w ∉ T.1) → ∃ l : List (α × S),
-      (∀ p ∈ l, p.2.1 ∈ T.1) ∧ ∀ X, ∀ w ∈ W, w ∉ (F l X).1 := by
+  have main : ∀ W : Finset α, (∀ w ∈ W, w ∉ T.val) → ∃ l : List (α × S),
+      (∀ p ∈ l, p.2.val ∈ T.val) ∧ ∀ X, ∀ w ∈ W, w ∉ (F l X).val := by
     intro W
     induction W using Finset.induction_on with
     | empty => exact fun _ => ⟨[], by simp, by simp⟩
@@ -307,11 +311,11 @@ theorem exists_swaps_const {S : Finset α} {n : ℕ} (T : nSubsets S n) :
       rcases mem_insert.1 hw' with rfl | hw'
       · exact block_spec w' (hW w' (mem_insert_self _ _)) _
       · exact F_notMem _ (block_snd w) _ w' (hlW X w' hw') (hW w' (mem_insert_of_mem hw'))
-  obtain ⟨l, hl, hlW⟩ := main (S \ T.1) fun w hw => (mem_sdiff.1 hw).2
+  obtain ⟨l, hl, hlW⟩ := main (S \ T.val) fun w hw => (mem_sdiff.1 hw).2
   refine ⟨l, fun X => Subtype.ext (eq_of_subset_of_card_le (fun a ha => ?_) ?_)⟩
   · by_contra haT
-    exact hlW X a (mem_sdiff.2 ⟨(mem_powersetCard.1 (F l X).2).1 ha, haT⟩) ha
-  · rw [(mem_powersetCard.1 (F l X).2).2, (mem_powersetCard.1 T.2).2]
+    exact hlW X a (mem_sdiff.2 ⟨(mem_powersetCard.1 (F l X).property).1 ha, haT⟩) ha
+  · rw [(mem_powersetCard.1 (F l X).property).2, (mem_powersetCard.1 T.property).2]
 
 /-! ### The induction step -/
 
@@ -342,13 +346,13 @@ theorem nullhomotopic_crowded_inclusion {S : Finset α} (n k : ℕ) (hS : n ≤ 
   -- The composite of swaps along `l`, as a simplicial self-map of `𝒦'`.
   let F : List (α × S) → SimplicialMap K'.toPreAbstractSimplicialComplex
       K'.toPreAbstractSimplicialComplex := fun l =>
-    l.foldr (fun p f => (⟨swap p.1 p.2.2, fun _ hσ => swap_mem_kneserComplex _ _ hσ⟩ :
+    l.foldr (fun p f => (⟨swap p.1 p.2.property, fun _ hσ => swap_mem_kneserComplex _ _ hσ⟩ :
       SimplicialMap K'.toPreAbstractSimplicialComplex K'.toPreAbstractSimplicialComplex).comp f)
       (SimplicialMap.id _)
-  have hF : ∀ l, ⇑(F l) = l.foldr (fun p f => swap p.1 p.2.2 ∘ f) id := by
+  have hF : ∀ l, ⇑(F l) = l.foldr (fun p f => swap p.1 p.2.property ∘ f) id := by
     intro l
     induction l with
-    | nil => rfl
+    | nil => simp only [F, List.foldr_nil, SimplicialMap.coe_id]
     | cons p l ih => simp only [F, List.foldr_cons, SimplicialMap.coe_comp] at ih ⊢; rw [ih]; rfl
   let incl : SimplicialMap K'.toPreAbstractSimplicialComplex K.toPreAbstractSimplicialComplex :=
     SimplicialMap.inclusion (kneserComplex_mono S n (Nat.le_succ k))
@@ -357,19 +361,21 @@ theorem nullhomotopic_crowded_inclusion {S : Finset α} (n k : ℕ) (hS : n ≤ 
   have key : ∀ l, (incl.comp (F l)).realizationMap.Homotopic incl.realizationMap := by
     intro l
     induction l with
-    | nil => rfl
+    | nil => simp only [F, List.foldr_nil, SimplicialMap.comp_id]; rfl
     | cons p l ih =>
       refine ContinuousMap.Homotopic.trans ?_ ih
       apply SimplicialMap.homotopic_realizationMap_of_image_union_image_mem
       intro σ hσ
-      have := swap_contiguous p.1 p.2.2 ((F l).map_face hσ)
+      have := swap_contiguous p.1 p.2.property ((F l).map_face hσ)
       rw [Finset.image_image] at this
-      exact this
+      simpa only [incl, F, List.foldr_cons, SimplicialMap.coe_comp, SimplicialMap.coe_inclusion,
+        Function.id_comp, SimplicialMap.coe_mk] using this
   have hconst : (incl.comp (F l)).realizationMap =
       ContinuousMap.const _ (vertex K T) := by
     ext1 x
     exact SimplicialMap.realizationMap_eq_vertex _ T (fun X => by
-      simp only [SimplicialMap.coe_comp, Function.comp_apply, hF, hl]; rfl) x
+      simp only [incl, SimplicialMap.coe_comp, SimplicialMap.coe_inclusion, Function.comp_apply,
+        hF, hl, id_eq]) x
   have hι : incl.realizationMap = ⟨realizationMap (kneserComplex_mono S n (Nat.le_succ k)),
       continuous_realizationMap _⟩ := ContinuousMap.ext fun x =>
     congrFun (SimplicialMap.realizationMap_inclusion _) x
@@ -390,30 +396,33 @@ theorem exists_skeleton_deformation {S : Finset α} (n k : ℕ) (hSk : n + k + 1
       := by
   set K₀ := (kneserComplex S n (k + 1)).skeleton k
   -- Carry each simplex `A` of `𝒦₀` into the crowded simplices on the `n`-subsets of `U(A)`.
-  let s : Face K₀ → Set (nSubsets S n) := fun σ => {A | A.1 ⊆ kneserUnion σ.1}
-  have hs : ∀ σ τ : Face K₀, σ.1 ⊆ τ.1 → s σ ⊆ s τ := fun σ τ h A hA =>
+  let s : Face K₀ → Set (nSubsets S n) := fun σ => {A | A.val ⊆ kneserUnion σ.val}
+  have hs : ∀ σ τ : Face K₀, σ.val ⊆ τ.val → s σ ⊆ s τ := fun σ τ h A hA =>
     hA.trans (biUnion_subset_biUnion_of_subset_left _ h)
   have hconn : ∀ σ : Face K₀, ConnectedBelow
-      (Realization ((kneserComplex S n k).restrict (s σ))) (σ.1.card - 1) := by
+      (Realization ((kneserComplex S n k).restrict (s σ))) (σ.val.card - 1) := by
     intro σ
-    obtain ⟨⟨hne, hU⟩, hcard⟩ := σ.2
+    obtain ⟨hσK, hcard⟩ := AbstractSimplicialComplex.mem_skeleton.1 σ.property
+    obtain ⟨hne, hU⟩ := mem_kneserComplex.1 hσK
     obtain ⟨A, hA⟩ := hne
-    have hnU : n ≤ (kneserUnion σ.1).card := by
-      have := card_le_card (subset_biUnion_of_mem (fun A : nSubsets S n => A.1) hA)
-      rw [(mem_powersetCard.1 A.2).2] at this
+    have hnU : n ≤ (kneserUnion σ.val).card := by
+      have := card_le_card (subset_biUnion_of_mem (fun A : nSubsets S n => A.val) hA)
+      rw [(mem_powersetCard.1 A.property).2] at this
       exact this
     obtain ⟨e⟩ := kneserComplex_restrict_homeomorph
-      (biUnion_subset.2 fun (A : nSubsets S n) _ => (mem_powersetCard.1 A.2).1) n k
+      (biUnion_subset.2 fun (A : nSubsets S n) _ => (mem_powersetCard.1 A.property).1) n k
     exact ((ih _ (by omega) hnU k).of_homeomorph e.symm).mono (by omega)
   obtain ⟨ψ, hψ⟩ := exists_carried_map K₀ (kneserComplex S n k) s hs hconn
   refine ⟨ψ, ⟨affineHomotopy _ _ fun x => ?_⟩⟩
   -- Both points lie on the simplex spanned by the carrier of `x` and the `n`-subsets of its union.
   simp only [ContinuousMap.comp_apply, ContinuousMap.coe_mk, realizationMap_val]
-  have hx := (carrier K₀ x).2
-  obtain ⟨⟨hne, hU⟩, -⟩ := hx
+  obtain ⟨hne, hU⟩ := mem_kneserComplex.1 (AbstractSimplicialComplex.mem_skeleton.1
+    (carrier K₀ x).property).1
+  rw [carrier_val] at hne hU
   refine ⟨hne.mono subset_union_right, (card_le_card ?_).trans hU⟩
   rw [kneserUnion, union_biUnion]
-  refine union_subset (biUnion_subset.2 fun A hA => hψ x hA) le_rfl
+  refine union_subset (biUnion_subset.2 fun A hA => ?_) le_rfl
+  simpa only [s, Set.mem_ofPred_eq, carrier_val] using hψ x hA
 
 /-- **Lovász's Theorem 3.** If `n ≤ |S|`, the complex of `n`-subsets of `S` whose simplices have
 unions of size at most `n + k` is `(k - 1)`-connected. -/

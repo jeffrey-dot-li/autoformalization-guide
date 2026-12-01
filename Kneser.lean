@@ -1,11 +1,13 @@
-import Kneser.Basic
-import Kneser.BorsukUlam
-import Kneser.KneserCounterExample
-import Kneser.Connectivity
-import Kneser.NeighborhoodComplex
-import Kneser.LovaszTheorem2
-import Kneser.LovaszTheorem3
-import Kneser.KneserConjecture
+module
+
+public import Kneser.Basic
+public import Kneser.BorsukUlam
+public import Kneser.KneserCounterExample
+public import Kneser.Connectivity
+public import Kneser.NeighborhoodComplex
+public import Kneser.LovaszTheorem2
+public import Kneser.LovaszTheorem3
+public import Kneser.KneserConjecture
 
 /-!
 # Kneser's conjecture via Lovász's topological proof

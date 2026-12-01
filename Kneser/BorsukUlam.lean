@@ -3,11 +3,12 @@ Copyright (c) 2025 Sebastian Kumar. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Sebastian Kumar
 -/
+module
 
-import Mathlib.Topology.Basic
-import Mathlib.Analysis.InnerProductSpace.PiL2
-import Mathlib.Topology.MetricSpace.HausdorffDistance
-import Mathlib.Analysis.Normed.Lp.PiLp
+public import Mathlib.Topology.Basic
+public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.Topology.MetricSpace.HausdorffDistance
+public import Mathlib.Analysis.Normed.Lp.PiLp
 
 /-!
 # Borsuk-Ulam Theorem
@@ -35,7 +36,7 @@ and antipodal points.
   Fundamenta Mathematicae 20 (1933), 177-190.
 -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace Borsuk
 
@@ -45,7 +46,7 @@ def Sphere (n : ℕ) : Set (EuclideanSpace ℝ (Fin (n + 1))) :=
 
 /-- Two points on the sphere are antipodal if one is the negation of the other -/
 def Antipodal {n : ℕ} (x y : Sphere n) : Prop :=
-  y.1 = -x.1
+  y.val = -x.val
 
 /-- A set contains an antipodal pair if there exists x such that both x and -x are in the set -/
 def HasAntipodalPair {n : ℕ} (F : Set (Sphere n)) : Prop :=
@@ -53,9 +54,9 @@ def HasAntipodalPair {n : ℕ} (F : Set (Sphere n)) : Prop :=
 
 /-- The antipodal point of x on the sphere -/
 def antipode {n : ℕ} (x : Sphere n) : Sphere n :=
-  ⟨-x.1, by
+  ⟨-x.val, by
     simp only [Sphere, Metric.mem_sphere, dist_zero_right, norm_neg]
-    have hx := x.2
+    have hx := x.property
     simp only [Sphere, Metric.mem_sphere, dist_zero_right] at hx
     exact hx⟩
 
@@ -105,7 +106,7 @@ theorem borsuk_covering {n : ℕ} (F : Fin (n + 1) → Set (Sphere n))
     -- Hence antipode x ∈ F i (since F i is closed and nonempty)
     exact (IsClosed.mem_iff_infDist_zero (hClosed i.castSucc) hne).mpr h_dist_ax
   · -- Case 2: x ∉ F i for all i < n, so x ∈ F n
-    push_neg at h
+    push Not at h
     use Fin.last n
     -- Since the sets cover, x must be in F n
     have hxn : x ∈ F (Fin.last n) := by

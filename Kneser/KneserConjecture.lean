@@ -3,12 +3,13 @@ Copyright (c) 2025 Sebastian Kumar. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Sebastian Kumar
 -/
+module
 
-import Kneser.Basic
-import Kneser.BorsukUlam
-import Kneser.KneserCounterExample
-import Kneser.LovaszTheorem2
-import Kneser.LovaszTheorem3
+public import Kneser.Basic
+public import Kneser.BorsukUlam
+public import Kneser.KneserCounterExample
+public import Kneser.LovaszTheorem2
+public import Kneser.LovaszTheorem3
 
 /-!
 # Kneser's Conjecture
@@ -35,7 +36,7 @@ common neighbor (an `n`-subset disjoint from all of them) iff its union has at m
   Journal of Combinatorial Theory, Series A 25 (1978), 319-324.
 -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace Kneser
 
@@ -57,30 +58,30 @@ theorem exists_card_eq_disjoint_iff {n k : ℕ} (U : Finset (Fin (2 * n + k))) :
 
 /-- For `n ≥ 1`, disjoint `n`-sets are distinct, so disjointness alone is adjacency in `KG(n,k)`. -/
 theorem kneserGraph_adj_iff {n k : ℕ} (hn : 0 < n) {A B : KneserVertex n k} :
-    (KneserGraph n k).Adj A B ↔ Disjoint A.1 B.1 := by
+    (KneserGraph n k).Adj A B ↔ Disjoint A.val B.val := by
   refine ⟨fun h => h.2, fun h => ⟨fun hAB => ?_, h⟩⟩
   -- `A = B` would make `A` disjoint from itself, hence empty, but `|A| = n ≥ 1`.
   subst hAB
-  have hA := A.2
+  have hA := A.property
   rw [(Finset.disjoint_self_iff_empty _).1 h, Finset.card_empty] at hA
   omega
 
 /-- Every vertex of `KG(n,k)` has a neighbor when `n ≥ 1`. -/
 theorem kneserGraph_mem_support {n k : ℕ} (hn : 0 < n) (A : KneserVertex n k) :
     A ∈ (KneserGraph n k).support := by
-  obtain ⟨B, hB, hdisj⟩ := (exists_card_eq_disjoint_iff A.1).2
-    (by rw [A.2]; omega)
+  obtain ⟨B, hB, hdisj⟩ := (exists_card_eq_disjoint_iff A.val).2
+    (by rw [A.property]; omega)
   exact ⟨⟨B, hB⟩, (kneserGraph_adj_iff hn).2 hdisj.symm⟩
 
 /-- The vertices of `𝒩(KG(n,k))` as `n`-subsets of `Fin (2n + k)`. -/
 def supportToNSubsets {n k : ℕ} (A : (KneserGraph n k).support) :
     nSubsets (Finset.univ : Finset (Fin (2 * n + k))) n :=
-  ⟨A.1.1, Finset.mem_powersetCard.2 ⟨Finset.subset_univ _, A.1.2⟩⟩
+  ⟨A.val.val, Finset.mem_powersetCard.2 ⟨Finset.subset_univ _, A.val.property⟩⟩
 
 /-- An `n`-subset of `Fin (2n + k)` as a vertex of `𝒩(KG(n,k))`. -/
 def nSubsetsToSupport {n k : ℕ} (hn : 0 < n)
     (A : nSubsets (Finset.univ : Finset (Fin (2 * n + k))) n) : (KneserGraph n k).support :=
-  ⟨⟨A.1, (Finset.mem_powersetCard.1 A.2).2⟩, kneserGraph_mem_support hn _⟩
+  ⟨⟨A.val, (Finset.mem_powersetCard.1 A.property).2⟩, kneserGraph_mem_support hn _⟩
 
 /-- A set of vertices of `KG(n,k)` has a common neighbor iff its union has at most `n + k`
 elements. -/
@@ -90,11 +91,11 @@ theorem mem_neighborhoodComplex_kneserGraph_iff {n k : ℕ} (hn : 0 < n)
       σ.image supportToNSubsets ∈ kneserComplex Finset.univ n k := by
   rw [mem_neighborhoodComplex, mem_kneserComplex, Finset.image_nonempty]
   refine and_congr_right fun _ => ?_
-  have hU : kneserUnion (σ.image supportToNSubsets) = σ.biUnion fun w => w.1.1 := by
+  have hU : kneserUnion (σ.image supportToNSubsets) = σ.biUnion fun w => w.val.val := by
     rw [kneserUnion, Finset.image_biUnion]; rfl
   rw [hU, ← exists_card_eq_disjoint_iff]
   simp only [kneserGraph_adj_iff hn, Finset.disjoint_biUnion_right]
-  exact ⟨fun ⟨v, hv⟩ => ⟨v.1, v.2, hv⟩, fun ⟨B, hB, hv⟩ => ⟨⟨B, hB⟩, hv⟩⟩
+  exact ⟨fun ⟨v, hv⟩ => ⟨v.val, v.property, hv⟩, fun ⟨B, hB, hv⟩ => ⟨⟨B, hB⟩, hv⟩⟩
 
 /-- For `n ≥ 1`, the neighborhood complex of `KG(n,k)` is Lovász's complex of Theorem 3 on the
 ground set `Fin (2n + k)`. Every vertex has a neighbor, so `KG(n,k).support` is everything, and
@@ -119,8 +120,8 @@ theorem nonempty_homeomorph_neighborhoodComplex_kneserGraph (n k : ℕ) (hn : 0 
       refine (mem_neighborhoodComplex_kneserGraph_iff hn).2 ?_
       rwa [Finset.image_image, show supportToNSubsets ∘ nSubsetsToSupport hn = id from
         funext hKN, Finset.image_id]⟩
-  exact ⟨f.realizationHomeomorph g (DFunLike.coe_injective (funext hNK))
-    (DFunLike.coe_injective (funext hKN))⟩
+  exact ⟨f.realizationHomeomorph g (DFunLike.ext _ _ fun A => by simpa [f, g] using hNK A)
+    (DFunLike.ext _ _ fun B => by simpa [f, g] using hKN B)⟩
 
 variable {α : Type*} [DecidableEq α]
 
@@ -134,6 +135,7 @@ theorem KneserGraph.not_colorable (n k : ℕ) (hn : 0 < n) :
   exact lovasz_theorem2 _
     ((lovasz_theorem3 Finset.univ n k (by simp; omega)).of_homeomorph e.symm)
 
+omit [DecidableEq α] in
 /-- Transport from `KG(n,k)` to the `n`-subsets of any `(2n + k)`-element set: a coloring without a
 monochromatic disjoint pair would give a proper `(k + 1)`-coloring of `KG(n,k)`, via an
 equivalence `S ≃ Fin (2n + k)`. -/
@@ -141,15 +143,16 @@ theorem exists_monochromatic_disjoint_of_not_colorable {n k : ℕ} {S : Finset �
     (hS : S.card = 2 * n + k) (coloring : nSubsets S n → Fin (k + 1))
     (h : ¬ (KneserGraph n k).Colorable (k + 1)) :
     ∃ (A : nSubsets S n) (B : nSubsets S n),
-      coloring A = coloring B ∧ Disjoint A.1 B.1 ∧ A ≠ B := by
+      coloring A = coloring B ∧ Disjoint A.val B.val ∧ A ≠ B := by
+  classical
   -- `S ≃ Fin (2n + k)`, as an embedding `Fin (2n + k) ↪ α` onto `S`.
   let e : Fin (2 * n + k) ↪ α :=
     ((S.equivFinOfCardEq hS).symm.toEmbedding).trans (Function.Embedding.subtype _)
-  have he : ∀ i, e i ∈ S := fun i => ((S.equivFinOfCardEq hS).symm i).2
+  have he : ∀ i, e i ∈ S := fun i => ((S.equivFinOfCardEq hS).symm i).property
   let f : KneserVertex n k → nSubsets S n := fun A =>
-    ⟨A.1.map e, Finset.mem_powersetCard.2 ⟨fun _ ha => by
+    ⟨A.val.map e, Finset.mem_powersetCard.2 ⟨fun _ ha => by
       obtain ⟨i, -, rfl⟩ := Finset.mem_map.1 ha
-      exact he i, by rw [Finset.card_map, A.2]⟩⟩
+      exact he i, by rw [Finset.card_map, A.property]⟩⟩
   by_contra hne
   push Not at hne
   refine h ⟨SimpleGraph.Coloring.mk (fun A => coloring (f A)) fun {A B} hAB hc => ?_⟩
@@ -157,6 +160,7 @@ theorem exists_monochromatic_disjoint_of_not_colorable {n k : ℕ} {S : Finset �
   refine hAB (Subtype.ext (Finset.map_injective e (congrArg Subtype.val
     (hne (f A) (f B) hc ((Finset.disjoint_map e).2 hdisj)))))
 
+omit [DecidableEq α] in
 /-- **Kneser's Conjecture (Set-Theoretic Formulation)**: If we partition the n-subsets of a
 (2n + k)-element set into k + 1 classes, then one of the classes contains two disjoint n-subsets.
 
@@ -164,7 +168,7 @@ Equivalently: any coloring of n-subsets with k + 1 colors has a monochromatic di
 theorem kneser_conjecture {n k : ℕ} (hn : 0 < n) (S : Finset α) (hS : S.card = 2 * n + k)
     (coloring : nSubsets S n → Fin (k + 1)) :
     ∃ (A : nSubsets S n) (B : nSubsets S n),
-      coloring A = coloring B ∧ Disjoint A.1 B.1 ∧ A ≠ B :=
+      coloring A = coloring B ∧ Disjoint A.val B.val ∧ A ≠ B :=
   exists_monochromatic_disjoint_of_not_colorable hS coloring (KneserGraph.not_colorable n k hn)
 
 /-- **Kneser's Conjecture (Chromatic Number)**: The chromatic number of the Kneser graph

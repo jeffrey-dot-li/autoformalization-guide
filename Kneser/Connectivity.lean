@@ -3,25 +3,26 @@ Copyright (c) 2026 Jeffrey Li. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Jeffrey Li
 -/
+module
 
-import Mathlib.Topology.Homotopy.Contractible
-import Mathlib.Topology.Homotopy.HomotopyGroup
-import Mathlib.Analysis.InnerProductSpace.PiL2
-import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Basic
-import TauCeti.AlgebraicTopology.SimplicialComplex.Restriction
-import TauCeti.AlgebraicTopology.SimplicialComplex.Skeleton
-import TauCeti.Topology.Homotopy.HomotopyGroup.Homeomorph
-import TauCeti.Topology.Homotopy.HomotopyGroup.FundamentalGroupAction
-import TauCeti.Topology.Homotopy.Extension.Ball
-import TauCeti.AlgebraicTopology.Sphere.PointedMap
-import TauCeti.AlgebraicTopology.Homotopy.Relative.Skeleton
-import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Skeleton
-import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.CWComplex.Basic
-import TauCeti.Topology.Homotopy.HomotopyGroup.HomotopyEquiv
-import TauCeti.Topology.Homotopy.HomotopyGroup.BasepointChange
-import TauCeti.Topology.CWComplex.Classical.Skeleton.Induction
-import TauCeti.Analysis.Normed.Module.Ball.Homeomorph
-import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Restriction
+public import Mathlib.Topology.Homotopy.Contractible
+public import Mathlib.Topology.Homotopy.HomotopyGroup
+public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Basic
+public import TauCeti.AlgebraicTopology.SimplicialComplex.Restriction
+public import TauCeti.AlgebraicTopology.SimplicialComplex.Skeleton
+public import TauCeti.Topology.Homotopy.HomotopyGroup.Homeomorph
+public import TauCeti.Topology.Homotopy.HomotopyGroup.FundamentalGroupAction
+public import TauCeti.Topology.Homotopy.Extension.Ball
+public import TauCeti.AlgebraicTopology.Sphere.PointedMap
+public import TauCeti.AlgebraicTopology.Homotopy.Relative.Skeleton
+public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Skeleton
+public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.CWComplex.Basic
+public import TauCeti.Topology.Homotopy.HomotopyGroup.HomotopyEquiv
+public import TauCeti.Topology.Homotopy.HomotopyGroup.BasepointChange
+public import TauCeti.Topology.CWComplex.Classical.Skeleton.Induction
+public import TauCeti.Analysis.Normed.Module.Ball.Homeomorph
+public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Restriction
 
 /-!
 # Connectivity of spaces, in Lovász's indexing
@@ -51,7 +52,7 @@ TauCeti's `ContinuousMap.nullhomotopic_of_subsingleton_homotopyGroup` combined w
   carrier of each `r`-simplex is `(r - 1)`-connected).
 -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 open Metric TauCeti.SetLike AbstractSimplicialComplex
 
@@ -107,7 +108,7 @@ theorem exists_extension_closedBall {r : ℕ} (h : ConnectedBelow X (r + 1))
     (f : C(sphere (0 : EuclideanSpace ℝ (Fin (r + 1))) 1, X)) :
     ∃ g : C(closedBall (0 : EuclideanSpace ℝ (Fin (r + 1))) 1, X),
       ∀ y : sphere (0 : EuclideanSpace ℝ (Fin (r + 1))) 1,
-        g ⟨y, sphere_subset_closedBall y.2⟩ = f y := by
+        g ⟨y, sphere_subset_closedBall y.property⟩ = f y := by
   rcases r with _ | r
   · -- `S⁰ = {±1}` and `B¹ = [-1, 1]`: run along a path from `f(-1)` to `f(1)`.
     have : PathConnectedSpace X := one_iff.1 h
@@ -117,42 +118,42 @@ theorem exists_extension_closedBall {r : ℕ} (h : ConnectedBelow X (r + 1))
     let a : sphere (0 : EuclideanSpace ℝ (Fin 1)) 1 := ⟨_, hpt (-1) (by simp)⟩
     let b : sphere (0 : EuclideanSpace ℝ (Fin 1)) 1 := ⟨_, hpt 1 (by simp)⟩
     let γ := PathConnectedSpace.somePath (f a) (f b)
-    have hcoord : ∀ y : closedBall (0 : EuclideanSpace ℝ (Fin 1)) 1, |y.1 0| ≤ 1 := by
+    have hcoord : ∀ y : closedBall (0 : EuclideanSpace ℝ (Fin 1)) 1, |y.val 0| ≤ 1 := by
       intro y
-      have hy := mem_closedBall_zero_iff.1 y.2
+      have hy := mem_closedBall_zero_iff.1 y.property
       rw [EuclideanSpace.norm_eq, Fin.sum_univ_one, Real.norm_eq_abs, sq_abs,
         Real.sqrt_sq_eq_abs] at hy
       exact hy
     have hmem : ∀ y : closedBall (0 : EuclideanSpace ℝ (Fin 1)) 1,
-        (y.1 0 + 1) / 2 ∈ unitInterval := fun y => by
+        (y.val 0 + 1) / 2 ∈ unitInterval := fun y => by
       have := abs_le.1 (hcoord y)
       constructor <;> linarith
     let t : C(closedBall (0 : EuclideanSpace ℝ (Fin 1)) 1, unitInterval) :=
-      ⟨fun y => ⟨(y.1 0 + 1) / 2, hmem y⟩,
-        ((((EuclideanSpace.proj (0 : Fin 1)).continuous.comp continuous_subtype_val).add
+      ⟨fun y => ⟨(y.val 0 + 1) / 2, hmem y⟩,
+        ((((EuclideanSpace.proj (0 : Fin 1)).continuous.comp continuous_subtypeVal).add
           continuous_const).div_const _).subtype_mk hmem⟩
     refine ⟨γ.toContinuousMap.comp t, fun y => ?_⟩
     -- A point of `S⁰` is `a` or `b`.
-    have hy : |y.1 0| = 1 := by
-      have := mem_sphere_zero_iff_norm.1 y.2
+    have hy : |y.val 0| = 1 := by
+      have := mem_sphere_zero_iff_norm.1 y.property
       rwa [EuclideanSpace.norm_eq, Fin.sum_univ_one, Real.norm_eq_abs, sq_abs,
         Real.sqrt_sq_eq_abs] at this
-    have hyext : ∀ s, y.1 0 = s → y.1 = EuclideanSpace.single (0 : Fin 1) s := fun s hs => by
+    have hyext : ∀ s, y.val 0 = s → y.val = EuclideanSpace.single (0 : Fin 1) s := fun s hs => by
       ext i
       fin_cases i
       simpa using hs
     rcases abs_eq (zero_le_one' ℝ) |>.1 hy with h1 | h1
     · obtain rfl : y = b := Subtype.ext (hyext 1 h1)
-      simp only [ContinuousMap.comp_apply, ContinuousMap.coe_mk, Path.coe_toContinuousMap, t]
+      simp only [ContinuousMap.comp_apply, Path.coe_toContinuousMap, t]
       convert γ.target using 2
       apply Subtype.ext
-      show ((EuclideanSpace.single (0 : Fin 1) (1 : ℝ)) 0 + 1) / 2 = (1 : ℝ)
+      change ((EuclideanSpace.single (0 : Fin 1) (1 : ℝ)) 0 + 1) / 2 = (1 : ℝ)
       norm_num
     · obtain rfl : y = a := Subtype.ext (hyext (-1) h1)
-      simp only [ContinuousMap.comp_apply, ContinuousMap.coe_mk, Path.coe_toContinuousMap, t]
+      simp only [ContinuousMap.comp_apply, Path.coe_toContinuousMap, t]
       convert γ.source using 2
       apply Subtype.ext
-      show ((EuclideanSpace.single (0 : Fin 1) (-1 : ℝ)) 0 + 1) / 2 = (0 : ℝ)
+      change ((EuclideanSpace.single (0 : Fin 1) (-1 : ℝ)) 0 + 1) / 2 = (0 : ℝ)
       norm_num
   · obtain ⟨x⟩ := h.1
     refine (ContinuousMap.nullhomotopic_iff_exists_extension_closedBall f).1 ?_
@@ -167,7 +168,7 @@ theorem nullhomotopic_supSphere {n : ℕ} (h : ConnectedBelow X n)
   rcases n with _ | r
   · -- `S⁻¹` is empty.
     have : IsEmpty (sphere (0 : Fin 0 → ℝ) 1) := ⟨fun y => by
-      have := mem_sphere_zero_iff_norm.1 y.2
+      have := mem_sphere_zero_iff_norm.1 y.property
       rw [Subsingleton.elim (y : Fin 0 → ℝ) 0, norm_zero] at this
       exact zero_ne_one this⟩
     exact ⟨x, (ContinuousMap.ext fun y => isEmptyElim y : g = ContinuousMap.const _ x) ▸
@@ -200,14 +201,14 @@ theorem connectedBelow_of_nullhomotopic_skeleton [Nonempty α] (K : AbstractSimp
     ConnectedBelow (Realization K) (m + 1) := by
   classical
   -- Any linear order on the vertices gives TauCeti's CW structure on `|K|`.
-  letI : LinearOrder α := IsWellOrder.linearOrder WellOrderingRel
-  letI := realizationCWComplex K
+  let : LinearOrder α := IsWellOrder.linearOrder WellOrderingRel
+  let := realizationCWComplex K
   set A : Set (Realization K) := {x | x.val.support.card ≤ m + 1}
   have hA : (Topology.RelCWComplex.skeletonLT (Set.univ : Set (Realization K)) (m + 1) :
       Set (Realization K)) = A := by
     rw [skeletonLT_realizationCWComplex]
     ext x
-    simp only [Set.mem_setOf_eq, A]
+    simp only [Set.mem_ofPred_eq, A]
     exact_mod_cast Iff.rfl
   have hconn := TauCeti.isNConnected_inclusion_skeletonLT hA (Set.subset_univ A)
   let incl := ContinuousMap.inclusion (Set.subset_univ A)
@@ -215,19 +216,19 @@ theorem connectedBelow_of_nullhomotopic_skeleton [Nonempty α] (K : AbstractSimp
   have hemb := isClosedEmbedding_realizationMap (K.skeleton_le m)
   have hrange : Set.range (realizationMap (K.skeleton_le m)) = A :=
     range_realizationMap_skeleton K m
-  have hmemr : ∀ a : A, a.1 ∈ Set.range (realizationMap (K.skeleton_le m)) := fun a => by
-    rw [hrange]; exact a.2
+  have hmemr : ∀ a : A, a.val ∈ Set.range (realizationMap (K.skeleton_le m)) := fun a => by
+    rw [hrange]; exact a.property
   let g : C(A, Realization (K.skeleton m)) :=
-    ⟨fun a => hemb.toIsEmbedding.toHomeomorph.symm ⟨a.1, hmemr a⟩,
+    ⟨fun a => hemb.toIsEmbedding.toHomeomorph.symm ⟨a.val, hmemr a⟩,
       hemb.toIsEmbedding.toHomeomorph.symm.continuous.comp
-        (continuous_subtype_val.subtype_mk hmemr)⟩
+        (continuous_subtypeVal.subtype_mk hmemr)⟩
   have hnull : incl.Nullhomotopic := by
     have := (h.comp_left g).comp_right
       ⟨(Homeomorph.Set.univ (Realization K)).symm, Homeomorph.continuous _⟩
     convert this using 1
     refine ContinuousMap.ext fun a => Subtype.ext ?_
     exact (congrArg Subtype.val (hemb.toIsEmbedding.toHomeomorph.apply_symm_apply
-      ⟨a.1, hmemr a⟩)).symm
+      ⟨a.val, hmemr a⟩)).symm
   obtain ⟨c, ⟨H⟩⟩ := hnull
   -- Every point of `univ` is joined to the base point `c`.
   have hjoin : ∀ q, Joined q c := by
@@ -272,13 +273,13 @@ simplices at once: induct on skeleta, and extend over each closed simplex (homeo
 `ConnectedBelow.exists_extension_closedBall`. -/
 theorem exists_carried_map [Finite α] (K : AbstractSimplicialComplex α)
     (L : AbstractSimplicialComplex β) (s : Face K → Set β)
-    (hs : ∀ σ τ : Face K, σ.1 ⊆ τ.1 → s σ ⊆ s τ)
-    (hconn : ∀ σ : Face K, ConnectedBelow (Realization (L.restrict (s σ))) (σ.1.card - 1)) :
+    (hs : ∀ σ τ : Face K, σ.val ⊆ τ.val → s σ ⊆ s τ)
+    (hconn : ∀ σ : Face K, ConnectedBelow (Realization (L.restrict (s σ))) (σ.val.card - 1)) :
     ∃ ψ : C(Realization K, Realization L),
       ∀ x, ((ψ x).val.support : Set β) ⊆ s (carrier K x) := by
   classical
-  letI : LinearOrder α := IsWellOrder.linearOrder WellOrderingRel
-  letI := realizationCWComplex K
+  let : LinearOrder α := IsWellOrder.linearOrder WellOrderingRel
+  let := realizationCWComplex K
   -- Stage `m` of the CW filtration is the set of points with at most `m` nonzero coordinates.
   have hskel : ∀ (m : ℕ) (x : Realization K),
       x ∈ (Topology.RelCWComplex.skeletonLT (Set.univ : Set (Realization K)) (m : ℕ∞) :
@@ -296,7 +297,7 @@ theorem exists_carried_map [Finite α] (K : AbstractSimplicialComplex α)
   have base : ∃ F, Good 0 F := by
     have : IsEmpty (Unit × (Topology.RelCWComplex.skeletonLT (Set.univ : Set (Realization K))
         ((0 : ℕ) : ℕ∞) : Set (Realization K))) :=
-      ⟨fun p => (hcarrier_ne p.2.1).ne' (Nat.le_zero.1 ((hskel 0 _).1 p.2.2))⟩
+      ⟨fun p => (hcarrier_ne p.2.val).ne' (Nat.le_zero.1 ((hskel 0 _).1 p.2.property))⟩
     exact ⟨⟨isEmptyElim, ⟨fun _ _ => by convert isOpen_empty; exact Set.eq_empty_of_isEmpty _⟩⟩,
       fun x hx => absurd ((hskel 0 x).1 hx) (by have := hcarrier_ne x; omega)⟩
   -- Extend a carried map over the `m`-cells: each cell's boundary lies in the subcomplex of `L`
@@ -315,34 +316,37 @@ theorem exists_carried_map [Finite α] (K : AbstractSimplicialComplex α)
           (∀ z (y : closedBall (0 : Fin m → ℝ) 1) (hy : (y : Fin m → ℝ) ∈ sphere 0 1),
             Kc (z, y) = F (z, ⟨Topology.RelCWComplex.map m c y,
               Topology.RelCWComplex.cellFrontier_subset_skeletonLT m c ⟨y, hy, rfl⟩⟩)) ∧
-          ∀ p, ((Kc p).val.support : Set β) ⊆ s (c : RealizationCell K m).val := by
+          ∀ p, ((Kc p).val.support : Set β) ⊆ s (realizationCellEquiv K m c).val := by
       intro c
-      set σ : Face K := (c : RealizationCell K m).val
-      have hσ : σ.val.card = m + 1 := (c : RealizationCell K m).property
+      set σ : Face K := (realizationCellEquiv K m c).val
+      have hσ : σ.val.card = m + 1 := (realizationCellEquiv K m c).property
       -- Boundary points of the cell are carried by faces of `σ`.
       have hbd : ∀ y : sphere (0 : Fin m → ℝ) 1,
           ((F ((), ⟨Topology.RelCWComplex.map m c y,
-            Topology.RelCWComplex.cellFrontier_subset_skeletonLT m c ⟨y, y.2, rfl⟩⟩)).val.support : Set β) ⊆
+            Topology.RelCWComplex.cellFrontier_subset_skeletonLT m c
+              ⟨y, y.property, rfl⟩⟩)).val.support : Set β) ⊆
             s σ := by
         intro y
         refine (hF _ _).trans (hs _ _ ?_)
         have hmem : Topology.RelCWComplex.map m c y ∈
-            Topology.RelCWComplex.closedCell m c := ⟨y, sphere_subset_closedBall y.2, rfl⟩
-        have := closedCell_realizationCellEquiv_symm K (c : RealizationCell K m)
+            Topology.RelCWComplex.closedCell m c := ⟨y, sphere_subset_closedBall y.property, rfl⟩
+        have := closedCell_realizationCellEquiv_symm K (realizationCellEquiv K m c)
+        rw [Equiv.symm_apply_apply] at this
+        rw [carrier_val]
         exact (this ▸ hmem : _)
       let e := restrictRealizationHomeomorph L (s σ)
       let g : C(sphere (0 : Fin m → ℝ) 1, Realization (L.restrict (s σ))) :=
         ⟨fun y => e.symm ⟨F ((), ⟨Topology.RelCWComplex.map m c y,
-            Topology.RelCWComplex.cellFrontier_subset_skeletonLT m c ⟨y, y.2, rfl⟩⟩), hbd y⟩,
+            Topology.RelCWComplex.cellFrontier_subset_skeletonLT m c ⟨y, y.property, rfl⟩⟩), hbd y⟩,
           e.symm.continuous.comp ((F.continuous.comp (continuous_const.prodMk
-            (((Topology.RelCWComplex.continuousOn m c).comp_continuous continuous_subtype_val
+            (((Topology.RelCWComplex.continuousOn m c).comp_continuous continuous_subtypeVal
               fun y => sphere_subset_closedBall y.property).subtype_mk _))).subtype_mk _)⟩
       have hg : g.Nullhomotopic :=
         (hσ ▸ hconn σ : ConnectedBelow _ (m + 1 - 1)).nullhomotopic_supSphere g
       obtain ⟨G, hG⟩ := (g.nullhomotopic_iff_exists_extension_closedBall).1 hg
-      refine ⟨⟨fun p => (e (G p.2)).1, continuous_subtype_val.comp
+      refine ⟨⟨fun p => (e (G p.2)).val, continuous_subtypeVal.comp
         (e.continuous.comp (G.continuous.comp continuous_snd))⟩, fun z y hy => ?_,
-        fun p => (e (G p.2)).2⟩
+        fun p => (e (G p.2)).property⟩
       have := hG ⟨y, hy⟩
       simp only [ContinuousMap.coe_mk]
       rw [this]
@@ -356,25 +360,27 @@ theorem exists_carried_map [Finite α] (K : AbstractSimplicialComplex α)
       exact hF x hxm
     · -- `x` lies in the open cell of its carrier, a face with `m + 1` vertices.
       have hcard : x.val.support.card = m + 1 := le_antisymm ((hskel (m + 1) x).1 hx) hge
-      let c : RealizationCell K m := ⟨carrier K x, hcard⟩
+      let c : RealizationCell K m := ⟨carrier K x, by rw [carrier_val]; exact hcard⟩
       have hmem : x ∈ Topology.RelCWComplex.closedCell m ((realizationCellEquiv K m).symm c) := by
         rw [closedCell_realizationCellEquiv_symm]
-        exact Finset.Subset.rfl
+        exact (carrier_val K x).ge
       obtain ⟨y, hy, hyx⟩ := hmem
       rw [show (⟨x, hx⟩ : (Topology.RelCWComplex.skeletonLT (Set.univ : Set (Realization K))
             ((m + 1 : ℕ) : ℕ∞) : Set (Realization K))) =
           ⟨_, TauCeti.map_mem_skeletonLT_succ _ (mem_closedBall_zero_iff.1 hy)⟩ from
             Subtype.ext hyx.symm,
         hF'2 _ () ⟨y, hy⟩]
-      exact hKs _ _
+      simpa only [Equiv.apply_symm_apply] using hKs ((realizationCellEquiv K m).symm c) _
   -- Iterate the extension through all skeleta and glue.
   let seq : ∀ j : ℕ, {F : C(Unit × (Topology.RelCWComplex.skeletonLT
       (Set.univ : Set (Realization K)) ((0 + j : ℕ) : ℕ∞) : Set (Realization K)), Realization L) //
       Good (0 + j) F} := fun j =>
     Nat.rec ⟨base.choose, base.choose_spec⟩
-      (fun j F => ⟨(step (0 + j) F.1 F.2).choose, (step (0 + j) F.1 F.2).choose_spec.1⟩) j
+      (fun j F => ⟨(step (0 + j) F.val F.property).choose,
+        (step (0 + j) F.val F.property).choose_spec.1⟩) j
   obtain ⟨G, hG⟩ := TauCeti.exists_continuousMap_prod_complex_of_skeletonLT
-    (k := 0) (fun j => (seq j).1) fun j z x hx => (step (0 + j) _ (seq j).2).choose_spec.2 z x hx
+    (k := 0) (fun j => (seq j).val) fun j z x hx =>
+      (step (0 + j) _ (seq j).property).choose_spec.2 z x hx
   refine ⟨⟨fun x => G ((), ⟨x, Set.mem_univ x⟩), G.continuous.comp
     (continuous_const.prodMk (continuous_id.subtype_mk _))⟩, fun x => ?_⟩
   have hx : x ∈ (Topology.RelCWComplex.skeletonLT (Set.univ : Set (Realization K))
@@ -383,6 +389,6 @@ theorem exists_carried_map [Finite α] (K : AbstractSimplicialComplex α)
   have := hG x.val.support.card () x hx
   simp only [ContinuousMap.coe_mk]
   rw [this]
-  exact (seq _).2 x hx
+  exact (seq _).property x hx
 
 end Kneser

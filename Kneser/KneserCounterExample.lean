@@ -3,9 +3,10 @@ Copyright (c) 2025 Sebastian Kumar. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Sebastian Kumar
 -/
+module
 
-import Kneser.Basic
-import Mathlib.Tactic
+public import Kneser.Basic
+public import Mathlib.Tactic
 
 /-!
 # Kneser Counterexample: k + 2 Colors Suffice
@@ -32,7 +33,7 @@ or are both subsets of a (2n-1)-element set (if color = k+1), forcing them to in
 by the pigeonhole principle.
 -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace Kneser
 
@@ -51,16 +52,16 @@ theorem same_min_not_disjoint {n k : ℕ} {A B : Finset (Fin (2 * n + k))}
 
 /-- An n-subset of Finset.univ is nonempty when n > 0 -/
 theorem nSubset_nonempty {n k : ℕ} (hn : 0 < n)
-    (A : nSubsets (Finset.univ : Finset (Fin (2 * n + k))) n) : A.1.Nonempty := by
-  have hA := A.2
+    (A : nSubsets (Finset.univ : Finset (Fin (2 * n + k))) n) : A.val.Nonempty := by
+  have hA := A.property
   unfold nSubsets at hA
   rw [Finset.mem_powersetCard] at hA
   rw [← Finset.card_pos, hA.2]
   exact hn
 
 /-- A KneserVertex is nonempty when n > 0 -/
-theorem KneserVertex.nonempty {n k : ℕ} (hn : 0 < n) (A : KneserVertex n k) : A.1.Nonempty := by
-  rw [← Finset.card_pos, A.2]
+theorem KneserVertex.nonempty {n k : ℕ} (hn : 0 < n) (A : KneserVertex n k) : A.val.Nonempty := by
+  rw [← Finset.card_pos, A.property]
   exact hn
 
 /-- Two n-subsets of {k+1, ..., 2n+k-1} must intersect when n > 0 (pigeonhole).
@@ -101,8 +102,7 @@ theorem high_min_subsets_intersect {n k : ℕ} (hn : 0 < n)
       let f : Fin (k + 1) → Fin (2 * n + k) := fun i => ⟨i.val, by omega⟩
       have hf : Function.Injective f := by
         intro x y h
-        simp [f] at h
-        exact Fin.eq_of_val_eq h
+        exact Fin.eq_of_val_eq (Fin.mk.inj_iff.1 h)
       have h_img : Sc = Finset.univ.image f := by
         ext x
         simp only [Sc, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image, f]
@@ -133,7 +133,7 @@ def minElementColoring (n k : ℕ) (A : Finset (Fin (2 * n + k))) (hA : A.Nonemp
 /-- The coloring for the counterexample, adapted for n-subsets -/
 def counterexampleColoring (n k : ℕ) (hn : 0 < n)
     (A : nSubsets (Finset.univ : Finset (Fin (2 * n + k))) n) : Fin (k + 2) :=
-  minElementColoring n k A.1 (nSubset_nonempty hn A)
+  minElementColoring n k A.val (nSubset_nonempty hn A)
 
 /-- The counterexample: with k + 2 colors, we can color n-subsets so that
 no two disjoint n-subsets have the same color.
@@ -143,48 +143,48 @@ strengthened to k + 2 classes. -/
 theorem kneser_counterexample (n k : ℕ) (hn : 0 < n) :
     ∃ (coloring : (A : nSubsets (Finset.univ : Finset (Fin (2 * n + k))) n) → Fin (k + 2)),
       ∀ (A B : nSubsets Finset.univ n),
-        coloring A = coloring B → Disjoint A.1 B.1 → A = B := by
+        coloring A = coloring B → Disjoint A.val B.val → A = B := by
   use counterexampleColoring n k hn
   intro A B h_same_color h_disj
   by_contra hAB
   -- A and B have the same color but are disjoint and distinct
   unfold counterexampleColoring minElementColoring at h_same_color
-  set mA := A.1.min' (nSubset_nonempty hn A) with hmA_def
-  set mB := B.1.min' (nSubset_nonempty hn B) with hmB_def
+  set mA := A.val.min' (nSubset_nonempty hn A) with hmA_def
+  set mB := B.val.min' (nSubset_nonempty hn B) with hmB_def
   -- Case analysis on whether min < k + 1 or not
   by_cases hA_low : mA.val < k + 1 <;> by_cases hB_low : mB.val < k + 1
   · -- Both have min < k + 1, so they have the same min
-    rw [dif_pos hA_low, dif_pos hB_low] at h_same_color
+    rw [dite_eq_left hA_low, dite_eq_left hB_low] at h_same_color
     simp only [Fin.mk.injEq] at h_same_color
     have h_same_min : mA = mB := Fin.ext h_same_color
     exact same_min_not_disjoint (nSubset_nonempty hn A) (nSubset_nonempty hn B) h_same_min h_disj
   · -- A low, B high
-    rw [dif_pos hA_low, dif_neg hB_low] at h_same_color
+    rw [dite_eq_left hA_low, dite_eq_right hB_low] at h_same_color
     simp only [Fin.mk.injEq] at h_same_color
     omega
   · -- A high, B low
-    rw [dif_neg hA_low, dif_pos hB_low] at h_same_color
+    rw [dite_eq_right hA_low, dite_eq_left hB_low] at h_same_color
     simp only [Fin.mk.injEq] at h_same_color
     omega
   · -- Both have min ≥ k + 1, use pigeonhole
-    push_neg at hA_low hB_low
-    have hA_card : A.1.card = n := by
-      have := A.2
+    push Not at hA_low hB_low
+    have hA_card : A.val.card = n := by
+      have := A.property
       unfold nSubsets at this
       rw [Finset.mem_powersetCard] at this
       exact this.2
-    have hB_card : B.1.card = n := by
-      have := B.2
+    have hB_card : B.val.card = n := by
+      have := B.property
       unfold nSubsets at this
       rw [Finset.mem_powersetCard] at this
       exact this.2
-    have hA_min_bound : ∀ x ∈ A.1, k + 1 ≤ x.val := by
+    have hA_min_bound : ∀ x ∈ A.val, k + 1 ≤ x.val := by
       intro x hx
-      have : mA ≤ x := Finset.min'_le A.1 x hx
+      have : mA ≤ x := Finset.min'_le A.val x hx
       omega
-    have hB_min_bound : ∀ x ∈ B.1, k + 1 ≤ x.val := by
+    have hB_min_bound : ∀ x ∈ B.val, k + 1 ≤ x.val := by
       intro x hx
-      have : mB ≤ x := Finset.min'_le B.1 x hx
+      have : mB ≤ x := Finset.min'_le B.val x hx
       omega
     exact high_min_subsets_intersect hn hA_card hB_card hA_min_bound hB_min_bound h_disj
 
@@ -193,7 +193,7 @@ theorem kneser_counterexample (n k : ℕ) (hn : 0 < n) :
 /-- The minimum element coloring for KneserVertex.
 Uses color 0 for empty sets (when n = 0). -/
 def KneserGraph.minColoring (n k : ℕ) (A : KneserVertex n k) : Fin (k + 2) :=
-  if h : A.1.Nonempty then minElementColoring n k A.1 h
+  if h : A.val.Nonempty then minElementColoring n k A.val h
   else ⟨0, Nat.zero_lt_succ _⟩
 
 /-- The minimum element coloring gives a valid graph coloring. -/
@@ -202,48 +202,48 @@ theorem KneserGraph.minColoring_valid (n k : ℕ) :
       KneserGraph.minColoring n k A ≠ KneserGraph.minColoring n k B := by
   intro A B ⟨hne, hdisj⟩
   unfold minColoring
-  by_cases hA : A.1.Nonempty <;> by_cases hB : B.1.Nonempty
+  by_cases hA : A.val.Nonempty <;> by_cases hB : B.val.Nonempty
   · -- Both nonempty
-    simp only [dif_pos hA, dif_pos hB]
+    simp only [dite_eq_left hA, dite_eq_left hB]
     unfold minElementColoring
-    by_cases hmA : (A.1.min' hA).val < k + 1 <;> by_cases hmB : (B.1.min' hB).val < k + 1
+    by_cases hmA : (A.val.min' hA).val < k + 1 <;> by_cases hmB : (B.val.min' hB).val < k + 1
     · -- Both mins < k + 1
-      simp only [dif_pos hmA, dif_pos hmB, ne_eq, Fin.mk.injEq]
+      simp only [dite_eq_left hmA, dite_eq_left hmB, ne_eq, Fin.mk.injEq]
       intro h_eq
-      have h_same : A.1.min' hA = B.1.min' hB := Fin.ext h_eq
+      have h_same : A.val.min' hA = B.val.min' hB := Fin.ext h_eq
       exact same_min_not_disjoint hA hB h_same hdisj
     · -- mA < k + 1, mB ≥ k + 1
-      simp only [dif_pos hmA, dif_neg hmB, ne_eq, Fin.mk.injEq]
-      push_neg at hmB
+      simp only [dite_eq_left hmA, dite_eq_right hmB, ne_eq, Fin.mk.injEq]
+      push Not at hmB
       omega
     · -- mA ≥ k + 1, mB < k + 1
-      simp only [dif_neg hmA, dif_pos hmB, ne_eq, Fin.mk.injEq]
-      push_neg at hmA
+      simp only [dite_eq_right hmA, dite_eq_left hmB, ne_eq, Fin.mk.injEq]
+      push Not at hmA
       omega
     · -- Both mins ≥ k + 1
-      push_neg at hmA hmB
-      have hn : 0 < n := by rw [← A.2]; exact Finset.card_pos.mpr hA
-      exact absurd hdisj (high_min_subsets_intersect hn A.2 B.2
-        (fun x hx => Nat.le_trans hmA (Fin.val_fin_le.mpr (Finset.min'_le A.1 x hx)))
-        (fun x hx => Nat.le_trans hmB (Fin.val_fin_le.mpr (Finset.min'_le B.1 x hx))))
+      push Not at hmA hmB
+      have hn : 0 < n := by rw [← A.property]; exact Finset.card_pos.mpr hA
+      exact absurd hdisj (high_min_subsets_intersect hn A.property B.property
+        (fun x hx => Nat.le_trans hmA (Fin.val_fin_le.mpr (Finset.min'_le A.val x hx)))
+        (fun x hx => Nat.le_trans hmB (Fin.val_fin_le.mpr (Finset.min'_le B.val x hx))))
   · -- A nonempty, B empty - impossible since both have same cardinality n
     exfalso
-    have hn : 0 < n := by rw [← A.2]; exact Finset.card_pos.mpr hA
+    have hn : 0 < n := by rw [← A.property]; exact Finset.card_pos.mpr hA
     have hBemp := Finset.not_nonempty_iff_eq_empty.mp hB
-    have hBcard : B.1.card = 0 := by rw [hBemp]; exact Finset.card_empty
-    rw [B.2] at hBcard
+    have hBcard : B.val.card = 0 := by rw [hBemp]; exact Finset.card_empty
+    rw [B.property] at hBcard
     omega
   · -- A empty, B nonempty - impossible
     exfalso
-    have hn : 0 < n := by rw [← B.2]; exact Finset.card_pos.mpr hB
+    have hn : 0 < n := by rw [← B.property]; exact Finset.card_pos.mpr hB
     have hAemp := Finset.not_nonempty_iff_eq_empty.mp hA
-    have hAcard : A.1.card = 0 := by rw [hAemp]; exact Finset.card_empty
-    rw [A.2] at hAcard
+    have hAcard : A.val.card = 0 := by rw [hAemp]; exact Finset.card_empty
+    rw [A.property] at hAcard
     omega
   · -- Both empty - then A = B, contradiction with hne
     exfalso
-    have hAemp : A.1 = ∅ := Finset.not_nonempty_iff_eq_empty.mp hA
-    have hBemp : B.1 = ∅ := Finset.not_nonempty_iff_eq_empty.mp hB
+    have hAemp : A.val = ∅ := Finset.not_nonempty_iff_eq_empty.mp hA
+    have hBemp : B.val = ∅ := Finset.not_nonempty_iff_eq_empty.mp hB
     exact hne (Subtype.ext (hAemp.trans hBemp.symm))
 
 /-- The Kneser graph is (k+2)-colorable.

@@ -3,10 +3,11 @@ Copyright (c) 2026 Jeffrey Li. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Jeffrey Li
 -/
+module
 
-import Kneser.BorsukUlam
-import Kneser.Connectivity
-import Kneser.NeighborhoodComplex
+public import Kneser.BorsukUlam
+public import Kneser.Connectivity
+public import Kneser.NeighborhoodComplex
 
 /-!
 # Lovász's Theorem 2: connectivity of `𝒩(G)` bounds the chromatic number
@@ -32,7 +33,7 @@ theorem reads: `ConnectedBelow |𝒩(G)| m → ¬ G.Colorable (m + 1)`, i.e. `χ
    antipodal pair (`Kneser.nuReal_notMem_colorRegion`), contradicting `Borsuk.borsuk_covering`.
 -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 open Metric AbstractSimplicialComplex
 
@@ -82,26 +83,26 @@ theorem exists_nuEquivariant_zero [Nonempty (Realization (neighborhoodSubdivisio
     ∃ φ : C(Borsuk.Sphere 0, Realization (neighborhoodSubdivision G)), IsNuEquivariant G φ := by
   obtain ⟨v⟩ := ‹Nonempty (Realization (neighborhoodSubdivision G))›
   -- On `S⁰ = {±1}` the only coordinate is nonzero.
-  have hne : ∀ x : Borsuk.Sphere 0, x.1 0 ≠ 0 := by
+  have hne : ∀ x : Borsuk.Sphere 0, x.val 0 ≠ 0 := by
     intro x h
-    have hx : ‖x.1‖ = 1 := by simpa [Borsuk.Sphere] using x.2
+    have hx : ‖x.val‖ = 1 := by simpa [Borsuk.Sphere] using x.property
     rw [EuclideanSpace.norm_eq, Fin.sum_univ_one, h] at hx
     simp at hx
-  let s : Set (Borsuk.Sphere 0) := {x | 0 < x.1 0}
-  have hcont : Continuous fun x : Borsuk.Sphere 0 => x.1 0 :=
-    (EuclideanSpace.proj (0 : Fin 1)).continuous.comp continuous_subtype_val
+  let s : Set (Borsuk.Sphere 0) := {x | 0 < x.val 0}
+  have hcont : Continuous fun x : Borsuk.Sphere 0 => x.val 0 :=
+    (EuclideanSpace.proj (0 : Fin 1)).continuous.comp continuous_subtypeVal
   have hs : IsClopen s := by
     refine ⟨?_, isOpen_lt continuous_const hcont⟩
-    have : s = {x | 0 ≤ x.1 0} :=
-      Set.ext fun x => ⟨fun h => le_of_lt (show (0 : ℝ) < x.1 0 from h),
-        fun h => lt_of_le_of_ne (show (0 : ℝ) ≤ x.1 0 from h) (hne x).symm⟩
+    have : s = {x | 0 ≤ x.val 0} :=
+      Set.ext fun x => ⟨fun h => le_of_lt (show (0 : ℝ) < x.val 0 from h),
+        fun h => lt_of_le_of_ne (show (0 : ℝ) ≤ x.val 0 from h) (hne x).symm⟩
     rw [this]
     exact isClosed_le continuous_const hcont
   classical
   refine ⟨⟨s.piecewise (fun _ => nuReal G v) (fun _ => nuReal G (nuReal G v)),
     continuous_const.piecewise (by simp [hs.frontier_eq]) continuous_const⟩, fun x => ?_⟩
-  have hax : (Borsuk.antipode x).1 0 = -x.1 0 := rfl
-  simp only [ContinuousMap.coe_mk, Set.piecewise, s, Set.mem_setOf_eq, hax]
+  have hax : (Borsuk.antipode x).val 0 = -x.val 0 := rfl
+  simp only [ContinuousMap.coe_mk, Set.piecewise, s, Set.mem_ofPred_eq, hax]
   -- `φ₀(1) = ν̃ v` and `φ₀(-1) = ν̃² v`; `ν̃³ = ν̃` closes the loop.
   rcases (hne x).lt_or_gt with h | h
   · simp [h, h.le.not_gt, nuReal_nuReal_nuReal]
@@ -120,47 +121,48 @@ theorem nuEquivariant_succ {r : ℕ}
   obtain ⟨ψ, hψ⟩ := hconn.exists_extension_closedBall φ
   -- `P : Sʳ⁺¹ → Bʳ⁺¹` forgets the last coordinate.
   let P : C(Borsuk.Sphere (r + 1), closedBall (0 : EuclideanSpace ℝ (Fin (r + 1))) 1) :=
-    ⟨fun x => ⟨dropLast x.1, mem_closedBall_zero_iff.2 (norm_dropLast_le_of_mem_sphere x.2)⟩,
-      (continuous_dropLast.comp continuous_subtype_val).subtype_mk _⟩
+    ⟨fun x => ⟨dropLast x.val,
+        mem_closedBall_zero_iff.2 (norm_dropLast_le_of_mem_sphere x.property)⟩,
+      (continuous_dropLast.comp continuous_subtypeVal).subtype_mk _⟩
   let ν := nuReal G
   let A : C(Borsuk.Sphere (r + 1), Realization (neighborhoodSubdivision G)) :=
     ν.comp (ν.comp (ψ.comp P))
   let B : C(Borsuk.Sphere (r + 1), Realization (neighborhoodSubdivision G)) :=
-    ν.comp (ψ.comp (P.comp ⟨Borsuk.antipode, (continuous_neg.comp continuous_subtype_val).subtype_mk
+    ν.comp (ψ.comp (P.comp ⟨Borsuk.antipode, (continuous_neg.comp continuous_subtypeVal).subtype_mk
       _⟩))
   let last : C(Borsuk.Sphere (r + 1), ℝ) :=
-    ⟨fun x => x.1 (Fin.last _), (EuclideanSpace.proj _).continuous.comp continuous_subtype_val⟩
+    ⟨fun x => x.val (Fin.last _), (EuclideanSpace.proj _).continuous.comp continuous_subtypeVal⟩
   -- On the equator, `P x ∈ Sʳ` and `ψ = φ` there; both formulas give `ν̃²(φ(P x))`.
   have hAB : ∀ x, 0 = last x → A x = B x := by
     intro x hx
-    have hs : dropLast x.1 ∈ Borsuk.Sphere r :=
-      mem_sphere_zero_iff_norm.2 (norm_dropLast_of_mem_sphere x.2 hx.symm)
+    have hs : dropLast x.val ∈ Borsuk.Sphere r :=
+      mem_sphere_zero_iff_norm.2 (norm_dropLast_of_mem_sphere x.property hx.symm)
     have h1 : ψ (P x) = φ ⟨_, hs⟩ := hψ ⟨_, hs⟩
     have h2 : ψ (P (Borsuk.antipode x)) = φ (Borsuk.antipode ⟨_, hs⟩) := by
       refine (congrArg ψ (Subtype.ext ?_)).trans (hψ (Borsuk.antipode ⟨_, hs⟩))
-      exact dropLast_neg x.1
-    simp only [A, B, ContinuousMap.comp_apply, ContinuousMap.coe_mk]
+      exact dropLast_neg x.val
+    simp only [A, B, ContinuousMap.comp_apply]
     rw [h1]
-    show ν (ν (φ _)) = ν (ψ (P (Borsuk.antipode x)))
+    change ν (ν (φ _)) = ν (ψ (P (Borsuk.antipode x)))
     rw [h2, hφ]
   classical
   refine ⟨⟨fun x => if 0 ≤ last x then A x else B x,
     A.continuous.if_le B.continuous continuous_const last.continuous hAB⟩, fun x => ?_⟩
   have hlast : last (Borsuk.antipode x) = -last x := rfl
   have hPa : P (Borsuk.antipode (Borsuk.antipode x)) = P x :=
-    congrArg P (Subtype.ext (neg_neg x.1))
+    congrArg P (Subtype.ext (neg_neg x.val))
   simp only [ContinuousMap.coe_mk, hlast, neg_nonneg]
   rcases lt_trichotomy (last x) 0 with h | h | h
   · -- `x` in the open lower hemisphere: `φ'(-x) = ν̃²(ψ(P(-x))) = ν̃(φ' x)`.
-    simp only [h.le, if_true, h.not_ge, if_false]
+    simp only [h.le, ite_true, h.not_ge, ite_false]
     rfl
   · -- On the equator use `A = B`.
-    simp only [h, le_refl, if_true]
+    simp only [h, le_refl, ite_true]
     rw [hAB x h.symm]
     rfl
   · -- `x` in the open upper hemisphere: `φ'(-x) = ν̃(ψ(P x)) = ν̃³(ψ(P x))`.
-    simp only [h.not_ge, if_false, h.le, if_true]
-    show ν (ψ (P (Borsuk.antipode (Borsuk.antipode x)))) = ν (ν (ν (ψ (P x))))
+    simp only [h.not_ge, ite_false, h.le, ite_true]
+    change ν (ψ (P (Borsuk.antipode (Borsuk.antipode x)))) = ν (ν (ν (ψ (P x))))
     rw [hPa]
     exact (nuReal_nuReal_nuReal G _).symm
 
@@ -196,20 +198,25 @@ theorem not_colorable_of_nuEquivariant {m : ℕ}
 -- and the induction range `r ≤ k - 1` of the proof. Stating it with `(k + 2)` would have been a
 -- true but much weaker theorem, too weak for Kneser (it would need `𝒩(KG)` to be
 -- `(k + 3)`-connected).
+omit [Fintype V] in
 /-- **Lovász's Theorem 2.** If `𝒩̃(G)` is `(m - 1)`-connected, then `G` is not
 `(m + 1)`-colorable, i.e. `χ(G) ≥ m + 2`. (The paper's "`(k - 2)`-connected ⇒ not
 `k`-colorable", with `k = m + 1`.) -/
-theorem lovasz_theorem2 {m : ℕ} (hconn : ConnectedBelow (Realization (neighborhoodComplex G)) m) :
+theorem lovasz_theorem2 [Finite V] {m : ℕ}
+    (hconn : ConnectedBelow (Realization (neighborhoodComplex G)) m) :
     ¬ G.Colorable (m + 1) := by
+  have := Fintype.ofFinite V
   obtain ⟨φ, hφ⟩ := exists_nuEquivariant_sphereMap G
     (hconn.of_homeomorph (neighborhoodSubdivisionHomeomorph G).symm) le_rfl
   exact not_colorable_of_nuEquivariant G hφ
 
+omit [Fintype V] in
 /-- **Corollary** (Lovász §1). The neighborhood complex of a finite graph is never contractible. -/
-theorem not_contractibleSpace_neighborhoodComplex :
+theorem not_contractibleSpace_neighborhoodComplex [Finite V] :
     ¬ ContractibleSpace (Realization (neighborhoodComplex G)) := by
   intro h
   classical
+  have := Fintype.ofFinite V
   exact lovasz_theorem2 G (ConnectedBelow.of_contractibleSpace (Fintype.card V))
     (G.colorable_of_fintype.mono (Nat.le_succ _))
 

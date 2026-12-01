@@ -3,12 +3,13 @@ Copyright (c) 2025 Sebastian Kumar. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Sebastian Kumar
 -/
+module
 
-import Mathlib.Combinatorics.SimpleGraph.Basic
-import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
-import Mathlib.Data.Finset.Basic
-import Mathlib.Data.Finset.Card
-import Mathlib.Data.Fintype.Basic
+public import Mathlib.Combinatorics.SimpleGraph.Basic
+public import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
+public import Mathlib.Data.Finset.Basic
+public import Mathlib.Data.Finset.Card
+public import Mathlib.Data.Fintype.Basic
 
 /-!
 # Kneser Graph: Basic Definitions
@@ -22,7 +23,7 @@ This file contains the basic definitions for the Kneser graph formalization.
 * `KneserGraph n k`: The Kneser graph where edges connect disjoint subsets
 -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace Kneser
 
@@ -44,7 +45,7 @@ def KneserVertex (n k : ℕ) : Type :=
 Vertices are n-subsets of {0, ..., 2n+k-1}, and two vertices are adjacent
 iff their corresponding subsets are disjoint. -/
 def KneserGraph (n k : ℕ) : SimpleGraph (KneserVertex n k) where
-  Adj A B := A ≠ B ∧ Disjoint A.1 B.1
+  Adj A B := A ≠ B ∧ Disjoint A.val B.val
   symm := ⟨fun _ _ ⟨hne, hdisj⟩ => ⟨hne.symm, Disjoint.symm hdisj⟩⟩
   loopless := ⟨fun _ h => h.1 rfl⟩
 
