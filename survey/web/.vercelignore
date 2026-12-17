@@ -1,0 +1,12 @@
+# Used instead of .gitignore for uploads. Unlike .gitignore it keeps skill/ and
+# public/guide.pdf, which are copied from outside this directory before a deploy.
+node_modules
+.next
+.vercel
+.env
+.env.*
+.workspace
+.sources
+sandbox-dist
+next-env.d.ts
+*.tsbuildinfo

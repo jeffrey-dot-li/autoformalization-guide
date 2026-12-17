@@ -10,9 +10,10 @@ const H = 52;
 
 const STATUS: Record<Status, string> = {
   A: "In Mathlib",
-  B: "Elsewhere in Lean",
-  C: "Other proof assistant",
-  D: "Not found",
+  B: "In a core library",
+  C: "Elsewhere in Lean",
+  D: "Other proof assistant",
+  E: "Not found",
 };
 
 // Top to bottom suits deep graphs; a shallow, wide graph (typical for a paper: a few
@@ -89,9 +90,92 @@ const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + "…"
 export default function ProofGraph({ graph }: { graph: SurveyGraph }) {
   const L = useMemo(() => layout(graph), [graph]);
   const [sel, setSel] = useState<string | null>(null);
-  // "Fit" scales the whole graph to the page width (down to a legible minimum, then
-  // it scrolls); "actual size" draws it at full size and scrolls both ways.
-  const [fit, setFit] = useState(true);
+  // Pan and zoom: the graph is drawn inside <g transform="translate(x y) scale(k)">, in
+  // the coordinates of the SVG's viewBox, which shows the whole graph when k = 1.
+  const svgRef = useRef<SVGSVGElement>(null);
+  const [view, setView] = useState({ k: 1, x: 0, y: 0 });
+  const reset = () => setView({ k: 1, x: 0, y: 0 });
+  // A client (screen) point -> viewBox coordinates, and screen pixels per viewBox unit.
+  const toSvg = (cx: number, cy: number) => {
+    const m = svgRef.current?.getScreenCTM();
+    if (!m) return null;
+    const inv = m.inverse();
+    return { x: inv.a * cx + inv.c * cy + inv.e, y: inv.b * cx + inv.d * cy + inv.f, px: m.a };
+  };
+  // Zoom by `factor` keeping the point under (cx, cy) in place.
+  const zoomAt = (cx: number, cy: number, factor: number) => {
+    const p = toSvg(cx, cy);
+    if (!p) return;
+    setView((v) => {
+      const k = Math.min(8, Math.max(0.5, v.k * factor));
+      const f = k / v.k;
+      return { k, x: p.x - (p.x - v.x) * f, y: p.y - (p.y - v.y) * f };
+    });
+  };
+  const zoomCenter = (factor: number) => {
+    const r = svgRef.current?.getBoundingClientRect();
+    if (r) zoomAt(r.left + r.width / 2, r.top + r.height / 2, factor);
+  };
+  // Ctrl/Cmd + wheel, and trackpad pinch (which arrives as Ctrl + wheel), zoom. A plain
+  // wheel scrolls the page as usual. React's wheel handler is passive, hence addEventListener.
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const onWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      // A mouse wheel sends steps of about 100 (or lines); a trackpad pinch sends many
+      // small deltas. About 1.25x per wheel notch, and a smooth pinch.
+      const dy = e.deltaMode === 1 ? e.deltaY * 40 : e.deltaY;
+      const rate = Math.abs(dy) >= 40 ? 0.002 : 0.01;
+      zoomAt(e.clientX, e.clientY, Math.exp(-Math.max(-150, Math.min(150, dy)) * rate));
+    };
+    svg.addEventListener("wheel", onWheel, { passive: false });
+    return () => svg.removeEventListener("wheel", onWheel);
+  });
+  // Dragging moves the graph; two fingers pinch. A drag of more than a few pixels is
+  // not a click, so it does not select the node it started on.
+  const pointers = useRef(new Map<number, { x: number; y: number }>());
+  const dragged = useRef(false);
+  const onPointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    dragged.current = false;
+  };
+  const onPointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
+    const ps = pointers.current;
+    const prev = ps.get(e.pointerId);
+    if (!prev) return;
+    const m = svgRef.current?.getScreenCTM();
+    if (!m) return;
+    if (ps.size === 1) {
+      const dx = e.clientX - prev.x;
+      const dy = e.clientY - prev.y;
+      if (!dragged.current && Math.hypot(dx, dy) < 4) return;
+      if (!dragged.current) {
+        dragged.current = true;
+        svgRef.current?.setPointerCapture(e.pointerId);
+        setHover(null);
+      }
+      ps.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      setView((v) => ({ ...v, x: v.x + dx / m.a, y: v.y + dy / m.d }));
+    } else if (ps.size === 2) {
+      const [a, b] = [...ps.entries()];
+      const other = a[0] === e.pointerId ? b[1] : a[1];
+      const before = Math.hypot(prev.x - other.x, prev.y - other.y);
+      const after = Math.hypot(e.clientX - other.x, e.clientY - other.y);
+      ps.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      dragged.current = true;
+      if (before > 0) zoomAt((e.clientX + other.x) / 2, (e.clientY + other.y) / 2, after / before);
+    }
+  };
+  const onPointerUp = (e: React.PointerEvent<SVGSVGElement>) => {
+    pointers.current.delete(e.pointerId);
+  };
+  const toggle = (id: string) => {
+    if (dragged.current) return;
+    setSel(sel === id ? null : id);
+  };
   // The details panel sits under the graph, often below the fold: bring it into view.
   const detailsRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -99,8 +183,19 @@ export default function ProofGraph({ graph }: { graph: SurveyGraph }) {
   }, [sel]);
   const reach = useMemo(() => (sel ? closure(graph, sel) : null), [graph, sel]);
   const byId = useMemo(() => new Map(graph.nodes.map((n) => [n.id, n])), [graph]);
-  const counts = (["A", "B", "C", "D"] as Status[]).map((s) => [s, graph.nodes.filter((n) => n.status === s).length] as const);
+  const counts = (["A", "B", "C", "D", "E"] as Status[]).map((s) => [s, graph.nodes.filter((n) => n.status === s).length] as const);
   const node = sel ? byId.get(sel) : undefined;
+  // Hover card: the node under the pointer and where to draw the card, in pixels from
+  // the top left of the graph frame.
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const [hover, setHover] = useState<{ id: string; x: number; y: number } | null>(null);
+  // Mouse only: on a touch screen a tap selects the node and opens the panel instead.
+  const track = (id: string) => (ev: React.PointerEvent) => {
+    if (ev.pointerType !== "mouse") return;
+    const r = wrapRef.current?.getBoundingClientRect();
+    if (r) setHover({ id, x: ev.clientX - r.left, y: ev.clientY - r.top });
+  };
+  const hovered = hover ? byId.get(hover.id) : undefined;
 
   return (
     <section className="graph">
@@ -115,24 +210,36 @@ export default function ProofGraph({ graph }: { graph: SurveyGraph }) {
         </div>
       </div>
       <p className="hint">
-        Arrows go from a statement to the results that use it, so the main results are {L.rankdir === "TB" ? "at the bottom" : "on the right"}. Click a node for its
-        evidence and to highlight everything it depends on.{" "}
-        <button type="button" className="link" onClick={() => setFit(!fit)}>
-          {fit ? "Show at actual size" : "Fit to width"}
-        </button>
+        Arrows go from a statement to the results that use it, so the main results are {L.rankdir === "TB" ? "at the bottom" : "on the right"}. Hover over a node for a
+        summary; click it for its links and to highlight everything it depends on. Drag to
+        move the graph; pinch, or hold Ctrl (⌘ on a Mac) and scroll, to zoom.
       </p>
-      <div className="graph-scroll">
+      <div className="graph-frame" ref={wrapRef} onPointerLeave={() => setHover(null)}>
+      <div className="graph-tools">
+        <button type="button" onClick={() => zoomCenter(1.4)} aria-label="Zoom in" title="Zoom in">+</button>
+        <button type="button" onClick={() => zoomCenter(1 / 1.4)} aria-label="Zoom out" title="Zoom out">−</button>
+        <button type="button" onClick={reset} disabled={view.k === 1 && view.x === 0 && view.y === 0}>Reset view</button>
+      </div>
+      <div className="graph-scroll" style={{ aspectRatio: `${L.width} / ${L.height}` }}>
         <svg
-          {...(fit ? { width: "100%", style: { minWidth: Math.min(L.width, 620), height: "auto" } } : { width: L.width, height: L.height })}
+          ref={svgRef}
+          width="100%"
+          height="100%"
           viewBox={`${L.x} ${L.y} ${L.width} ${L.height}`}
           role="img"
           aria-label="Dependency graph of the paper"
+          className={dragged.current && pointers.current.size > 0 ? "dragging" : undefined}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerUp}
         >
           <defs>
             <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
               <path d="M0,0 L10,5 L0,10 z" fill="var(--muted)" />
             </marker>
           </defs>
+          <g transform={`translate(${view.x} ${view.y}) scale(${view.k})`}>
           {L.edges.map((e, i) => {
             const on = !reach || (reach.has(e.from) && reach.has(e.to));
             const d = curve(e.points);
@@ -147,13 +254,15 @@ export default function ProofGraph({ graph }: { graph: SurveyGraph }) {
                 transform={`translate(${p.x - W / 2},${p.y - H / 2})`}
                 opacity={on ? 1 : 0.25}
                 className="graph-node"
-                onClick={() => setSel(sel === n.id ? null : n.id)}
+                onClick={() => toggle(n.id)}
                 tabIndex={0}
                 role="button"
                 aria-label={`${n.label}: ${STATUS[n.status]}`}
                 onKeyDown={(ev) => (ev.key === "Enter" || ev.key === " ") && setSel(sel === n.id ? null : n.id)}
+                onPointerEnter={track(n.id)}
+                onPointerMove={track(n.id)}
+                onPointerLeave={() => setHover(null)}
               >
-                <title>{n.statement}</title>
                 <rect width={W} height={H} rx={7} fill="var(--panel)" stroke={sel === n.id ? "var(--fg)" : "var(--rule)"} strokeWidth={sel === n.id ? 2 : 1} />
                 <rect width={6} height={H} rx={3} fill={`var(--class-${n.status.toLowerCase()})`} />
                 <text x={14} y={21} className="graph-label">
@@ -173,7 +282,10 @@ export default function ProofGraph({ graph }: { graph: SurveyGraph }) {
               </g>
             );
           })}
+          </g>
         </svg>
+      </div>
+      {hovered && hover && <HoverCard node={hovered} x={hover.x} y={hover.y} frame={wrapRef.current} />}
       </div>
 
       <div ref={detailsRef} className="graph-details-slot">
@@ -184,6 +296,45 @@ export default function ProofGraph({ graph }: { graph: SurveyGraph }) {
         )}
       </div>
     </section>
+  );
+}
+
+// A summary of a node next to the pointer: what it says, its class, where it is.
+function HoverCard({ node, x, y, frame }: { node: GraphNode; x: number; y: number; frame: HTMLDivElement | null }) {
+  const width = 340;
+  const fw = frame?.clientWidth ?? 800;
+  const fh = frame?.clientHeight ?? 600;
+  // Right of the pointer if there is room, else left; below it in the upper half of the
+  // frame, else above.
+  const left = x + 16 + width < fw ? x + 16 : Math.max(4, x - 16 - width);
+  const style: React.CSSProperties = y < fh / 2 ? { left, top: y + 16, width } : { left, bottom: fh - y + 16, width };
+  const linked = node.evidence.filter((e) => e.url);
+  return (
+    <div className="graph-hover" style={style} role="tooltip">
+      <div className="graph-hover-head">
+        <span className={`badge ${node.status.toLowerCase()}`}>{node.status}</span> <strong>{node.label}</strong>
+      </div>
+      <div className="graph-meta">
+        {STATUS[node.status]} · {node.kind}
+        {node.provedInPaper ? " · proved in the paper" : " · cited or assumed"}
+        {node.statable ? ` · statable: ${node.statable}` : ""}
+      </div>
+      {node.statement && (
+        <div className="prose">
+          <Markdown>{clip(node.statement, 400)}</Markdown>
+        </div>
+      )}
+      {linked.length > 0 && (
+        <ul className="graph-evidence">
+          {linked.slice(0, 3).map((e, i) => (
+            <li key={i}>{describeUrl(e.url!)}</li>
+          ))}
+          {linked.length > 3 && <li>and {linked.length - 3} more</li>}
+        </ul>
+      )}
+      {node.note && <p className="graph-note">{clip(node.note, 240)}</p>}
+      <p className="graph-hover-foot">Click for the links and dependencies.</p>
+    </div>
   );
 }
 
@@ -216,7 +367,13 @@ function NodeDetails({
   const linked = node.evidence.filter((e) => e.url);
   const unlinked = node.evidence.filter((e) => !e.url);
   const where =
-    node.status === "A" ? "Where it is in Mathlib" : node.status === "B" ? "Where it is in Lean" : node.status === "C" ? "Where it is formalized" : "Related Lean code";
+    node.status === "A"
+      ? "Where it is in Mathlib"
+      : node.status === "B" || node.status === "C"
+        ? "Where it is in Lean"
+        : node.status === "D"
+          ? "Where it is formalized"
+          : "Related Lean code";
   const uses = graph.edges.filter((e) => e.from === node.id).map((e) => byId.get(e.to)!);
   const usedBy = graph.edges.filter((e) => e.to === node.id).map((e) => byId.get(e.from)!);
   const nodeList = (xs: GraphNode[]) =>
@@ -258,7 +415,7 @@ function NodeDetails({
           </ul>
         </>
       )}
-      {(node.status === "A" || node.status === "B") && linked.length === 0 && (
+      {(node.status === "A" || node.status === "B" || node.status === "C") && linked.length === 0 && (
         <p className="graph-note">The report gives no link for this; see the prior-art table below.</p>
       )}
       {node.note && <p className="graph-note">{node.note}</p>}

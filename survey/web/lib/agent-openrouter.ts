@@ -24,7 +24,7 @@ const tools = [...clientTools, ...webTools].map((t) => ({
   function: { name: t.name, description: t.description, parameters: t.input_schema },
 }));
 
-export async function runSurveyOpenRouter(query: string, emit: (e: SurveyEvent) => void, model: string = OPENROUTER_MODEL): Promise<SurveyResult> {
+export async function runSurveyOpenRouter(query: string, emit: (e: SurveyEvent) => void, model: string = OPENROUTER_MODEL, capUsd: number = config.runCapUsd): Promise<SurveyResult> {
   const started = Date.now();
   const messages: Msg[] = [
     { role: "system", content: systemPrompt() },
@@ -88,7 +88,7 @@ export async function runSurveyOpenRouter(query: string, emit: (e: SurveyEvent) 
     messages.push(...results);
 
     const overTime = Date.now() - started > config.softDeadlineMs;
-    const overCost = costUsd > config.runCapUsd;
+    const overCost = costUsd > capUsd;
     if (!wrapping && (overTime || overCost || turn >= MAX_TURNS - 1)) {
       wrapping = true;
       emit({ type: "status", message: overCost ? "Cost budget reached; writing the report." : "Time budget reached; writing the report." });

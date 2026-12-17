@@ -10,8 +10,9 @@
   --bad: #a33b2b;
   --class-a: #2f7a4a;
   --class-b: #4a6fa5;
-  --class-c: #8a6d2f;
-  --class-d: #8a8780;
+  --class-c: #6f5a9a;
+  --class-d: #8a6d2f;
+  --class-e: #8a8780;
   --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -126,13 +127,14 @@ details.log-wrap summary { cursor: pointer; font: 0.9rem var(--sans); color: var
 .badge.b { background: var(--class-b); }
 .badge.c { background: var(--class-c); }
 .badge.d { background: var(--class-d); }
+.badge.e { background: var(--class-e); }
 section.home h2 { font-size: 1.3rem; margin-top: 2.5rem; }
 ul.links { padding-left: 1.1rem; }
 ul.links li { margin: 0.4rem 0; }
 ul.links .sub { display: block; color: var(--muted); font-size: 0.92rem; }
 
 .banner {
-  padding: 0.7rem 0.9rem; border-left: 3px solid var(--class-c); background: var(--panel);
+  padding: 0.7rem 0.9rem; border-left: 3px solid var(--class-d); background: var(--panel);
   font: 0.9rem/1.5 var(--sans); margin: 1.5rem 0;
 }
 
@@ -142,10 +144,17 @@ section.graph { margin: 1.5rem 0 2rem; }
 .graph-head h2 { margin: 0; font-size: 1.15rem; }
 .graph-legend { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; font: 0.8rem var(--sans); color: var(--muted); }
 .graph-scroll {
-  overflow: auto; max-height: 70vh; margin: 0.5rem 0;
+  overflow: hidden; width: 100%; min-height: 300px; max-height: min(70vh, 620px); margin: 0.5rem 0;
   border: 1px solid var(--rule); border-radius: 10px; background: var(--bg);
 }
-.graph-scroll svg { display: block; margin: 0 auto; }
+.graph-scroll svg { display: block; cursor: grab; touch-action: none; user-select: none; }
+.graph-scroll svg.dragging { cursor: grabbing; }
+.graph-tools { position: absolute; top: 0.9rem; right: 0.5rem; z-index: 4; display: flex; gap: 0.3rem; }
+.graph-tools button {
+  min-width: 2rem; padding: 0.2rem 0.55rem; border: 1px solid var(--rule); border-radius: 6px;
+  background: var(--panel); color: var(--fg); font: 0.85rem var(--sans); cursor: pointer;
+}
+.graph-tools button:disabled { opacity: 0.45; cursor: default; }
 section.graph .hint button.link { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; cursor: pointer; text-decoration: underline; }
 .graph-node { cursor: pointer; outline: none; }
 .graph-node:focus-visible rect:first-of-type { stroke: var(--accent); stroke-width: 2; }
@@ -184,3 +193,15 @@ section.graph .hint button.link { background: none; border: 0; padding: 0; color
   flex: 1; min-width: 0; padding: 0.6rem 0.7rem; border: 1px solid var(--rule); border-radius: 8px;
   background: var(--panel); color: var(--fg); font: 0.95rem var(--sans);
 }
+footer.site .credit { margin: 0.6rem 0 0; }
+.graph-frame { position: relative; }
+.graph-hover {
+  position: absolute; z-index: 5; pointer-events: none;
+  padding: 0.6rem 0.8rem; background: var(--bg); border: 1px solid var(--rule); border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12); font-size: 0.88rem; line-height: 1.45;
+}
+.graph-hover-head { font-family: var(--sans); font-size: 0.92rem; }
+.graph-hover .prose p { margin: 0.35rem 0; }
+.graph-hover .graph-evidence { margin: 0.3rem 0; font-size: 0.8rem; }
+.graph-hover .graph-note { font-size: 0.82rem; margin: 0.3rem 0 0; }
+.graph-hover-foot { margin: 0.4rem 0 0; font: 0.75rem var(--sans); color: var(--muted); }

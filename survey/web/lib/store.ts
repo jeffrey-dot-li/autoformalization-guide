@@ -59,3 +59,23 @@ export async function incrBy(k: string, by: number, ttlSeconds: number): Promise
   mem.set(k, { v: String(v), exp });
   return v;
 }
+
+// Lists, for a job's event log.
+export async function rpush(k: string, values: string[], ttlSeconds: number): Promise<number> {
+  if (values.length === 0) return 0;
+  if (persistent) {
+    const n = await redis<number>(["RPUSH", k, ...values]);
+    await redis(["EXPIRE", k, ttlSeconds]);
+    return n;
+  }
+  const cur: string[] = JSON.parse(memGet(k) ?? "[]");
+  cur.push(...values);
+  mem.set(k, { v: JSON.stringify(cur), exp: Date.now() + ttlSeconds * 1000 });
+  return cur.length;
+}
+
+// Items from index `from` to the end.
+export async function lrangeFrom(k: string, from: number): Promise<string[]> {
+  if (persistent) return redis<string[]>(["LRANGE", k, from, -1]);
+  return (JSON.parse(memGet(k) ?? "[]") as string[]).slice(from);
+}

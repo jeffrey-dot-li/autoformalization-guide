@@ -10,9 +10,13 @@ const root = join(here, "..");
 const out = join(root, "skill");
 mkdirSync(out, { recursive: true });
 for (const f of ["SKILL.md", "report-template.md"]) {
-  copyFileSync(join(root, "..", f), join(out, f));
+  const from = join(root, "..", f);
+  // On Vercel only this directory is uploaded, with the copies made before the deploy
+  // (npm run deploy; see .vercelignore).
+  if (existsSync(from)) copyFileSync(from, join(out, f));
+  else if (!existsSync(join(out, f))) throw new Error(`${f} is neither in survey/ nor in skill/`);
 }
-console.log("copied SKILL.md and report-template.md into skill/");
+console.log("SKILL.md and report-template.md are in skill/");
 
 // The guide's PDF, if it has been built (make -C guide). Served at /guide.pdf.
 const pdf = join(root, "..", "..", "guide", "_build", "main.pdf");

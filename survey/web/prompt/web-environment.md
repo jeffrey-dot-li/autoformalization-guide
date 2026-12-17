@@ -30,7 +30,21 @@ Where the sources of step 3 of the skill are:
   it with `github_file` and a `pattern`, never in slices.
 - Tau Ceti: `TauCetiProject/TauCeti`. Search it with `github_search` kind `code`, and
   open hits with `github_file`. Do not skip it.
-- Formal statements of open problems: `google-deepmind/formal-conjectures`.
+- Formal Papers: PaperLib in `google-deepmind/formal-papers` (folder `PaperLib`), and
+  the formalized papers in `google-deepmind/formal-papers-<year>` (`-1990s` and earlier
+  by decade), each under `arxiv/<id>/` with a `formalization.yaml` and a `README.md`.
+  Check the paper's own id first with `github_file`, for example
+  `google-deepmind/formal-papers-2024` path `arxiv/2407.14091/README.md`. Megatheorems
+  (results stated as axioms, `@[megatheorem]`) are listed in `status.axioms` of
+  `formalization.yaml`.
+- Palomar, the registry of machine-checked formalizations: `web_fetch`
+  `https://data.palomar-registry.org/api/v1/results?q=<words>` (title, abstract,
+  authors, theorem names; few words, they are ANDed). Cite an entry as
+  `https://palomar-registry.org/entry?id=<id>&version=<version>`.
+- Formal Conjectures: `google-deepmind/formal-conjectures`, Lean statements of open and
+  some solved problems. It has no proofs (every theorem ends in `sorry`, including
+  those tagged `research solved`): cite it only to show that a statement can be written
+  in Lean, never as a proof or as the reason for class A, B or C.
 - Other Lean projects: `github_search` kind `code` without a repo (it searches Lean
   files).
 

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { SurveyEvent } from "@/lib/events";
 import Markdown from "./Markdown";
 import ProofGraph from "./ProofGraph";
-import type { ModelOption } from "@/lib/models";
+import type { LevelOption } from "@/lib/models";
 
 type LogLine = { kind: "tool" | "ok" | "bad" | "status" | "note"; tag: string; text: string };
 
@@ -14,11 +14,11 @@ const EXAMPLES = [
 ];
 
 const CODE_KEY = "survey-access-code";
-const MODEL_KEY = "survey-model";
+const LEVEL_KEY = "survey-level";
 
-export default function SurveyForm({ needsCode, demo, models }: { needsCode: boolean; demo: boolean; models: ModelOption[] }) {
+export default function SurveyForm({ needsCode, demo, levels }: { needsCode: boolean; demo: boolean; levels: LevelOption[] }) {
   const [query, setQuery] = useState("");
-  const [model, setModel] = useState(models[0]?.id ?? "");
+  const [level, setLevel] = useState<string>(levels[0]?.id ?? "light");
   const [code, setCode] = useState("");
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -33,12 +33,21 @@ export default function SurveyForm({ needsCode, demo, models }: { needsCode: boo
   useEffect(() => {
     try {
       setCode(localStorage.getItem(CODE_KEY) ?? "");
-      const m = localStorage.getItem(MODEL_KEY);
-      if (m && models.some((x) => x.id === m)) setModel(m);
+      const l = localStorage.getItem(LEVEL_KEY);
+      if (l && levels.some((x) => x.id === l)) setLevel(l);
     } catch {}
     // /?q=2212.13320 fills the form (it does not start a run), so a link can be shared.
-    const q = new URLSearchParams(window.location.search).get("q");
+    const params = new URLSearchParams(window.location.search);
+    const q = params.get("q");
     if (q) setQuery(q);
+    // ?job=<id>: a survey started earlier in this tab; follow it again.
+    const job = params.get("job");
+    if (job) {
+      reset();
+      follow(job)
+        .catch((err) => setError((err as Error).message))
+        .finally(() => setRunning(false));
+    }
   }, []);
   useEffect(() => {
     if (!running) return;
@@ -49,8 +58,7 @@ export default function SurveyForm({ needsCode, demo, models }: { needsCode: boo
     logRef.current?.scrollTo({ top: logRef.current.scrollHeight });
   }, [log]);
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
+  function reset() {
     setError(null);
     setLog([]);
     setLive("");
@@ -58,71 +66,97 @@ export default function SurveyForm({ needsCode, demo, models }: { needsCode: boo
     setCost(0);
     setRunning(true);
     setStarted(Date.now());
+  }
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    reset();
     try {
       localStorage.setItem(CODE_KEY, code);
-      localStorage.setItem(MODEL_KEY, model);
+      localStorage.setItem(LEVEL_KEY, level);
     } catch {}
-
-    let liveText = "";
-    const push = (l: LogLine) => setLog((xs) => [...xs, l]);
     try {
       const res = await fetch("/api/survey", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ query, code, model }),
+        body: JSON.stringify({ query, code, level }),
       });
-      if (!res.ok || !res.body) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.error ?? `The server returned ${res.status}.`);
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(body.error ?? `The server returned ${res.status}.`);
+      if (body.done) {
+        setDone(body.done);
+        return;
       }
-      const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
-      let buf = "";
-      for (;;) {
-        const { value, done: end } = await reader.read();
-        if (end) break;
-        buf += value;
-        const lines = buf.split("\n");
-        buf = lines.pop() ?? "";
-        for (const line of lines) {
-          if (!line.trim()) continue;
-          const ev = JSON.parse(line) as SurveyEvent;
-          switch (ev.type) {
-            case "status":
-              push({ kind: "status", tag: "", text: ev.message });
-              break;
-            case "turn":
-              // Text written before a tool call is the agent thinking aloud; move it to
-              // the log so that only the final turn's text stays on screen.
-              if (liveText.trim()) push({ kind: "note", tag: "note", text: liveText.trim().slice(0, 300) });
-              liveText = "";
-              setLive("");
-              break;
-            case "text":
-              liveText += ev.delta;
-              setLive(liveText);
-              break;
-            case "tool":
-              push({ kind: "tool", tag: ev.name, text: ev.detail });
-              break;
-            case "tool_result":
-              push({ kind: ev.ok ? "ok" : "bad", tag: "  →", text: ev.detail });
-              break;
-            case "cost":
-              setCost(ev.usd);
-              break;
-            case "done":
-              setDone(ev);
-              setLive("");
-              break;
-            case "error":
-              throw new Error(ev.message);
-          }
-        }
-      }
+      // The job id goes in the address, so that a reload picks the survey up again.
+      const url = new URL(window.location.href);
+      url.searchParams.set("job", body.job);
+      window.history.replaceState(null, "", url);
+      await follow(body.job);
     } catch (err) {
       setError((err as Error).message);
     } finally {
       setRunning(false);
+    }
+  }
+
+  // Polls the job's events until it is done or has failed.
+  async function follow(job: string) {
+    let liveText = "";
+    const push = (l: LogLine) => setLog((xs) => [...xs, l]);
+    const handle = (ev: SurveyEvent): boolean => {
+      switch (ev.type) {
+        case "status":
+          push({ kind: "status", tag: "", text: ev.message });
+          break;
+        case "turn":
+          // Text written before a tool call is the agent thinking aloud; move it to
+          // the log so that only the final turn's text stays on screen.
+          if (liveText.trim()) push({ kind: "note", tag: "note", text: liveText.trim().slice(0, 300) });
+          liveText = "";
+          setLive("");
+          break;
+        case "text":
+          liveText += ev.delta;
+          setLive(liveText);
+          break;
+        case "tool":
+          push({ kind: "tool", tag: ev.name, text: ev.detail });
+          break;
+        case "tool_result":
+          push({ kind: ev.ok ? "ok" : "bad", tag: "  →", text: ev.detail });
+          break;
+        case "cost":
+          setCost(ev.usd);
+          break;
+        case "done":
+          setDone(ev);
+          setLive("");
+          return true;
+        case "error":
+          throw new Error(ev.message);
+      }
+      return false;
+    };
+    let from = 0;
+    let misses = 0;
+    for (;;) {
+      await new Promise((r) => setTimeout(r, from === 0 ? 300 : 1200));
+      let r: Response;
+      try {
+        r = await fetch(`/api/jobs/${job}?from=${from}`, { cache: "no-store" });
+      } catch {
+        if (++misses > 30) throw new Error("Lost the connection to the site.");
+        continue; // a network blip: try again
+      }
+      if (r.status === 404) throw new Error("This survey is no longer available.");
+      if (!r.ok) {
+        if (++misses > 30) throw new Error(`The server returned ${r.status}.`);
+        continue;
+      }
+      misses = 0;
+      const { events, next } = (await r.json()) as { events: SurveyEvent[]; next: number };
+      from = next;
+      for (const ev of events) if (handle(ev)) return;
     }
   }
 
@@ -140,14 +174,13 @@ export default function SurveyForm({ needsCode, demo, models }: { needsCode: boo
           required
         />
         <div className="row">
-          {models.length > 1 && (
+          {levels.length > 1 && (
             <label className="model-pick">
-              <span>Model</span>
-              <select value={model} onChange={(e) => setModel(e.target.value)} disabled={running}>
-                {models.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.label}
-                    {m.price ? ` (${m.price})` : ""}
+              <span>Investigation</span>
+              <select value={level} onChange={(e) => setLevel(e.target.value)} disabled={running}>
+                {levels.map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {l.label}: {l.blurb}
                   </option>
                 ))}
               </select>
@@ -237,7 +270,14 @@ export function ReportActions({ report, reportKey }: { report: string; reportKey
   };
   return (
     <div className="report-actions">
-      {reportKey !== "demo" && <a href={`/r/${reportKey}`}>Permanent link</a>}
+      {reportKey !== "demo" && (
+        <>
+          <a href={`/r/${reportKey}/plan.md`} download={`formalization-plan-${reportKey}.md`} title="A Markdown file to give to the AI agent that will formalize this">
+            Export formalization plan
+          </a>
+          <a href={`/r/${reportKey}`}>Permanent link</a>
+        </>
+      )}
       <button
         type="button"
         onClick={() =>
@@ -247,10 +287,10 @@ export function ReportActions({ report, reportKey }: { report: string; reportKey
           })
         }
       >
-        {copied ? "Copied" : "Copy as Markdown"}
+        {copied ? "Copied" : "Copy report"}
       </button>
       <button type="button" onClick={download}>
-        Download .md
+        Download report
       </button>
     </div>
   );

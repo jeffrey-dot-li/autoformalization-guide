@@ -2,12 +2,12 @@ import Link from "next/link";
 import SurveyForm from "./components/SurveyForm";
 import { list } from "@/lib/content";
 import { provider } from "@/lib/agent";
-import { allowedModels, withPrices } from "@/lib/models";
+import { publicLevels } from "@/lib/models";
 
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  const models = await withPrices(allowedModels());
+  const levels = publicLevels();
   const guide = list("guide");
   const examples = list("examples");
   return (
@@ -16,13 +16,14 @@ export default async function Home() {
         <h1>How much of your paper is already formalized?</h1>
         <p>
           Paste an arXiv link or a theorem. An agent reads the source, searches Mathlib,
-          Lean Pool, Tau Ceti and open Mathlib pull requests, and tells you what exists in
+          Lean Pool, Tau Ceti, Formal Papers, the Palomar registry and open Mathlib pull
+          requests, and tells you what exists in
           Lean, what does not, and roughly how much work the rest would be. No account,
           nothing to install.
         </p>
       </section>
 
-      <SurveyForm needsCode={Boolean(process.env.ACCESS_CODE)} demo={provider() === "demo"} models={models} />
+      <SurveyForm needsCode={Boolean(process.env.ACCESS_CODE)} demo={provider() === "demo"} levels={levels} />
 
       <section className="home">
         <div className="cards">
@@ -41,15 +42,16 @@ export default async function Home() {
         </div>
 
         <h2>Reading the prior-art table</h2>
-        <p>Every row of the paper gets one of four classes.</p>
+        <p>Every row of the paper gets one of five classes.</p>
         <div className="classes">
           <div><span className="badge a">A</span><span>In Mathlib, with the declaration and its line.</span></div>
-          <div><span className="badge b">B</span><span>Elsewhere in Lean (Lean Pool, Tau Ceti, a project on GitHub), with its Mathlib version and any gaps marked <code>sorry</code>.</span></div>
-          <div><span className="badge c">C</span><span>Only in another proof assistant.</span></div>
-          <div><span className="badge d">D</span><span>Not found, with the list of places searched.</span></div>
+          <div><span className="badge b">B</span><span>In a core library outside Mathlib (Tau Ceti, Lean Pool, Formal Papers, Palomar), with its Mathlib version and any gaps: <code>sorry</code>s or results assumed as axioms.</span></div>
+          <div><span className="badge c">C</span><span>Elsewhere in Lean: another project on GitHub or an open Mathlib pull request, unreviewed, with the same details.</span></div>
+          <div><span className="badge d">D</span><span>Only in another proof assistant.</span></div>
+          <div><span className="badge e">E</span><span>Not found, with the list of places searched.</span></div>
         </div>
         <p>
-          A <span className="badge d">D</span> is only as good as the search behind it, so every report ends with
+          An <span className="badge e">E</span> is only as good as the search behind it, so every report ends with
           a search log that says which searches finished. <Link href="/guide/reading-a-survey">More on reading a report</Link>.
         </p>
 

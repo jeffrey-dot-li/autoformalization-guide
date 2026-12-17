@@ -1,7 +1,36 @@
 # Formalization survey: web app
 
-A Next.js app that runs the survey skill (`../SKILL.md`) for a visitor and streams the
-report to the page, plus the guide pages in `content/guide/`.
+A Next.js app that runs the survey skill (`../SKILL.md`) for a visitor, shows its
+progress and the report, and exports the result as a briefing for the agent that will do
+the formalization. Plus the guide pages in `content/guide/`.
+
+## How a survey runs
+
+`POST /api/survey` creates a job and starts a Vercel Sandbox from a snapshot that holds
+pi, Mathlib, Tau Ceti, Lean Pool, Formal Papers and Formal Conjectures. In it,
+`sandbox/runner.ts` runs pi on the skill and reports back; the page polls
+`/api/jobs/<id>`.
+
+The sandbox holds no keys, only a token for its own job. Model calls go through
+`/api/llm`, which adds the OpenRouter key and enforces the per-run and daily caps;
+GitHub API calls go through `/api/github`. Its network reaches only this site and the
+hosts listed in `lib/sandbox.ts`.
+
+## Where things are
+
+| Path | What |
+| --- | --- |
+| `../SKILL.md`, `../report-template.md` | The procedure and report format. Copied into `skill/` by `scripts/copy-skill.mjs`; edit the originals. |
+| `prompt/sandbox-environment.md` | What the agent is told on top of the skill in the sandbox. `pi-environment.md` and `web-environment.md` are for the other backends. |
+| `lib/sandbox.ts`, `sandbox/runner.ts` | Starting the sandbox, and what runs in it. |
+| `lib/jobs.ts`, `app/api/jobs/` | A survey's state and events, and the endpoints the sandbox and the page use. |
+| `app/api/llm/`, `app/api/github/` | The model and GitHub proxies. |
+| `lib/agent.ts` | Picks the backend: `sandbox`, `pi` (on this machine), `anthropic`, `openrouter` or `demo`. |
+| `lib/models.ts` | The Light, Medium and Heavy levels: model, spending cap and time limit. |
+| `lib/plan.ts`, `app/r/[key]/plan.md/` | The exported formalization plan, built from the stored report without a model call. |
+| `lib/links.ts`, `lib/graph.ts` | GitHub links for local paths, and the dependency graph. |
+| `lib/limits.ts`, `lib/store.ts` | Access code, rate limit, daily cap; Upstash Redis, or memory when it is not configured. |
+| `content/` | Guide pages and example reports: `key: value` lines, a `---` line, then Markdown. |
 
 ## Run locally
 
@@ -11,51 +40,31 @@ npm install
 npm run dev            # http://localhost:3000
 ```
 
-Without `ANTHROPIC_API_KEY` the site is in demo mode: a survey replays the example
-report in `content/examples/` and costs nothing. To run real surveys, copy
-`.env.example` to `.env.local` and set the key. All other variables have defaults.
-
-## Where things are
-
-| Path | What |
-| --- | --- |
-| `../SKILL.md`, `../report-template.md` | The procedure and report format. Copied into `skill/` at build time (`scripts/copy-skill.mjs`); edit the originals. |
-| `prompt/web-environment.md` | What the web agent is told on top of the skill: its tools, link format, budget. |
-| `lib/agent.ts` | The tool loop: model, adaptive thinking, budget, wrap-up when time or cost runs out. |
-| `lib/tools.ts` | `arxiv_source` (TeX source with line numbers), `mathlib_search` (Loogle), `github_search`, `github_file`. Web search and web fetch are server tools. |
-| `lib/limits.ts` | Access code, runs per IP per day, daily and per-run spend caps, cost at list prices. |
-| `lib/store.ts` | Report cache and counters: Upstash Redis if configured, else in memory. |
-| `app/api/survey/route.ts` | The endpoint. Streams newline-delimited JSON events (`lib/events.ts`). |
-| `content/guide/*.md` | Guide pages. A header of `key: value` lines, a `---` line, then Markdown. |
-| `content/examples/*.md` | Example reports, same format. The first one is replayed in demo mode. |
+Settings go in `.env.local`; `.env.example` describes them. With no key the site is in
+demo mode and replays an example. `SURVEY_AGENT=sandbox SURVEY_SANDBOX_LOCAL=1` with
+`SURVEY_PUBLIC_URL` set to the local address runs the sandbox code path on this machine,
+**without any isolation**, using the checkouts in `../../.lake/packages` and `.sources`
+(`scripts/fetch-sources.sh`).
 
 ## Deploy on Vercel
 
-1. Import the repository in Vercel and set **Root Directory** to `survey/web`. Leave
-   "Include files outside the root directory in the Build Step" switched on: the build
-   copies `../SKILL.md`.
-2. Add Upstash Redis from the Vercel Marketplace (Storage tab) and connect it to the
-   project. It sets `KV_REST_API_URL` and `KV_REST_API_TOKEN`. Without it the cache,
-   rate limit and spend cap do not work across requests.
-3. Set `ANTHROPIC_API_KEY`, `ACCESS_CODE` and `GITHUB_TOKEN` (a fine-grained token
-   with no permissions is enough for public search) under Environment Variables.
-4. Deploy. Or from the command line: `npx vercel` in `survey/web`, then
-   `npx vercel env add ANTHROPIC_API_KEY` and so on, then `npx vercel --prod`.
+1. Create a project and link this directory to it (`npx vercel link`). The command may
+   write to `.env.local`.
+2. Connect Upstash Redis from the Storage tab. It is required: jobs live there.
+3. Set `OPENROUTER_API_KEY`, `GITHUB_TOKEN` (fine-grained, public repositories, no
+   permissions) and `ACCESS_CODE` for Production.
+4. `npm run build-snapshot`, with Vercel credentials in the environment (see the script),
+   and set the `SURVEY_SNAPSHOT_ID` that it prints. Run it again to refresh the
+   libraries, then delete the old snapshot.
+5. `npm run deploy`. It uploads this directory only, so deploy from a full checkout: the
+   skill and the guide PDF are copied in first. The new version can take some seconds to
+   start answering.
 
 ## Limits to know
 
-- **Function duration.** `maxDuration` is 300 s, the most Vercel's Hobby plan allows.
-  The agent stops searching at `SOFT_DEADLINE_SECONDS` (240 s by default) and writes
-  the report. On the Pro plan both can be raised (`maxDuration` up to 800). A run that
-  needs longer than that would need a background job and polling instead of one
-  streaming request.
-- **Closing the page does not stop a run.** The run finishes, is paid for, and its
-  report is cached, so reopening the page and submitting again returns it.
-- **Cache.** Reports are cached for 90 days, keyed by arXiv identifier (any version)
-  or by the hash of the free text. There is no button to force a fresh run yet;
-  the API accepts `"fresh": true`.
-- **The guide PDF** link (`/guide.pdf`) works only where `guide/_build/main.pdf` has
-  been built before `npm run build`. It is not in git, so on Vercel the link is
-  broken until the PDF is committed or built there.
-- **Costs** are computed from token counts at the list prices in `.env.example`, not
-  read from an invoice.
+- **Time.** 20, 30 and 40 minutes for Light, Medium and Heavy. Vercel's Hobby plan stops
+  sandboxes at 45 minutes.
+- **Closing the page does not stop a run.** It finishes, is paid for, and is stored.
+- **Reports** are kept for 90 days, per paper and level. The API accepts `"fresh": true`
+  to run again. Anyone with a report's address can read it.
+- **Not tested on Vercel:** the Medium and Heavy levels, and several surveys at once.

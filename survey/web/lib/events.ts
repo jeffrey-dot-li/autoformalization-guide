@@ -19,5 +19,6 @@ export interface StoredReport {
   graph?: SurveyGraph | null;
   createdAt: string;
   costUsd: number;
-  model: string;
+  model: string; // backend model id, kept for the operator; never shown on the page
+  level?: string; // "Light", "Medium", "Heavy": what the page shows
 }

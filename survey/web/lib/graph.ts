@@ -2,7 +2,7 @@
 // ```survey-graph block (format in ../../report-template.md); the server takes it out
 // of the Markdown, checks it, and stores it next to the report.
 
-export type Status = "A" | "B" | "C" | "D";
+export type Status = "A" | "B" | "C" | "D" | "E";
 
 export interface Evidence {
   text: string;
@@ -40,13 +40,13 @@ function normalize(raw: any): SurveyGraph | null {
     const id = str(n?.id, 120);
     if (!id || seen.has(id)) continue;
     seen.add(id);
-    const status = String(n.status ?? "D").trim().toUpperCase().charAt(0);
+    const status = String(n.status ?? "E").trim().toUpperCase().charAt(0);
     nodes.push({
       id,
       label: str(n.label, 80) || id,
       kind: str(n.kind, 30) || "lemma",
       statement: str(n.statement),
-      status: (["A", "B", "C", "D"].includes(status) ? status : "D") as Status,
+      status: (["A", "B", "C", "D", "E"].includes(status) ? status : "E") as Status,
       provedInPaper: n.proved_in_paper === true || n.provedInPaper === true,
       statable: str(n.statable, 40) || undefined,
       source: str(n.source, 80) || undefined,

@@ -8,7 +8,7 @@
 // paper's downloaded source) lose their directory.
 
 import { execFileSync } from "node:child_process";
-import { existsSync, statSync } from "node:fs";
+import { existsSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 export interface Checkout {
@@ -18,13 +18,23 @@ export interface Checkout {
   sha: string;
   roots: string[]; // subdirectories that bare paths may be relative to, e.g. "Mathlib"
   byName: Map<string, string[]>; // file name -> repository-relative paths
+  files: Set<string>; // tracked files, including ones a sparse checkout leaves out
+  dirs: Set<string>; // their folders
 }
 
-const ROOTS: Record<string, string[]> = { mathlib: ["Mathlib"], TauCeti: ["TauCeti"], "lean-pool": ["LeanPool"] };
+const ROOTS: Record<string, string[]> = {
+  mathlib: ["Mathlib"],
+  TauCeti: ["TauCeti"],
+  "lean-pool": ["LeanPool"],
+  "formal-papers": ["PaperLib"],
+  "formal-conjectures": ["FormalConjectures"],
+};
 
 export function readCheckouts(workspace: string): Checkout[] {
   const out: Checkout[] = [];
-  for (const dir of Object.keys(ROOTS)) {
+  // The formal-papers period repositories (formal-papers-2024, ...) have no common root.
+  const periods = existsSync(workspace) ? readdirSync(workspace).filter((d) => /^formal-papers-/.test(d)) : [];
+  for (const dir of [...Object.keys(ROOTS), ...periods]) {
     const path = join(workspace, dir);
     if (!existsSync(path)) continue;
     try {
@@ -32,12 +42,16 @@ export function readCheckouts(workspace: string): Checkout[] {
       const m = git("remote", "get-url", "origin").match(/github\.com[:/]([^/]+\/[^/.]+?)(?:\.git)?$/);
       if (!m) continue;
       const byName = new Map<string, string[]>();
+      const files = new Set<string>();
+      const dirs = new Set<string>();
       for (const f of git("ls-files").split("\n")) {
         if (!f) continue;
+        files.add(f);
         const name = f.slice(f.lastIndexOf("/") + 1);
         byName.set(name, [...(byName.get(name) ?? []), f]);
+        for (let i = f.indexOf("/"); i !== -1; i = f.indexOf("/", i + 1)) dirs.add(f.slice(0, i));
       }
-      out.push({ dir, path, github: m[1], sha: git("rev-parse", "HEAD"), roots: ROOTS[dir], byName });
+      out.push({ dir, path, github: m[1], sha: git("rev-parse", "HEAD"), roots: ROOTS[dir] ?? [], byName, files, dirs });
     } catch {
       // Not a git checkout: its references stay unlinked.
     }
@@ -51,10 +65,13 @@ const EXT = "(?:lean|yaml|yml|jsonl|json|md|toml|tex)";
 
 function refRegex(checkouts: Checkout[], workspace: string): RegExp {
   const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const prefixes = [...checkouts.map((c) => esc(c.dir)), "scratch", esc(workspace).slice(1)];
+  // Longest names first, so that formal-papers-2019 is not read as formal-papers.
+  const dirs = checkouts.map((c) => c.dir).sort((a, b) => b.length - a.length);
+  const prefixes = [...dirs.map(esc), "scratch", esc(workspace).slice(1)];
   // (a) a path that starts at a workspace directory, file or folder, possibly elided with /... ;
+  //     not a pattern such as formal-papers-*/ or a Lean name such as TauCeti.Foo ;
   // (b) any path or bare name ending in a known extension.
-  const a = `/?(?:${prefixes.join("|")})(?:/${SEG})*/?(?:\\.\\.\\.|…)?`;
+  const a = `/?(?:${prefixes.join("|")})(?![\\w*-]|\\.\\w)(?:/${SEG})*/?(?:\\.\\.\\.|…)?`;
   const b = `(?:/?${SEG}/)*${SEG}\\.${EXT}`;
   return new RegExp(`(?<![\\w/.:-])(${a}|${b})(${LINES})`, "g");
 }
@@ -72,8 +89,7 @@ function resolve(raw: string, workspace: string, checkouts: Checkout[]): Target 
   if (p === "scratch" || p.startsWith("scratch/")) return { shown: p.split("/").pop() === "scratch" ? "the paper's source" : p.split("/").pop()! };
 
   const link = (c: Checkout, rel: string): Target => {
-    const full = join(c.path, rel);
-    const kind = rel === "" || statSync(full).isDirectory() ? "tree" : "blob";
+    const kind = rel === "" || c.dirs.has(rel) || (!c.files.has(rel) && statSync(join(c.path, rel)).isDirectory()) ? "tree" : "blob";
     return {
       url: `https://github.com/${c.github}/${kind}/${c.sha}${rel ? "/" + rel : ""}`,
       shown: rel === "" ? `${c.github}@${c.sha.slice(0, 9)}` : rel + (kind === "tree" ? "/" : ""),
@@ -93,7 +109,7 @@ function resolve(raw: string, workspace: string, checkouts: Checkout[]): Target 
       : p.startsWith("/")
         ? []
         : [p, ...c.roots.map((r) => `${r}/${p}`)];
-    for (const rel of candidates) if (existsSync(join(c.path, rel))) return link(c, rel);
+    for (const rel of candidates) if (c.files.has(rel) || c.dirs.has(rel) || existsSync(join(c.path, rel))) return link(c, rel);
   }
   return null;
 }

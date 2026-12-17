@@ -14,7 +14,7 @@ scope. Written last, and it must agree with the sections below.
 
 ## 3. Prior-art table
 
-| Label (file:line) | Statement | Depends on | Proved or cited | Class (A/B/C/D) | Statable in Lean? | Evidence |
+| Label (file:line) | Statement | Depends on | Proved or cited | Class (A–E) | Statable in Lean? | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
 
 Statable in Lean: *now*, *after definitions* (with a cost), or *needs a theory*.
@@ -31,12 +31,27 @@ from it.
 
 Each decision with what it changes in the estimate.
 
-## 6. Search log
+## 6. Starting points for the formalization
+
+Half a page at most, for the person or agent who will do the work. These are leads and
+not a plan to follow: they may find a better route.
+
+- **Where to start**: the few definitions or lemmas that everything else waits for.
+- **Possible shortcuts**: a different proof, a more general statement, or an existing
+  library development that would avoid part of the paper's argument. Cite what was
+  found; mark an idea that was not checked as "unchecked".
+- **Least certain**: the claims of this report most likely to be wrong, and what would
+  settle each (a search that did not finish, a declaration whose hypotheses were not
+  compared, a step of the paper that was not read closely).
+- **Gaps in the paper**: steps that the paper skips or that looked wrong, with line
+  numbers.
+
+## 7. Search log
 
 Every place searched, the query, the result, and whether the search finished.
 Truncated or failed searches are marked as such.
 
-## 7. Verification
+## 8. Verification
 
 Which cited paths, lines, URLs and pull requests were re-opened, and which claims were
 removed or marked unverified.
@@ -58,7 +73,7 @@ table does not make.
       "label": "Thm 1.2 (lonely leaves)",
       "kind": "theorem",
       "statement": "One sentence, as in the table; LaTeX between $...$ is allowed.",
-      "status": "D",
+      "status": "E",
       "proved_in_paper": true,
       "statable": "needs a theory",
       "source": "main.tex:174",
@@ -74,5 +89,5 @@ table does not make.
 ```
 
 `kind` is one of theorem, proposition, lemma, corollary, definition, conjecture,
-cited. `status` is A, B, C or D. `statable` is "now", "after definitions" or "needs a
+cited. `status` is A, B, C, D or E (the classes of step 4 of the skill). `statable` is "now", "after definitions" or "needs a
 theory". An evidence `ref` is a URL or a path in a local checkout with its line.

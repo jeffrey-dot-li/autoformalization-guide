@@ -1,47 +1,80 @@
-// The survey agent through the local `pi` coding agent, run headless as a
-// subprocess (`pi -p --mode json`). For local use only: the agent gets a real shell
-// on this machine, with local checkouts of Mathlib, Tau Ceti and Lean Pool and the
-// `gh` command line. Its JSON events are translated into the page's events.
+// The survey agent through the `pi` coding agent, run headless as a subprocess
+// (`pi -p --mode json`), with a shell in a workspace of local checkouts. Its JSON
+// events are translated into the page's events.
+//
+// runPi is used in two places: in a Vercel Sandbox, by sandbox/runner.ts (the
+// deployed site), and on this machine by runSurveyPi (SURVEY_AGENT=pi, for local
+// development only: there the agent's shell is a real shell on this machine).
 
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, rmSync, symlinkSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, rmSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
+import { homedir } from "node:os";
 import type { SurveyEvent } from "./events";
-import { config } from "./limits";
 import type { SurveyResult } from "./agent-shared";
 import { linkRef, linkify, readCheckouts } from "./links";
 import { extractGraph } from "./graph";
 
-export const PI_MODEL = process.env.PI_MODEL ?? "openrouter/anthropic/claude-haiku-5.5";
+export const PI_MODEL = process.env.PI_MODEL ?? "openrouter/deepseek/deepseek-v4.1-flash-1017";
 const HARD_TIMEOUT_MS = Number(process.env.PI_TIMEOUT_SECONDS ?? 900) * 1000;
 
-// survey/web -> repository root, whose .lake/packages holds the Lean checkouts.
-const REPO = join(process.cwd(), "..", "..");
-const WORKSPACE = join(process.cwd(), ".workspace");
-
-// Each run gets its own directory, with links to the checkouts and an empty scratch/,
-// so that no run sees another run's downloads. It is deleted when the run ends.
-function prepareWorkspace(): string {
-  const dir = join(WORKSPACE, "runs", `${Date.now()}-${randomUUID().slice(0, 8)}`);
+// A new directory under `root` with an empty scratch/ and a link to each checkout.
+export function prepareWorkspace(root: string, links: [name: string, target: string][]): string {
+  const dir = join(root, "runs", `${Date.now()}-${randomUUID().slice(0, 8)}`);
   mkdirSync(join(dir, "scratch"), { recursive: true });
-  for (const name of ["mathlib", "TauCeti", "lean-pool"]) {
-    const target = join(REPO, ".lake", "packages", name);
-    if (existsSync(target)) symlinkSync(target, join(dir, name));
-  }
+  for (const [name, target] of links) if (existsSync(target)) symlinkSync(target, join(dir, name));
   return dir;
+}
+
+// Every entry of a directory, as links for prepareWorkspace.
+export const linksTo = (dir: string): [string, string][] => (existsSync(dir) ? readdirSync(dir).map((n) => [n, join(dir, n)]) : []);
+
+// Local development: survey/web -> repository root, whose .lake/packages holds Mathlib,
+// Tau Ceti and Lean Pool; the other checkouts are in .sources (scripts/fetch-sources.sh).
+const REPO = join(/* turbopackIgnore: true */ process.cwd(), "..", "..");
+
+export function runSurveyPi(query: string, emit: (e: SurveyEvent) => void, model: string = PI_MODEL, capUsd = 1): Promise<SurveyResult> {
+  const cwd = prepareWorkspace(join(/* turbopackIgnore: true */ process.cwd(), ".workspace"), [
+    ...["mathlib", "TauCeti", "lean-pool"].map((n): [string, string] => [n, join(REPO, ".lake", "packages", n)]),
+    ...linksTo(join(/* turbopackIgnore: true */ process.cwd(), ".sources")),
+  ]);
+  const prompts = [join("skill", "SKILL.md"), join("skill", "report-template.md"), join("prompt", "pi-environment.md")].map((f) => join(/* turbopackIgnore: true */ process.cwd(), f));
+  return runPi({ query, emit, model, capUsd, cwd, prompts, removeWorkspace: true });
 }
 
 const short = (s: string, n = 160) => (s.length > n ? s.slice(0, n) + "…" : s);
 
-function describe(tool: string, args: any): string {
-  if (tool === "bash") return short(String(args?.command ?? ""));
-  if (tool === "read") return String(args?.path ?? args?.file_path ?? JSON.stringify(args));
-  return short(JSON.stringify(args));
+// The page shows these lines, so the run directory (and anything else under the
+// user's home directory) is written as relative or elided.
+function hidePaths(s: string, cwd: string): string {
+  return s
+    .replaceAll(`cd ${cwd} && `, "")
+    .replaceAll(cwd + "/", "")
+    .replaceAll(cwd, ".")
+    .replaceAll(REPO + "/", "")
+    .replace(new RegExp(homedir().replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "g"), "~");
 }
 
-export function runSurveyPi(query: string, emit: (e: SurveyEvent) => void, model: string = PI_MODEL): Promise<SurveyResult> {
-  const cwd = prepareWorkspace();
+function describe(tool: string, args: any, cwd: string): string {
+  if (tool === "bash") return short(hidePaths(String(args?.command ?? ""), cwd));
+  if (tool === "read") return hidePaths(String(args?.path ?? args?.file_path ?? JSON.stringify(args)), cwd);
+  return short(hidePaths(JSON.stringify(args), cwd));
+}
+
+export interface PiOptions {
+  query: string;
+  emit: (e: SurveyEvent) => void;
+  model: string;
+  capUsd: number;
+  cwd: string; // the workspace, from prepareWorkspace
+  prompts: string[]; // files appended to the system prompt
+  env?: NodeJS.ProcessEnv;
+  removeWorkspace?: boolean;
+  timeoutMs?: number;
+}
+
+export function runPi({ query, emit, model, capUsd, cwd, prompts, env, removeWorkspace, timeoutMs = HARD_TIMEOUT_MS }: PiOptions): Promise<SurveyResult> {
   const args = [
     "-p",
     "--mode", "json",
@@ -52,17 +85,16 @@ export function runSurveyPi(query: string, emit: (e: SurveyEvent) => void, model
     "--no-mcp",
     "--tools", "bash,read",
     "--model", model,
-    "--append-system-prompt", join(process.cwd(), "skill", "SKILL.md"),
-    "--append-system-prompt", join(process.cwd(), "skill", "report-template.md"),
-    "--append-system-prompt", join(process.cwd(), "prompt", "pi-environment.md"),
+    ...prompts.flatMap((f) => ["--append-system-prompt", f]),
     "--",
     `Today's date is ${new Date().toISOString().slice(0, 10)}. Survey the following for formalization in Lean 4 with Mathlib:\n\n${query}`,
   ];
 
   return new Promise((resolve, reject) => {
-    const child = spawn("pi", args, { cwd, stdio: ["ignore", "pipe", "pipe"] });
+    const child = spawn("pi", args, { cwd, env: env ?? process.env, stdio: ["ignore", "pipe", "pipe"] });
     let costUsd = 0;
     let lastText = "";
+    let lastError = "";
     let stderr = "";
     let buf = "";
     let killedFor: string | null = null;
@@ -73,7 +105,7 @@ export function runSurveyPi(query: string, emit: (e: SurveyEvent) => void, model
       killedFor = why;
       child.kill("SIGTERM");
     };
-    const timer = setTimeout(() => kill(`the run passed ${HARD_TIMEOUT_MS / 1000} s`), HARD_TIMEOUT_MS);
+    const timer = setTimeout(() => kill(`the run passed ${Math.round(timeoutMs / 1000)} s`), timeoutMs);
 
     const handle = (ev: any) => {
       switch (ev.type) {
@@ -92,16 +124,20 @@ export function runSurveyPi(query: string, emit: (e: SurveyEvent) => void, model
               .map((b: any) => b.text)
               .join("");
             if (text.trim()) lastText = text;
-            if (costUsd > config.runCapUsd) kill(`the run passed its cost cap of $${config.runCapUsd}`);
+            if (ev.message.stopReason === "error" && ev.message.errorMessage) lastError = String(ev.message.errorMessage);
+            if (costUsd > capUsd) kill(`the run passed its cost cap of $${capUsd}`);
           }
           break;
+        case "auto_retry_start":
+          emit({ type: "status", message: `The model call failed (${short(String(ev.errorMessage ?? "error"), 200)}); retrying.` });
+          break;
         case "tool_execution_start":
-          emit({ type: "tool", name: ev.toolName, detail: describe(ev.toolName, ev.args) });
+          emit({ type: "tool", name: ev.toolName, detail: describe(ev.toolName, ev.args, cwd) });
           break;
         case "tool_execution_end": {
           const out = (ev.result?.content ?? []).map((b: any) => b.text ?? "").join("");
           const firstLine = out.split("\n").find((l: string) => l.trim()) ?? "(no output)";
-          emit({ type: "tool_result", name: ev.toolName, ok: !ev.isError, detail: short(firstLine) });
+          emit({ type: "tool_result", name: ev.toolName, ok: !ev.isError, detail: short(hidePaths(firstLine, cwd)) });
           break;
         }
       }
@@ -126,6 +162,7 @@ export function runSurveyPi(query: string, emit: (e: SurveyEvent) => void, model
     // Delete this run's directory. rmSync does not follow symbolic links, so only the
     // links to the checkouts are removed, never the checkouts themselves.
     const cleanup = () => {
+      if (!removeWorkspace) return;
       try {
         rmSync(cwd, { recursive: true, force: true });
       } catch {}
@@ -148,7 +185,8 @@ export function runSurveyPi(query: string, emit: (e: SurveyEvent) => void, model
       return done(() => {
       if (killedFor) return reject(new Error(`pi was stopped because ${killedFor}. Cost so far: $${costUsd.toFixed(2)}.`));
       if (code !== 0 || !lastText.trim()) {
-        return reject(new Error(`pi exited with code ${code}${stderr.trim() ? `: ${short(stderr.trim(), 500)}` : ""}`));
+        const why = lastError || stderr.trim();
+        return reject(new Error(lastError ? `The model call failed: ${short(lastError, 500)}` : `pi exited with code ${code}${why ? `: ${short(why, 500)}` : ""}`));
       }
       // Take out the dependency graph first, so that link rewriting cannot touch its
       // JSON; then turn local paths, in the report and in the graph's evidence, into

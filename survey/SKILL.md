@@ -53,14 +53,31 @@ Search in this order and record each place in the search log.
 2. **Lean Pool**: accepted projects (`LeanPool/projects/*.yaml`) and the candidate
    list (`candidates/decisions.jsonl` at the repository root).
 3. **Tau Ceti** repositories.
-4. **Open and recently merged Mathlib pull requests** and issues
+4. **Formal Papers** (Google DeepMind): PaperLib, the shared library
+   (`google-deepmind/formal-papers`), and the formalized papers themselves, one
+   repository per period (`google-deepmind/formal-papers-2024`, ...), each work under
+   `arxiv/<id>/` or `{journals,books,other}/<slug>/` with a `formalization.yaml`. Look
+   up the paper's own arXiv id there first. These formalizations are AI-generated and
+   unreviewed. Some rest on **megatheorems**: well-known results stated as axioms
+   (`@[megatheorem]`). A work's `formalization.yaml` lists them under `status.axioms`.
+5. **Palomar** (palomar-registry.org), the Lean FRO's registry of machine-checked
+   formalizations, searchable through
+   `https://data.palomar-registry.org/api/v1/results?q=<words>` (title, abstract,
+   authors, theorem names). Each entry pins a repository and commit and has a trust
+   level.
+6. **Formal Conjectures** (`google-deepmind/formal-conjectures`): Lean statements of
+   open problems, and of some solved ones, tagged `@[category research open]` or
+   `@[category research solved]`. **It contains no proofs**: every statement ends in
+   `sorry`, including the solved ones. Use it only as evidence that a statement can be
+   written in Lean (step 5), never as evidence that anything is proved.
+7. **Open and recently merged Mathlib pull requests** and issues
    (`gh search prs --repo leanprover-community/mathlib4 "<concept>"`). Work in
    progress is often the most relevant result in an active area.
-5. **Lean Zulip** and GitHub code search for `<concept> Lean 4`.
-6. **Announcements by AI labs** and other recent formalization projects.
-7. Another formalization of the paper itself, or of its main theorem. This is the
+8. **Lean Zulip** and GitHub code search for `<concept> Lean 4`.
+9. **Announcements by AI labs** and other recent formalization projects.
+10. Another formalization of the paper itself, or of its main theorem. This is the
    most important find, so search for it by title, by author names, and by the main
-   theorem's name.
+   theorem's name, in Formal Papers and Palomar above and on GitHub.
 
 For every candidate found outside Mathlib, record the Lean and Mathlib versions it
 pins and whether it has `sorry`s. A result that does not build against current Mathlib
@@ -69,10 +86,21 @@ is a lead and not a dependency.
 ### 4. Classify each row
 
 - **A**: in Mathlib (cite the declaration).
-- **B**: elsewhere in Lean (cite the repository, the file, its Mathlib pin and its
-  `sorry` count).
-- **C**: in another proof assistant only.
-- **D**: not found.
+- **B**: in one of the core libraries outside Mathlib: Tau Ceti, Lean Pool, Formal
+  Papers (PaperLib or a formalized paper) or an entry registered in Palomar (cite the
+  repository, the file, its Mathlib pin and its `sorry` count). A result that depends on
+  a Formal Papers megatheorem is B only if the megatheorem is itself the cited result or
+  is assumed anyway; otherwise name the megatheorem in the note, since the proof is not
+  complete without it.
+- **C**: elsewhere in Lean: any other repository on GitHub, or an open Mathlib pull
+  request (cite the repository or pull request, the file, its Mathlib pin and its
+  `sorry` count). These are unreviewed and often unmaintained.
+- **D**: in another proof assistant only.
+- **E**: not found.
+
+A result in several places gets the best class, and the evidence lists the others.
+A statement in Formal Conjectures never raises the class, since it has no proof: a row
+found only there is E, with the Formal Conjectures statement cited under step 5.
 
 ### 5. Definability of the statements
 
@@ -80,7 +108,9 @@ For every row that is cited or that the researcher might want to assume, answer 
 question: *can the statement be written down in Lean using what exists?* Three cases:
 
 - **Statable now**: every object in the statement exists in Mathlib (for example a
-  statement about the Mahler measure of integer polynomials).
+  statement about the Mahler measure of integer polynomials). A statement already
+  written in Formal Conjectures settles this case: cite it, and check that it is the
+  paper's statement and not a variant.
 - **Statable after definitions**: the objects are definable with moderate work
   (category-theoretic notions usually are). Estimate the cost of the definitions.
 - **Not statable without a theory**: the statement is about objects that Mathlib lacks
@@ -102,7 +132,15 @@ agent usage at list prices, of which about 5,100 lines came from an earlier proj
 whose cost is not included. Do not scale linearly from this number without saying so.
 Give a confidence level and say what would change it.
 
-### 7. Verify before reporting
+### 7. Starting points for whoever formalizes it
+
+The survey is often handed to another agent, usually a stronger one, that does the
+formalization. Write down what you learned that it would otherwise have to find out
+again: where to start, possible shortcuts, and which of your own claims are least
+certain. Offer these as leads. The reader is free to take another route, so do not write
+step-by-step instructions, and do not present an idea that you have not checked as a fact.
+
+### 8. Verify before reporting
 
 Re-open every cited path, line number, URL and pull request. Remove a claim that does
 not check out, or mark it "unverified". Do this yourself; do not rely on the claim

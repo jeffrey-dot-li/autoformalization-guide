@@ -6,7 +6,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Formalization survey",
   description:
-    "How much of a paper is already formalized in Lean? An agent searches Mathlib, Lean Pool, Tau Ceti and open pull requests and reports what exists and what is left.",
+    "How much of a paper is already formalized in Lean? An agent searches Mathlib, Lean Pool, Tau Ceti, Formal Papers, Palomar and open pull requests and reports what exists and what is left.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -27,6 +27,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <footer className="site">
           Reports are written by an AI agent and can be wrong. Every claim in a report
           cites a file, a line or a link; check the ones you rely on.
+          <p className="credit">Built by Jeffrey Li and Chris Kapulkin.</p>
         </footer>
       </body>
     </html>

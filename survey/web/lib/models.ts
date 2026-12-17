@@ -1,73 +1,78 @@
-// The models a visitor can choose from. The server accepts only these. For the pi
-// backend they are pi model ids (provider/model). Override the list with
-// SURVEY_MODELS="id=Label,id=Label"; the first entry is the default.
+// Investigation levels: what a visitor chooses instead of a model. Each level is a
+// model and a cost cap per run. The page never names the model.
+//
+//   light   DeepSeek V4.1 Flash   (the default)
+//   medium  Claude Sonnet 5.5
+//   heavy   Claude Opus 5.5
+//
+// Override a level's model with SURVEY_MODEL_LIGHT / _MEDIUM / _HEAVY and its cap with
+// RUN_SPEND_CAP_LIGHT / _MEDIUM / _HEAVY (dollars).
 
-import { provider, ANTHROPIC_MODEL } from "./agent";
-import { OPENROUTER_MODEL } from "./agent-openrouter";
-import { PI_MODEL } from "./agent-pi";
+import { provider } from "./agent";
 
-export interface ModelOption {
-  id: string;
+export type LevelId = "light" | "medium" | "heavy";
+
+export interface Level {
+  id: LevelId;
+  label: string; // "Light"
+  blurb: string; // shown in the menu
+  model: string; // backend model id; server side only
+  capUsd: number;
+  durationMs: number; // the most a run may take, after which its sandbox is stopped
+}
+
+const PI_MODELS = {
+  light: "openrouter/deepseek/deepseek-v4.1-flash-1017",
+  medium: "openrouter/anthropic/claude-sonnet-5.5",
+  heavy: "openrouter/anthropic/claude-opus-5.5",
+};
+
+const MODELS: Record<"sandbox" | "pi" | "openrouter" | "anthropic", Record<LevelId, string | null>> = {
+  // pi model ids. In the sandbox, pi's OpenRouter provider is pointed at /api/llm.
+  sandbox: PI_MODELS,
+  pi: PI_MODELS,
+  openrouter: {
+    light: "deepseek/deepseek-v4.1-flash-1017",
+    medium: "anthropic/claude-sonnet-5.5",
+    heavy: "anthropic/claude-opus-5.5",
+  },
+  // The Anthropic API has no DeepSeek, so this backend has no light level.
+  anthropic: { light: null, medium: "claude-sonnet-5-5", heavy: "claude-opus-5-5" },
+};
+
+// minutes: the hard limit on a run (a Hobby plan allows sandboxes of 45 minutes at most).
+const META: Record<LevelId, { label: string; blurb: string; cap: number; minutes: number }> = {
+  light: { label: "Light", blurb: "quick and inexpensive", cap: 1, minutes: 20 },
+  medium: { label: "Medium", blurb: "more careful, slower", cap: 5, minutes: 30 },
+  heavy: { label: "Heavy", blurb: "most thorough, slowest", cap: 10, minutes: 40 },
+};
+
+const num = (name: string, fallback: number) => {
+  const v = Number(process.env[name]);
+  return Number.isFinite(v) && v > 0 ? v : fallback;
+};
+
+export function levels(): Level[] {
+  const p = provider();
+  if (p === "demo") return [{ id: "light", label: "Demo", blurb: "replays an example", model: "demo", capUsd: 0, durationMs: 60_000 }];
+  return (Object.keys(META) as LevelId[]).flatMap((id) => {
+    const model = process.env[`SURVEY_MODEL_${id.toUpperCase()}`] || MODELS[p][id];
+    if (!model) return [];
+    const m = META[id];
+    return [{ id, label: m.label, blurb: m.blurb, model, capUsd: num(`RUN_SPEND_CAP_${id.toUpperCase()}`, m.cap), durationMs: m.minutes * 60_000 }];
+  });
+}
+
+// The level asked for, or the first (lightest) one available.
+export function pickLevel(requested: unknown): Level {
+  const list = levels();
+  return list.find((l) => l.id === requested) ?? list[0];
+}
+
+// What the page may see of the levels: no model ids.
+export interface LevelOption {
+  id: LevelId;
   label: string;
-  price?: string; // "$0.10 / $0.50 per M tokens", from OpenRouter when available
+  blurb: string;
 }
-
-const PI_DEFAULTS: ModelOption[] = [
-  { id: "openrouter/anthropic/claude-haiku-5.5", label: "Claude Haiku 5.5" },
-  { id: "openrouter/anthropic/claude-sonnet-5.5", label: "Claude Sonnet 5.5" },
-  { id: "openrouter/anthropic/claude-opus-5.5", label: "Claude Opus 5.5" },
-  { id: "openrouter/anthropic/claude-fable-5.2", label: "Claude Fable 5.2" },
-  { id: "openrouter/deepseek/deepseek-v4.1-flash-1017", label: "DeepSeek V4.1 Flash" },
-];
-
-function configured(): ModelOption[] {
-  const env = process.env.SURVEY_MODELS;
-  if (env) {
-    return env.split(",").map((s) => {
-      const [id, label] = s.split("=").map((x) => x.trim());
-      return { id, label: label || id };
-    });
-  }
-  switch (provider()) {
-    case "pi": {
-      // The configured default goes first, even if it is not in the list.
-      const list = PI_DEFAULTS.filter((m) => m.id !== PI_MODEL);
-      return [PI_DEFAULTS.find((m) => m.id === PI_MODEL) ?? { id: PI_MODEL, label: PI_MODEL }, ...list];
-    }
-    case "openrouter":
-      return [{ id: OPENROUTER_MODEL, label: OPENROUTER_MODEL }];
-    case "anthropic":
-      return [{ id: ANTHROPIC_MODEL, label: ANTHROPIC_MODEL }];
-    default:
-      return [{ id: "demo", label: "Demo (replays an example)" }];
-  }
-}
-
-export function allowedModels(): ModelOption[] {
-  return configured();
-}
-
-export function pickModel(requested: unknown): string {
-  const list = configured();
-  return typeof requested === "string" && list.some((m) => m.id === requested) ? requested : list[0].id;
-}
-
-// Prices from OpenRouter's public model list, refreshed at most once a day. A failure
-// only means that the menu shows no prices.
-export async function withPrices(models: ModelOption[]): Promise<ModelOption[]> {
-  try {
-    const res = await fetch("https://openrouter.ai/api/v1/models", { next: { revalidate: 86400 } });
-    const body = (await res.json()) as { data: { id: string; pricing: { prompt: string; completion: string } }[] };
-    const byId = new Map(body.data.map((m) => [m.id, m.pricing]));
-    const fmt = (x: string) => {
-      const v = Number(x) * 1e6;
-      return v >= 1 ? `$${v.toFixed(v % 1 ? 2 : 0)}` : `$${v.toFixed(2)}`;
-    };
-    return models.map((m) => {
-      const p = byId.get(m.id.replace(/^openrouter\//, ""));
-      return p ? { ...m, price: `${fmt(p.prompt)} / ${fmt(p.completion)} per M tokens` } : m;
-    });
-  } catch {
-    return models;
-  }
-}
+export const publicLevels = (): LevelOption[] => levels().map(({ id, label, blurb }) => ({ id, label, blurb }));

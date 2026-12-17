@@ -17,7 +17,7 @@ export default function Markdown({ children }: { children: string }) {
           ),
           // A table cell holding only a class letter ("D", "A (partial)") gets a badge.
           td: ({ children }) => {
-            const m = typeof children === "string" ? children.match(/^([ABCD])(\s*\(.*\))?$/) : null;
+            const m = typeof children === "string" ? children.match(/^([ABCDE])(\s*\(.*\))?$/) : null;
             if (!m) return <td>{children}</td>;
             return (
               <td>

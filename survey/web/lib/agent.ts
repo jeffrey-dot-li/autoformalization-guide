@@ -1,7 +1,7 @@
 // The survey agent: the skill in survey/SKILL.md as system prompt, a manual tool
 // loop, and a time and cost budget after which the model must write the report.
-// Provider: Anthropic if ANTHROPIC_API_KEY is set, else OpenRouter if
-// OPENROUTER_API_KEY is set (agent-openrouter.ts), else demo mode.
+// Provider: OpenRouter (default model DeepSeek) if OPENROUTER_API_KEY is set
+// (agent-openrouter.ts), else Anthropic if ANTHROPIC_API_KEY is set, else demo mode.
 
 import Anthropic from "@anthropic-ai/sdk";
 import type { SurveyEvent } from "./events";
@@ -13,25 +13,31 @@ import { PI_MODEL, runSurveyPi } from "./agent-pi";
 
 export const ANTHROPIC_MODEL = process.env.SURVEY_MODEL ?? "claude-opus-5-5";
 
-// SURVEY_AGENT=pi runs the local `pi` agent as a subprocess (agent-pi.ts), for use
-// on one's own machine only.
-export function provider(): "pi" | "anthropic" | "openrouter" | "demo" {
-  if (process.env.SURVEY_AGENT === "pi") return "pi";
-  if (process.env.ANTHROPIC_API_KEY) return "anthropic";
+// sandbox: pi in a Vercel Sandbox (lib/sandbox.ts), the deployed site's backend; the
+// default when SURVEY_SNAPSHOT_ID is set. SURVEY_AGENT=pi runs pi as a subprocess on
+// this machine (agent-pi.ts), for local development only.
+export function provider(): "sandbox" | "pi" | "anthropic" | "openrouter" | "demo" {
+  const a = process.env.SURVEY_AGENT;
+  if (a === "sandbox" || (!a && process.env.SURVEY_SNAPSHOT_ID)) return "sandbox";
+  if (a === "pi") return "pi";
   if (process.env.OPENROUTER_API_KEY) return "openrouter";
+  if (process.env.ANTHROPIC_API_KEY) return "anthropic";
   return "demo";
 }
 
 export function modelName(model?: string): string {
   const p = provider();
-  return p === "pi" ? `pi (${model ?? PI_MODEL})` : p === "openrouter" ? (model ?? OPENROUTER_MODEL) : (model ?? ANTHROPIC_MODEL);
+  return p === "pi" || p === "sandbox" ? `pi (${model ?? PI_MODEL})` : p === "openrouter" ? (model ?? OPENROUTER_MODEL) : (model ?? ANTHROPIC_MODEL);
 }
 
-// `model` has been checked against lib/models.ts by the caller.
-export function runSurvey(query: string, emit: (e: SurveyEvent) => void, model?: string): Promise<SurveyResult> {
+// `model` and `capUsd` come from the investigation level (lib/models.ts).
+export function runSurvey(query: string, emit: (e: SurveyEvent) => void, model?: string, capUsd: number = config.runCapUsd): Promise<SurveyResult> {
   const p = provider();
-  if (p === "pi") return runSurveyPi(query, emit, model ?? PI_MODEL);
-  return p === "openrouter" ? runSurveyOpenRouter(query, emit, model ?? OPENROUTER_MODEL) : runSurveyAnthropic(query, emit, model ?? ANTHROPIC_MODEL);
+  if (p === "sandbox") throw new Error("Sandbox jobs are started by lib/sandbox.ts.");
+  if (p === "pi") return runSurveyPi(query, emit, model ?? PI_MODEL, capUsd);
+  return p === "openrouter"
+    ? runSurveyOpenRouter(query, emit, model ?? OPENROUTER_MODEL, capUsd)
+    : runSurveyAnthropic(query, emit, model ?? ANTHROPIC_MODEL, capUsd);
 }
 
 // The newer web tool versions (dynamic filtering) are not available on Haiku models.
@@ -48,7 +54,7 @@ const toolsFor = (model: string): Anthropic.ToolUnion[] => {
   ];
 };
 
-async function runSurveyAnthropic(query: string, emit: (e: SurveyEvent) => void, model: string): Promise<SurveyResult> {
+async function runSurveyAnthropic(query: string, emit: (e: SurveyEvent) => void, model: string, capUsd: number): Promise<SurveyResult> {
   const tools = toolsFor(model);
   const client = new Anthropic();
   const started = Date.now();
@@ -117,7 +123,7 @@ async function runSurveyAnthropic(query: string, emit: (e: SurveyEvent) => void,
     );
 
     const overTime = Date.now() - started > config.softDeadlineMs;
-    const overCost = costUsd > config.runCapUsd;
+    const overCost = costUsd > capUsd;
     const content: Anthropic.ContentBlockParam[] = [...results];
     if (!wrapping && (overTime || overCost || turn >= MAX_TURNS - 1)) {
       wrapping = true;

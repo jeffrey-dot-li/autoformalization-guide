@@ -9,3 +9,6 @@ next-env.d.ts
 skill/
 public/guide.pdf
 .workspace/
+.sources/
+# Built by scripts/build-runner.mjs
+sandbox-dist/

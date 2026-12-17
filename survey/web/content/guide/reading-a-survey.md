@@ -6,11 +6,11 @@ A survey report answers one question about a paper: how much of what it needs al
 
 The report has one row for each numbered definition, lemma and theorem that the main results depend on. This includes the results that the paper cites and does not prove. A cited theorem is free on paper, but in Lean it has to come from somewhere: a library proves it, someone formalizes it, or the formalization assumes it as a hypothesis. Each of the three choices has a cost, and the report counts it.
 
-## The four classes
+## The five classes
 
-Each row is given a class. **A** means the statement is in Mathlib, the main library of mathematics for Lean, and the report links the declaration and the line. **B** means it is in Lean but somewhere else, for example in Lean Pool, in Tau Ceti or in a project on GitHub. Such a result depends on a specific version of Mathlib and may contain gaps marked `sorry`; the report records both, because a result that does not build with the current Mathlib is a lead, not something you can use. **C** means it exists only in another proof assistant, such as Isabelle or Coq, which helps with the proof but has to be redone. **D** means that it was not found.
+Each row is given a class. **A** means the statement is in Mathlib, the main library of mathematics for Lean, and the report links the declaration and the line. **B** means it is in one of the core libraries outside Mathlib: Tau Ceti, Lean Pool, Formal Papers or the Palomar registry. **C** means it is in Lean somewhere else, usually a project on GitHub or an open pull request to Mathlib; nobody maintains or reviews most of these, so a C is a lead to check rather than a library to depend on. A B or C result depends on a specific version of Mathlib and may contain gaps marked `sorry` or results assumed as axioms; the report records both, because a result that does not build with the current Mathlib is a lead, not something you can use. **D** means it exists only in another proof assistant, such as Isabelle or Coq, which helps with the proof but has to be redone. **E** means that it was not found.
 
-A **D** is only as reliable as the search behind it. The search log at the end of every report says where the agent looked and which searches did not finish, for example because GitHub stopped answering. A **D** next to an unfinished search means "not known", not "not there".
+An **E** is only as reliable as the search behind it. The search log at the end of every report says where the agent looked and which searches did not finish, for example because GitHub stopped answering. An **E** next to an unfinished search means "not known", not "not there".
 
 ## Whether a statement can be written down
 
@@ -25,3 +25,7 @@ The report gives a range of lines of Lean and days of work for a researcher with
 ## What to check first
 
 Read the summary of each main result in section 1 of the report against the paper. If the agent has misread a statement, everything after it is about the wrong statement. Then open two or three links in the table. Every claim in a report has a link so that this takes a minute.
+
+## Handing the survey to another agent
+
+If the amount of work looks reasonable, *Export formalization plan* gives a Markdown file to pass to the AI agent that will do the formalization, usually a stronger model than the one that ran the survey. The file sorts the rows into what was found and what was not, includes the full report, and tells the agent to treat all of it as a starting point: it may choose another proof, and it should check the statements and the expensive "not found" rows before it builds on them. It should also ask you about the decisions in section 5, so it helps to read those first.

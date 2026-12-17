@@ -13,6 +13,25 @@ The current directory holds local checkouts. Record the commit of each one you s
 - `lean-pool/`: Lean Pool. Accepted projects are cards in `lean-pool/LeanPool/projects/*.yaml`
   and code in `lean-pool/LeanPool/`; the candidate list is
   `lean-pool/candidates/decisions.jsonl` (search it with `rg`, do not read it whole).
+- `formal-papers/`: PaperLib, the shared library of Google DeepMind's Formal Papers.
+  Search `formal-papers/PaperLib` with `rg` like Mathlib. Megatheorems (results stated
+  as axioms) are tagged `@[megatheorem]`; check with `rg` whether a hit is one.
+- `formal-papers-<period>/` (`formal-papers-2024`, ..., `formal-papers-1990s`): the
+  formalized papers. Only each work's `formalization.yaml` and `README.md` are on disk.
+  - The paper itself: arXiv `2407.14091` would be `formal-papers-2024/arxiv/2407.14091/`
+    (`ls` it). Older papers: `formal-papers-1990s/1994/arxiv/...`.
+  - By title, author or subject: `rg -il "<words>" formal-papers-*/ --glob formalization.yaml`.
+  - The README of a work describes its main theorems and formalization notes; its
+    `formalization.yaml` lists the megatheorems it uses under `status.axioms`.
+  - Lean files are not checked out. List them with
+    `git -C formal-papers-2024 ls-files arxiv/2407.14091/Papers` and read one with
+    `git -C formal-papers-2024 show HEAD:<path>` (fetched from GitHub on demand). Do not
+    run `git grep` or `rg` over the Lean files of these repositories.
+- `formal-conjectures/`: Formal Conjectures, Lean statements of open and some solved
+  problems (`rg -n "<concept>" formal-conjectures/FormalConjectures`). It has no proofs:
+  every theorem there ends in `sorry`, including those tagged `research solved`. Cite it
+  only to show that a statement can be written in Lean, never as a proof, and never as
+  the reason for class A, B or C.
 - `scratch/`: put downloads here (the paper's source, fetched files).
 
 The checkouts may be some weeks old. For recent work use the network:
@@ -20,6 +39,12 @@ The checkouts may be some weeks old. For recent work use the network:
 - The paper: `curl -sL https://arxiv.org/e-print/<id> -o scratch/src` and unpack it
   (`file scratch/src` tells a tar archive from a gzipped single file). Metadata:
   `curl -s "https://export.arxiv.org/api/query?id_list=<id>"`.
+- Palomar, the registry of machine-checked formalizations: search it with
+  `curl -s "https://data.palomar-registry.org/api/v1/results?q=<words>"` (title,
+  abstract, authors, theorem names; words are ANDed, so use few). Each entry has an
+  `id`, a `version`, a `trust.level`, `formalization.theorem_names` and
+  `source.repository` at `source.commit`; read its code with `gh api` at that commit.
+  Cite an entry as `https://palomar-registry.org/entry?id=<id>&version=<version>`.
 - Mathlib pull requests and issues:
   `gh search prs --repo leanprover-community/mathlib4 "<concept>" --limit 20`.
 - Code on GitHub: `gh search code "<concept>" --language lean --limit 20`.
@@ -31,7 +56,10 @@ The checkouts may be some weeks old. For recent work use the network:
 Cite files in the checkouts by their path from this directory, with the line, in
 backticks: `mathlib/Mathlib/Analysis/Polynomial/MahlerMeasure.lean:81`,
 `TauCeti/TauCeti/Topology/VirtuallyFibered.lean:56`,
-`lean-pool/LeanPool/projects/lehmer-e10.yaml`. Always give the full path, never a
+`lean-pool/LeanPool/projects/lehmer-e10.yaml`,
+`formal-papers-2024/arxiv/2407.14091/Papers/arxiv_2407_14091/MainTheorem.lean:40`,
+`formal-conjectures/FormalConjectures/Wikipedia/LehmerMahlerMeasureProblem.lean:58`
+(also for files you read with `git show`). Always give the full path, never a
 bare file name. These paths are turned into GitHub links pinned to the checked-out
 commit after you finish, so do not write the URLs yourself. For files that are not in
 a checkout, give the full `https://` URL. Refer to the paper's source as `main.tex:160`.
