@@ -28,7 +28,9 @@ should present them as decisions with their consequences.
    and compare its statement with the paper's before counting it.
 5. **Prefer the TeX source** (`https://arxiv.org/e-print/<id>`) over the PDF or HTML
    when they disagree, and say which source you used. Cite theorem labels and line
-   numbers from the source.
+   numbers from the source. Printed numbers ("Theorem 2.9") are not in the source: take
+   them from the PDF or from `https://arxiv.org/html/<id>`, and never work them out or
+   guess. If you cannot look one up, use the label alone.
 
 ## Procedure
 
@@ -50,8 +52,8 @@ Search in this order and record each place in the search log.
 
 1. **Mathlib** (local checkout or index). Search for the concept names and their
    synonyms. Open each hit.
-2. **Lean Pool**: accepted projects (`LeanPool/projects/*.yaml`) and the candidate
-   list (`candidates/decisions.jsonl` at the repository root).
+2. **Lean Pool**: accepted projects (`LeanPool/projects/*.yaml`) and the
+   repositories proposed for it, which are issues of `LeanPool/lean-pool` on GitHub.
 3. **Tau Ceti** repositories.
 4. **Formal Papers** (Google DeepMind): PaperLib, the shared library
    (`google-deepmind/formal-papers`), and the formalized papers themselves, one
@@ -102,21 +104,25 @@ A result in several places gets the best class, and the evidence lists the other
 A statement in Formal Conjectures never raises the class, since it has no proof: a row
 found only there is E, with the Formal Conjectures statement cited under step 5.
 
-### 5. Definability of the statements
+### 5. Whether the statements can be written in Lean
 
 For every row that is cited or that the researcher might want to assume, answer the
 question: *can the statement be written down in Lean using what exists?* Three cases:
 
-- **Statable now**: every object in the statement exists in Mathlib (for example a
+- **Can be stated today**: every object in the statement exists in Mathlib (for example a
   statement about the Mahler measure of integer polynomials). A statement already
   written in Formal Conjectures settles this case: cite it, and check that it is the
   paper's statement and not a variant.
-- **Statable after definitions**: the objects are definable with moderate work
+- **Needs a few definitions first**: the objects are definable with moderate work
   (category-theoretic notions usually are). Estimate the cost of the definitions.
-- **Not statable without a theory**: the statement is about objects that Mathlib lacks
+- **Needs a whole theory built first**: the statement is about objects that Mathlib lacks
   and whose definition is itself a large project (for example the Thurston norm or
   Teichmüller spaces). Assuming such a result as a hypothesis does not avoid the cost,
   and an abstract interface only proves a lemma about the interface. Say so.
+
+This is about writing the statement, not proving it, and is separate from the class: a
+result can be E (not found) and still be one that can be stated today. Use these three
+phrases in the report, and no others.
 
 ### 6. Estimate
 

@@ -7,7 +7,7 @@ import { provider, runSurvey } from "@/lib/agent";
 import { runDemo } from "@/lib/demo";
 import { extractGraph } from "@/lib/graph";
 import { pickLevel } from "@/lib/models";
-import { appendEvents, createJob, failJob, finishJob, saveJob, type Job } from "@/lib/jobs";
+import { appendEvents, createCachedJob, createJob, failJob, finishJob, saveJob, type Job } from "@/lib/jobs";
 import { startSandbox } from "@/lib/sandbox";
 
 // Starting a sandbox takes seconds. The local backends run inside after(), which the
@@ -17,8 +17,8 @@ export const dynamic = "force-dynamic";
 
 const json = (status: number, message: string) => Response.json({ error: message }, { status });
 
-// Starts a survey and returns { job } (poll GET /api/jobs/<job>), or the cached report
-// as { done }.
+// Starts a survey and returns { job }, to poll at GET /api/jobs/<job>. If the paper was
+// surveyed recently, the job is already done and holds that report.
 export async function POST(req: NextRequest) {
   let body: { query?: unknown; code?: unknown; fresh?: unknown; level?: unknown };
   try {
@@ -40,9 +40,8 @@ export async function POST(req: NextRequest) {
   if (backend !== "demo" && body.fresh !== true) {
     const cached = await store.get(`report:${key}`);
     if (cached) {
-      const r = JSON.parse(cached) as StoredReport;
-      const done: SurveyEvent = { type: "done", key, report: r.report, graph: r.graph ?? null, costUsd: 0, cached: true, createdAt: r.createdAt };
-      return Response.json({ done });
+      const job = await createCachedJob(JSON.parse(cached) as StoredReport);
+      return Response.json({ job: job.id });
     }
   }
   if (backend !== "demo") {
@@ -55,13 +54,16 @@ export async function POST(req: NextRequest) {
   await appendEvents(job.id, [{ type: "status", message: "Starting the survey." }]);
 
   if (backend === "sandbox") {
-    try {
-      job.sandbox = await startSandbox(job, token);
-      await saveJob(job);
-    } catch (e) {
-      console.error("sandbox start failed:", e);
-      await failJob(job, "The survey could not be started. Try again in a minute.");
-    }
+    // After the response, so that the visitor sees the survey's page at once.
+    after(async () => {
+      try {
+        job.sandbox = await startSandbox(job, token);
+        await saveJob(job);
+      } catch (e) {
+        console.error("sandbox start failed:", e);
+        await failJob(job, "The survey could not be started. Try again in a minute.");
+      }
+    });
   } else {
     after(() => runLocal(job, backend === "demo"));
   }

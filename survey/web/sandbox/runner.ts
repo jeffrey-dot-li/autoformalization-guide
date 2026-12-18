@@ -11,6 +11,9 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { SurveyEvent } from "../lib/events";
 import { linksTo, prepareWorkspace, runPi } from "../lib/agent-pi";
+import { arxivId } from "../lib/query";
+import { paperNumbering } from "./numbering";
+import { refreshSources, sourceVersions } from "./refresh";
 
 const ROOT = process.env.SURVEY_ROOT ?? "/opt/survey";
 const JOB = join(ROOT, "job");
@@ -61,9 +64,25 @@ const timer = setInterval(flush, 1000);
 // pi's own configuration: OpenRouter at the site's proxy, with the job token as key.
 const agentDir = join(ROOT, "pi-agent");
 mkdirSync(agentDir, { recursive: true });
+// Models newer than the catalog of the pi in the snapshot are described here, as pi's
+// catalog describes their predecessors; the others are built in.
+const NEW_MODELS = [
+  {
+    id: "deepseek/deepseek-v4.1-flash-1214",
+    name: "DeepSeek V4.1 Flash 1214",
+    api: "openai-completions",
+    reasoning: true,
+    thinkingLevelMap: { off: "none", minimal: null, low: "low", medium: null, high: "high", xhigh: null, max: "max" },
+    input: ["text", "image"],
+    cost: { input: 0.15, output: 0.6, cacheRead: 0.003, cacheWrite: 0 }, // dollars per million tokens, off-peak
+    contextWindow: 1048576,
+    maxTokens: 384000,
+    compat: { thinkingFormat: "openrouter", supportsStrictMode: true, sendSessionAffinityHeaders: true, requiresReasoningContentOnAssistantMessages: true },
+  },
+];
 writeFileSync(
   join(agentDir, "models.json"),
-  JSON.stringify({ providers: { openrouter: { baseUrl: `${job.api}/api/llm/v1`, apiKey: "$SURVEY_JOB_TOKEN" } } }),
+  JSON.stringify({ providers: { openrouter: { baseUrl: `${job.api}/api/llm/v1`, apiKey: "$SURVEY_JOB_TOKEN", models: NEW_MODELS } } }),
 );
 
 // `ghapi <path>`: the GitHub REST API through the site, which adds its token.
@@ -75,7 +94,18 @@ writeFileSync(
   { mode: 0o755 },
 );
 
+// Only in a sandbox: elsewhere the checkouts are somebody's working copies.
+const SOURCES = join(ROOT, "sources");
+if (ROOT === "/opt/survey") {
+  queue.push({ type: "status", message: "Updating Mathlib and the other libraries to their newest versions." });
+  await refreshSources(SOURCES, job.api, token);
+}
+const sources = await sourceVersions(SOURCES);
+
 const cwd = prepareWorkspace(ROOT, linksTo(join(ROOT, "sources")));
+const paper = job.query.length < 120 ? arxivId(job.query) : null;
+const numbering = paper ? await paperNumbering(paper) : null;
+if (numbering) writeFileSync(join(cwd, "scratch", "numbering.txt"), numbering.join("\n") + "\n");
 const env: NodeJS.ProcessEnv = {
   ...process.env,
   PATH: `${bin}:${process.env.PATH}`,
@@ -98,7 +128,7 @@ try {
   });
   clearInterval(timer);
   await flush();
-  await post(`/api/jobs/${job.id}/finish`, { report: r.report, graph: r.graph ?? null });
+  await post(`/api/jobs/${job.id}/finish`, { report: r.report, graph: r.graph ?? null, sources });
 } catch (e) {
   clearInterval(timer);
   await flush();

@@ -1,718 +1,628 @@
 title: Fibered 3-manifolds and Veech groups (arXiv:2212.13320)
 summary: Leininger, Rafi, Rouse, Shinkle, Verberne. Almost none of the geometry is in Lean; a conditional arithmetic core (the Mahler-measure argument under Lehmer's conjecture) is within reach, while the headline theorems need theories that do not exist yet.
-note: This report was produced by the survey agent on 10 December 2026 as a light investigation, for $0.03, searching Mathlib, Tau Ceti, Lean Pool, Formal Papers, Palomar and Formal Conjectures. It is shown as the agent wrote it and has not been checked by hand.
+note: This report was produced by the survey agent as a light investigation, for $0.04. It is shown as the agent wrote it; we checked that the theorem numbers match the paper, and nothing else by hand.
+date: 2026-12-17
+level: Light
+query: https://arxiv.org/abs/2212.13320
+sources: [{"name":"Mathlib","repo":"leanprover-community/mathlib4","sha":"863b4fa6ef1ceaa4cc239a10006b71955bb73dcd","date":"2026-12-16T22:31:33.000Z"},{"name":"Tau Ceti","repo":"TauCetiProject/TauCeti","sha":"3950d3e65adecfd7c8ff05aa7e8f406370c30566","date":"2026-12-16T22:36:01.000Z"},{"name":"Lean Pool","repo":"LeanPool/lean-pool","sha":"a864a6194e66b814518e0100f6bb29105097700e","date":"2026-12-16T23:07:43.000Z"},{"name":"Formal Papers","repo":"google-deepmind/formal-papers","sha":"6fbdced1be1cb1154052f19f5ca64052e32dc819","date":"2026-12-11T15:53:08.000Z"}]
 order: 1
 ---
 # Formalization survey: Fibered 3-manifolds and Veech groups
 
-Source: arXiv:2212.13320, Christopher J. Leininger, Kasra Rafi, Nicholas Rouse, Emily Shinkle, Yvon Verberne. Text used: TeX source (`main.tex`, unpacked from `https://arxiv.org/e-print/2212.13320`). Date of survey: 2026-12-10. Checkouts: Mathlib `31ce06eaa`, Tau Ceti `9226c72a60`, Lean Pool `e1cc9f2f6`, Formal Papers `7308d778f`, Formal Conjectures `e45e048`.
+Source: arXiv:2212.13320v3, Christopher J. Leininger, Kasra Rafi, Nicholas Rouse, Emily Shinkle, Yvon Verberne. Text used: TeX source `main.tex` from the arXiv e-print (v3).  
+Date of survey: 2026-12-17. Mathlib version surveyed: commit `863b4fa` (Lean `v4.37.0`). Also searched: TauCeti `3950d3e65`, Lean Pool `a864a6194`, Formal Papers PaperLib `6fbdced1b` (per-period checkouts e.g. formal-papers-2022 `a21e820`, formal-papers-2017 `292364b`), Formal Conjectures `a7990fd`.
 
 ## 1. What the paper proves
 
-- **Thm 1.3** (`T:locally finite parabolics`, `main.tex:160`): assuming Lehmer's conjecture, the set of rational points $\bar\alpha\in F_{\mathbb{Q}}$ for which $\mathrm{Aff}_+(X_\alpha,q_\alpha)$ contains a parabolic element is discrete in the fibered face $F$.
-- **Thm 1.4** (`T:lonely leaves`, `main.tex:174`): for every $\alpha\in F-F_{\mathbb{Q}}$ and every leaf $S_\alpha$, the abelian group $H_\alpha^{\mathrm{Aff}}$ has finite index in $\mathrm{Aff}_+(X_\alpha,q_\alpha)$.
-- **Thm 5.1** (`T:finite parabolics`, `main.tex:454`): if $1$ is the only accumulation point of $\{\lambda(f_\alpha)\}$, then, assuming Lehmer, only finitely many $\bar\alpha\in F_{\mathbb{Q}}$ have a parabolic in $\mathrm{Aff}_+$.
-- **Thm 5.2** (`T:non-orientable`, `main.tex:469`): for the orientation double cover of a non-orientable fibered 3-manifold, the same parabolic set is discrete in $F^\tau$, without assuming Lehmer.
-- **Lemma 4.1** (`L:Hironaka finite`, `main.tex:345`): in the explicit Hironaka cone, every sequence of distinct integral classes has $\lambda(f_\alpha)\to1$.
-- **Section 6** (`main.tex:493`–`main.tex:628`): six results constructing a compact flow-complete subsurface $Z$, proving bounded geometry of the leaf-wise quadratic differentials, and deducing that uniformly quasi-conformal affine maps have eventually constant subsequences, that $H_\alpha^{\mathrm{Aff}}$ has finite index in $\mathrm{Saff}$, and that $\mathrm{Aff}_+=\mathrm{Saff}$.
+- **Theorem 1.3** (`T:locally finite parabolics`, `main.tex:160`): for a fibered face $F$ of an orientable fibered hyperbolic 3-manifold, assuming Lehmer's Conjecture, the set of rational points $\bar\alpha\in F_{\mathbb Q}$ whose Veech group contains a parabolic element is discrete in $F$.
+- **Theorem 1.4** (`T:lonely leaves`, `main.tex:174`): if $F$ is a fibered face of a closed orientable fibered hyperbolic 3-manifold, then for every non-rational $\alpha\in F-F_{\mathbb Q}$ and every leaf $S_\alpha$ of $\mathcal F_\alpha$, the abelian group $H_\alpha^{\mathrm{Aff}}$ has finite index in $\mathrm{Aff}_+(X_\alpha,q_\alpha)$.
+- **Secondary refinements**: Theorem 4.2 (`T:finite parabolics`, `main.tex:454`) gives finiteness under a stronger entropy-accumulation hypothesis; Theorem 4.3 (`T:non-orientable`, `main.tex:469`) removes Lehmer's Conjecture on the $\tau^*$-fixed part of the orientation double cover, using Schinzel's theorem.
 
 ## 2. Verdict
 
-The number-theoretic skeleton of Theorem 1.3 is close to Mathlib: Mahler measure, Descartes' rule of signs, and totally real number fields all exist ([`Mathlib/Analysis/Polynomial/MahlerMeasure.lean:81`](https://github.com/leanprover-community/mathlib4/blob/31ce06eaadf4a200c0e1407c5f10953cf606b8f8/Mathlib/Analysis/Polynomial/MahlerMeasure.lean#L81), [`Mathlib/Algebra/Polynomial/RuleOfSigns.lean:345`](https://github.com/leanprover-community/mathlib4/blob/31ce06eaadf4a200c0e1407c5f10953cf606b8f8/Mathlib/Algebra/Polynomial/RuleOfSigns.lean#L345), [`Mathlib/NumberTheory/NumberField/InfinitePlace/TotallyRealComplex.lean:47`](https://github.com/leanprover-community/mathlib4/blob/31ce06eaadf4a200c0e1407c5f10953cf606b8f8/Mathlib/NumberTheory/NumberField/InfinitePlace/TotallyRealComplex.lean#L47)), while Schinzel's theorem is missing. Everything geometric is missing: Veech groups, quadratic differentials, pseudo-Anosov maps, the Thurston norm and fibered cones, the Teichmüller polynomial, and Teichmüller theory of infinite-type surfaces; Tau Ceti supplies only the ambient fibered/hyperbolic 3-manifold and mapping-class-group language. A conditional algebraic core is a few weeks of work, Theorem 1.3 with the geometric interface is months, and the full paper is a multi-year research program.
+Almost none of the geometric theory needed by the paper exists in Mathlib or the core libraries: only Mahler measure (Mathlib, class A), the Lehmer statement (Formal Conjectures, statement only), trace-field/totally-real definitions, and closed-surface Teichmüller/mapping-class fragments are reusable; pseudo-Anosov and Teichmüller developments exist only in AI-generated unreviewed repositories outside the core libraries. Both main theorems are class E and need a whole theory built first. A conditional core assuming the cited deep theorems is roughly a 25–70 day project (6k–15k lines), while a full formalization from Mathlib is a multi-month to multi-year project (60k–200k+ lines).
 
 ## 3. Prior-art table
 
-| Label (source:line) | Statement | Depends on | Proved or cited | Class | Statable in Lean? | Evidence |
+| Label (file:line) | Statement | Depends on | Proved or cited | Class (A–E) | Can it be stated in Lean? | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| Def 3.3 Mahler measure (`main.tex:299`) | $\mathcal{M}(p)=\lvert a_0\rvert\prod_i\max(1,\lvert\gamma_i\rvert)$ | — | defined | **A** | now | [`Mathlib/Analysis/Polynomial/MahlerMeasure.lean:81`](https://github.com/leanprover-community/mathlib4/blob/31ce06eaadf4a200c0e1407c5f10953cf606b8f8/Mathlib/Analysis/Polynomial/MahlerMeasure.lean#L81), `:226`; [`Mathlib/NumberTheory/MahlerMeasure.lean:42`](https://github.com/leanprover-community/mathlib4/blob/31ce06eaadf4a200c0e1407c5f10953cf606b8f8/Mathlib/NumberTheory/MahlerMeasure.lean#L42) |
-| Conj 3.4 Lehmer (`main.tex:309`) | There is $\mu>1$ with $\mathcal{M}(p)\ge\mu$ for every integer $p$ having a non-root-of-unity root | Mahler | assumed | **E** | now | statement only: [`FormalConjectures/Wikipedia/LehmerMahlerMeasureProblem.lean:58`](https://github.com/google-deepmind/formal-conjectures/blob/e45e0484418a66ec3bf9a9abcf36a5aa40fd7268/FormalConjectures/Wikipedia/LehmerMahlerMeasureProblem.lean#L58); [`LeanPool/projects/lehmer-e10.yaml:2`](https://github.com/LeanPool/lean-pool/blob/e1cc9f2f6ed63d47282e428d04ea84c9bd4b74e8/LeanPool/projects/lehmer-e10.yaml#L2) |
-| Thm 3.5 Schinzel (`main.tex:315`) | Totally real minimal polynomial not $0,\pm1$ has $\mathcal{M}(p)\ge((1+\sqrt5)/2)^{\deg p/2}$ | Mahler | cited | **E** | now | not in Mathlib; Palomar has only Hypothesis H (`https://palomar-registry.org/entry?id=PALOMAR-2026-11-28-000092&version=1`); [`FormalConjectures/Wikipedia/Schinzel.lean:17`](https://github.com/google-deepmind/formal-conjectures/blob/e45e0484418a66ec3bf9a9abcf36a5aa40fd7268/FormalConjectures/Wikipedia/Schinzel.lean#L17) is a false friend |
-| Descartes bound (`main.tex:439`) | An $N$-term polynomial has at most $2N-2$ real roots | — | cited | **A** | now | [`Mathlib/Algebra/Polynomial/RuleOfSigns.lean:49`](https://github.com/leanprover-community/mathlib4/blob/31ce06eaadf4a200c0e1407c5f10953cf606b8f8/Mathlib/Algebra/Polynomial/RuleOfSigns.lean#L49), `:345` |
-| Trace field (`main.tex:275`) | Subfield of $\mathbb{C}$ generated by the traces of the Veech group | Veech group | defined | **E** | after definitions | [`Mathlib/LinearAlgebra/Matrix/ProjectiveSpecialLinearGroup.lean:36`](https://github.com/leanprover-community/mathlib4/blob/31ce06eaadf4a200c0e1407c5f10953cf606b8f8/Mathlib/LinearAlgebra/Matrix/ProjectiveSpecialLinearGroup.lean#L36); no trace-field declaration in Mathlib |
-| Thm 3.1 Hubert–Lanneau (`main.tex:275`) | A nonelementary Veech group with a parabolic has totally real trace field | trace field, Veech | cited | **E** | needs a theory | [`Mathlib/NumberTheory/NumberField/InfinitePlace/TotallyRealComplex.lean:47`](https://github.com/leanprover-community/mathlib4/blob/31ce06eaadf4a200c0e1407c5f10953cf606b8f8/Mathlib/NumberTheory/NumberField/InfinitePlace/TotallyRealComplex.lean#L47); no formalization found |
-| Thm 3.2 McMullen (`main.tex:282`) | Trace field of a Veech group containing a pseudo-Anosov $f$ is $\mathbb{Q}(\lambda(f)+\lambda(f)^{-1})$ | trace field, pseudo-Anosov | cited | **E** | needs a theory | no pseudo-Anosov/stretch-factor declaration in Mathlib or Tau Ceti |
-| Thm 2.1 Thurston (`main.tex:197`) | Fibered classes are integral points of finitely many polyhedral cones; Thurston norm is linear on each and equals $-\chi$ of the fiber | fibered 3-manifold | cited | **E** | needs a theory | [`TauCeti/AlgebraicTopology/Singular/MinimalGenus.lean:45`](https://github.com/TauCetiProject/TauCeti/blob/9226c72a60ba8620de520d1c88df8581ec8e8077/TauCeti/AlgebraicTopology/Singular/MinimalGenus.lean#L45) (minimal genus only); [`TauCeti/Geometry/Manifold/Foliation/EulerClass.lean:330`](https://github.com/TauCetiProject/TauCeti/blob/9226c72a60ba8620de520d1c88df8581ec8e8077/TauCeti/Geometry/Manifold/Foliation/EulerClass.lean#L330) |
-| Thm 2.2 Fried (`main.tex:203`) | Fibered cone with continuous convex homogeneous entropy $\mathfrak h$, $\mathfrak h(\alpha)=\log\lambda(f_\alpha)$ | Thurston cone | cited | **E** | needs a theory | no formalization found |
-| Thm 2.3 McMullen (`main.tex:220`) | $\lambda(f_\alpha)$ is the largest-modulus root of $\Theta_{\mathcal{C}}^\alpha$ | Fried | cited | **E** | needs a theory | `https://github.com/FawadHa1der/theorem-atlas/blob/main/CommonGround/Verification/McMullenTeichmullerPolynomialDilatationBridge.lean` is vacuous Nat arithmetic, a false friend |
-| Cor 2.5 asymptotics (`main.tex:229`) | $\lvert\chi(S_{\alpha_n})\rvert\to\infty$ and $\log\lambda(f_{\alpha_n})\asymp1/\lvert\chi(S_{\alpha_n})\rvert$ off $\partial\mathcal C$ | Teichmüller polynomial | cited | **E** | needs a theory | no formalization found |
-| Veech group (`main.tex:261`) | $D_\alpha(\mathrm{Aff}_+(X_\alpha,q_\alpha))\subset\mathrm{GL}_2^+(\mathbb R)/\pm I$ | quadratic differential | defined | **E** | needs a theory | `https://github.com/AxiomMath/paucity/blob/main/Paucity/Defs/Lat.lean` treats the property as an opaque predicate; IETFree `https://palomar-registry.org/entry?id=PALOMAR-2026-11-09-000010&version=1` is Rauzy–Veech theory, a different subject |
-| Pseudo-Anosov (`main.tex:136`) | Homeomorphism with transverse measured foliations stretched by $\lambda,\lambda^{-1}$ | measured foliations | defined | **E** | needs a theory | [`PaperLib/Topology/SurfaceMappingClass/DehnTwist.lean:10`](https://github.com/google-deepmind/formal-papers/blob/7308d778fb017668cbed66cd6ebb2cd693f6d181/PaperLib/Topology/SurfaceMappingClass/DehnTwist.lean#L10), [`PaperLib/Topology/SurfaceMappingClass/TeichmullerSpace.lean:1263`](https://github.com/google-deepmind/formal-papers/blob/7308d778fb017668cbed66cd6ebb2cd693f6d181/PaperLib/Topology/SurfaceMappingClass/TeichmullerSpace.lean#L1263); no pseudo-Anosov definition |
-| Fibered hyperbolic 3-manifold (`main.tex:148`) | Closed orientable 3-manifold fibering over $S^1$ with a hyperbolic metric | mapping torus, hyperbolic metric | defined | **B** | now | [`TauCeti/Topology/MappingTorus/Basic.lean:340`](https://github.com/TauCetiProject/TauCeti/blob/9226c72a60ba8620de520d1c88df8581ec8e8077/TauCeti/Topology/MappingTorus/Basic.lean#L340), `:354`; [`TauCeti/Geometry/Manifold/Riemannian/Hyperbolic.lean:70`](https://github.com/TauCetiProject/TauCeti/blob/9226c72a60ba8620de520d1c88df8581ec8e8077/TauCeti/Geometry/Manifold/Riemannian/Hyperbolic.lean#L70) |
-| Lemma 6.1 (`main.tex:493`) | Compact $Z\subset S_\alpha$ with $M=\bigcup_{s\in[0,1]}\psi_s^\alpha(Z)$ | leaf foliation | proved | **E** | needs a theory | [`TauCeti/Geometry/Manifold/Foliation/EulerClass.lean:330`](https://github.com/TauCetiProject/TauCeti/blob/9226c72a60ba8620de520d1c88df8581ec8e8077/TauCeti/Geometry/Manifold/Foliation/EulerClass.lean#L330) (foliations only, no leafwise $q$) |
-| Cor 6.2 (`main.tex:513`) | $S_\alpha=\bigcup_{h\in H_\alpha^{\mathrm{Aff}}[0,1]}h(Z)$ | Lemma 6.1 | proved | **E** | needs a theory | no formalization found |
-| Cor 6.3 (`main.tex:524`) | Uniform saddle-connection bound, bounded cone angles, completeness | Cor 6.2 | proved | **E** | needs a theory | no quadratic-differential formalization in Mathlib |
-| Prop 6.4 (`main.tex:553`) | Uniformly quasi-conformal affine sequence has eventually constant subsequence after $H_\alpha^{\mathrm{Aff}}[0,1]$ | Cor 6.3 | proved | **E** | needs a theory | no quasi-conformal compactness theorem found |
-| Prop 6.5 (`main.tex:561`) | $H_\alpha^{\mathrm{Aff}}$ has finite index in $\mathrm{Saff}$ | Prop 6.4 | proved | **E** | needs a theory | no formalization found |
-| Prop 6.6 (`main.tex:628`) | $\mathrm{Aff}_+=\mathrm{Saff}$ | Prop 6.5 | proved | **E** | needs a theory | no formalization found |
-| Thm 1.3 (`main.tex:160`) | Parabolic locus is discrete in $F$ under Lehmer | Lehmer, 3.1, 3.2, 2.5, Descartes, Mahler | proved | **E** | needs a theory | Mahler/RuleOfSigns/IsTotallyReal exist; geometry does not |
-| Thm 5.1 (`main.tex:454`) | Finitely many parabolic points under the accumulation hypothesis | Thm 1.3 | proved | **E** | needs a theory | no formalization found |
-| Lemma 4.1 (`main.tex:345`) | $\lambda(f_\alpha)\to1$ in the Hironaka cone | Thm 2.3 | proved | **E** | after definitions | polynomial core is elementary ([`Mathlib/Algebra/Polynomial/RuleOfSigns.lean:345`](https://github.com/leanprover-community/mathlib4/blob/31ce06eaadf4a200c0e1407c5f10953cf606b8f8/Mathlib/Algebra/Polynomial/RuleOfSigns.lean#L345)) |
-| Thm 5.2 (`main.tex:469`) | Parabolic locus discrete on $F^\tau$ without Lehmer | Schinzel, Liecht–Strenner, Thm 1.3 method | proved | **E** | needs a theory | no formalization found |
-| Liecht–Strenner Thm 1.10 (`main.tex:475`) | Stretch-factor minimal polynomial of a non-orientable fibration has no unit-circle roots | pseudo-Anosov | cited | **E** | needs a theory | no formalization found |
-| Thm 1.4 (`main.tex:174`) | $H_\alpha^{\mathrm{Aff}}$ has finite index in $\mathrm{Aff}_+$ for all non-rational $\alpha$ | Prop 6.5, Prop 6.6 | proved | **E** | needs a theory | no infinite-type Teichmüller theory in Mathlib |
+| Definition of Mahler measure (`main.tex:295`, Def 2.12) | For $p(x)=a_0\prod(x-\gamma_i)\in\mathbb C[x]$, $\mathcal M(p)=\lvert a_0\rvert\prod\max(1,\lvert\gamma_i\rvert)$. | — | Defined in paper | A | can be stated today | [`Mathlib/Analysis/Polynomial/MahlerMeasure.lean:84`](https://github.com/leanprover-community/mathlib4/blob/863b4fa6ef1ceaa4cc239a10006b71955bb73dcd/Mathlib/Analysis/Polynomial/MahlerMeasure.lean#L84), root formula at `:229`; also [`TauCeti/NumberTheory/Height/MahlerMeasure.lean:66`](https://github.com/TauCetiProject/TauCeti/blob/3950d3e65adecfd7c8ff05aa7e8f406370c30566/TauCeti/NumberTheory/Height/MahlerMeasure.lean#L66), [`FormalConjectures/Wikipedia/LehmerMahlerMeasureProblem.lean:38`](https://github.com/google-deepmind/formal-conjectures/blob/a7990fd952c136995473b4196aeb42fbe4eed81b/FormalConjectures/Wikipedia/LehmerMahlerMeasureProblem.lean#L38) |
+| Conjecture 2.13 (`conj:Lehmer`, `main.tex:309`) | There is $\mu>1$ such that every $p\in\mathbb Z[x]$ with a root not a root of unity has $\mathcal M(p)\ge\mu$. | Mahler measure | Conjecture (assumed) | E | can be stated today | Statement only, with `sorry`, at [`FormalConjectures/Wikipedia/LehmerMahlerMeasureProblem.lean:49`](https://github.com/google-deepmind/formal-conjectures/blob/a7990fd952c136995473b4196aeb42fbe4eed81b/FormalConjectures/Wikipedia/LehmerMahlerMeasureProblem.lean#L49)–`:58`; equivalence with $M(f)>1$ uses Kronecker ([`TauCeti/NumberTheory/Height/MahlerMeasure.lean:157`](https://github.com/TauCetiProject/TauCeti/blob/3950d3e65adecfd7c8ff05aa7e8f406370c30566/TauCeti/NumberTheory/Height/MahlerMeasure.lean#L157)) |
+| Theorem 2.14 (`T:Schinzel`, `main.tex:315`) | For a minimal polynomial of an algebraic integer $\notin\{0,\pm1\}$ with all roots real, $\mathcal M(p)\ge((1+\sqrt5)/2)^{\deg(p)/2}$. | Mahler measure | Cited from Schinzel | E | can be stated today | Not found in Mathlib, TauCeti, PaperLib, Formal Conjectures, Palomar, or GitHub code search; related Palomar entries are Smyth's non-reciprocal theorem, a different statement |
+| Theorem 2.1 (`T:Thurston cone`, `main.tex:197`) | Fibered cones and the Thurston norm on $H^1(M_f)$ with $\lVert\alpha\rVert_T=-\chi(S_\alpha)$. | — | Cited from Thurston | E | needs a whole theory built first | TauCeti has mapping tori and a minimal-genus/Thurston-norm discussion, but not the theorem: [`TauCeti/Topology/VirtuallyFibered.lean:51`](https://github.com/TauCetiProject/TauCeti/blob/3950d3e65adecfd7c8ff05aa7e8f406370c30566/TauCeti/Topology/VirtuallyFibered.lean#L51), [`TauCeti/AlgebraicTopology/Singular/MinimalGenus.lean:140`](https://github.com/TauCetiProject/TauCeti/blob/3950d3e65adecfd7c8ff05aa7e8f406370c30566/TauCeti/AlgebraicTopology/Singular/MinimalGenus.lean#L140) |
+| Theorem 2.2 (`T:Fried cone`, `main.tex:203`) | A fibered cone and continuous convex homogeneous entropy function $\mathfrak h$ on it. | Thurston cone | Cited from Fried | E | needs a whole theory built first | Not found in local libraries or Palomar |
+| Theorem 2.3 (`T:Teich poly`, `main.tex:220`) | For $\alpha\in\mathcal C_{\mathbb Z}$, the stretch factor is the largest-modulus root of the specialized Teichmüller polynomial. | Fried cone | Cited from McMullen | E | needs a whole theory built first | No Teichmüller polynomial found in Mathlib, TauCeti, PaperLib, Palomar, or GitHub Lean search |
+| Corollary 2.4 (`main.tex:225`, unlabelled) | $\alpha\mapsto\lVert\alpha\rVert_T\mathfrak h(\alpha)$ is continuous and constant on rays. | Thurston cone, Fried cone | Cited/observed by McMullen | E | needs a whole theory built first | Not found |
+| Corollary 2.5 (`C:asymptotics`, `main.tex:229`) | Distinct integral classes in the cone have $\lvert\chi(S_{\alpha_n})\rvert\to\infty$, and away from $\partial\mathcal C$, $\log\lambda\asymp 1/\lvert\chi\rvert\to0$. | Cor 2.4, Thurston cone | Cited from McMullen | E | needs a whole theory built first | Not found |
+| Theorem 2.9 (`theorem: totally real trace field if parabolics`, `main.tex:275`) | If a nonelementary Veech group contains a parabolic element, its trace field is totally real. | — | Cited from Hubert–Lanneau | E | needs a whole theory built first | Trace field and totally real are definable/available: [`PaperLib/FieldTheory/IntermediateField/FinGenExtension.lean:292`](https://github.com/google-deepmind/formal-papers/blob/6fbdced1be1cb1154052f19f5ca64052e32dc819/PaperLib/FieldTheory/IntermediateField/FinGenExtension.lean#L292), [`Mathlib/NumberTheory/NumberField/InfinitePlace/TotallyRealComplex.lean:49`](https://github.com/leanprover-community/mathlib4/blob/863b4fa6ef1ceaa4cc239a10006b71955bb73dcd/Mathlib/NumberTheory/NumberField/InfinitePlace/TotallyRealComplex.lean#L49); the Veech-group theorem is absent |
+| Theorem 2.10 (`T:pA trace generates`, `main.tex:282`) | For a Veech group containing a pseudo-Anosov, the trace field is $\mathbb Q(\lambda(f)+\lambda(f)^{-1})$. | — | Cited from McMullen / Kenyon–Smillie | E | needs a whole theory built first | Same trace-field definition available; no Veech-group formalization found |
+| Lemma 3.1 (`L:Hironaka finite`, `main.tex:345`) | In the braid $\sigma_1\sigma_2^{-1}$ example, $\lambda(f_{\alpha_n})\to1$ for every sequence of distinct integral classes. | Teich poly, Fried cone | Proved in paper | E | needs a whole theory built first | Braid mapping torus and Teichmüller polynomial not found |
+| Theorem 4.2 (`T:finite parabolics`, `main.tex:454`) | Under uniqueness of the accumulation point $1$ of stretch factors, assuming Lehmer, only finitely many rational points give parabolics. | Trace-field theorems, Teich poly, Mahler, Lehmer | Proved in paper | E | needs a whole theory built first | Not found |
+| Theorem 4.3 (`T:non-orientable`, `main.tex:469`) | On the $\tau^*$-fixed part of the orientation double cover, parabolic rational points are discrete without assuming Lehmer. | Trace-field theorems, Teich poly, Schinzel, Mahler | Proved in paper | E | needs a whole theory built first | Not found |
+| Lemma 5.1 (`L:compact flow`, `main.tex:493`) | For $\alpha\in F-F_{\mathbb Q}$ there is a compact subsurface $Z\subset S_\alpha$ with $M=\bigcup_{s\in[0,1]}\psi_s^\alpha(Z)$. | — | Proved in paper | E | needs a whole theory built first | No infinite-type leaf/Teichmüller flow development found |
+| Corollary 5.2 (`C:compact translates`, `main.tex:513`) | $S_\alpha=\bigcup_{h\in H_\alpha^{\mathrm{Aff}}[0,1]}h(Z)$. | Lemma 5.1 | Proved in paper | E | needs a whole theory built first | Not found |
+| Corollary 5.3 (`C:bounded geometry`, `main.tex:524`) | Uniform bounded geometry of $(X_\alpha,q_\alpha)$: saddle-connection length bound, bounded cone angles, completeness. | Cor 5.2 | Proved in paper | E | needs a whole theory built first | Not found |
+| Proposition 5.5 (`P:constant subsequences`, `main.tex:553`) | Bounded quasi-conformal distortion sequences in $\mathrm{Aff}_+(X_\alpha,q_\alpha)$ stabilize after subsequence and left multiplication by $H_\alpha^{\mathrm{Aff}}[0,1]$. | Cor 5.2, Cor 5.3 | Proved in paper | E | needs a whole theory built first | Not found; quasi-conformal compactness absent from core libraries |
+| Proposition 5.6 (`Prop:H_alphaFI`, `main.tex:561`) | $H_\alpha^{\mathrm{Aff}}$ has finite index in $\mathrm{SAff}(X_\alpha,q_\alpha)$. | Prop 5.5 | Proved in paper | E | needs a whole theory built first | Not found |
+| Proposition 5.7 (`main.tex:628`, unlabelled) | $\mathrm{Aff}_+(X_\alpha,q_\alpha)=\mathrm{SAff}(X_\alpha,q_\alpha)$. | Prop 5.6, Cor 5.3 | Proved in paper | E | needs a whole theory built first | Not found |
+| Theorem 1.3 (`T:locally finite parabolics`, `main.tex:160`) | Assuming Lehmer, parabolic rational points form a discrete set in the fibered face. | Thm 2.9, Thm 2.10, Thm 2.3, Cor 2.5, Mahler, Lehmer | Proved in paper | E | needs a whole theory built first | No formalization of the theorem found in Formal Papers (checked arXiv `2212.13320`), Palomar, or GitHub |
+| Theorem 1.4 (`T:lonely leaves`, `main.tex:174`) | For closed orientable fibered hyperbolic $M$ and $\alpha\in F-F_{\mathbb Q}$, $H_\alpha^{\mathrm{Aff}}$ has finite index in $\mathrm{Aff}_+(X_\alpha,q_\alpha)$. | Lemma 5.1, Cor 5.2, Cor 5.3, Prop 5.5, Prop 5.6, Prop 5.7 | Proved in paper | E | needs a whole theory built first | No formalization found; external AI library has pseudo-Anosov/Teichmüller pieces but no Veech groups/fibered faces |
+
+**Reusable external material (not raising the class of any row):**
+
+- Formal Papers PaperLib has `Matrix.GeneralLinearGroup.traceField` ([`PaperLib/FieldTheory/IntermediateField/FinGenExtension.lean:292`](https://github.com/google-deepmind/formal-papers/blob/6fbdced1be1cb1154052f19f5ca64052e32dc819/PaperLib/FieldTheory/IntermediateField/FinGenExtension.lean#L292)) and closed-genus `Fuchsian.TeichmullerSpace` ([`PaperLib/Topology/SurfaceMappingClass/TeichmullerSpace.lean:1263`](https://github.com/google-deepmind/formal-papers/blob/6fbdced1be1cb1154052f19f5ca64052e32dc819/PaperLib/Topology/SurfaceMappingClass/TeichmullerSpace.lean#L1263)), plus substantial surface mapping-class code.
+- TauCeti has `TauCeti.mahlerMeasure` ([`TauCeti/NumberTheory/Height/MahlerMeasure.lean:66`](https://github.com/TauCetiProject/TauCeti/blob/3950d3e65adecfd7c8ff05aa7e8f406370c30566/TauCeti/NumberTheory/Height/MahlerMeasure.lean#L66)), Kronecker's theorem (`:157`), minimal genus/Thurston-norm discussion ([`TauCeti/AlgebraicTopology/Singular/MinimalGenus.lean:140`](https://github.com/TauCetiProject/TauCeti/blob/3950d3e65adecfd7c8ff05aa7e8f406370c30566/TauCeti/AlgebraicTopology/Singular/MinimalGenus.lean#L140)), and a Descartes/Bernstein sign-variation bound ([`TauCeti/RingTheory/Polynomial/Bernstein/Interval.lean:200`](https://github.com/TauCetiProject/TauCeti/blob/3950d3e65adecfd7c8ff05aa7e8f406370c30566/TauCeti/RingTheory/Polynomial/Bernstein/Interval.lean#L200)).
+- The unreviewed, AI-generated repository `shuxuezhuyi/lean-low-dimensional-topology` at commit `32410dd4a6d25ba4f63e21e4a71680a7dfb45d85` (Lean/Mathlib v4.36.0, not registered in Palomar) contains `IsPseudoAnosov` (https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LowDimensionalTopology/Geometry/Surfaces/PseudoAnosov.lean#L25), quadratic-differential natural coordinates, Teichmüller theory, Nielsen–Thurston classification, and an `Unproved/` directory; no Veech groups, fibered faces, or Teichmüller polynomials were found. Code search reported `sorry` in external files, and the repository has 13 files under `Unproved/`.
 
 ## 4. Estimate
 
 | Scope | Lean lines | Files | Days | Agent cost | Confidence |
 | --- | --- | --- | --- | --- | --- |
-| A: number-theoretic core of Thm 1.3 (Schinzel + Descartes + Mahler + trace-field identity assumed as hypotheses) | 700–1,500 | 3–5 | 4–8 | $20–60 | Medium |
-| B: conditional Thm 1.3 with an interface for fibered cone, Teichmüller polynomial and asymptotics | 3,000–6,000 | 10–20 | 25–50 | $150–350 | Low–medium |
-| C: Theorems 1.3, 5.1, 5.2 with the Hironaka example, still assuming Thurston/Fried/McMullen | 10,000–25,000 | 40–80 | 120–240 | $2,000–5,000 | Low |
-| D: full paper, including Theorem 1.4 and Section 6 | 40,000–100,000 | 150–400 | 500–1,200 | $10,000–30,000 | Low |
+| Arithmetic-only package (Mahler measure API, Lehmer statement, Schinzel theorem, trace-field/totally-real glue) | 400–1,200 | 3–8 | 3–10 | $20–$100 | Medium |
+| Conditional core: abstract interfaces for fibered cones, stretch factors, Teichmüller polynomials, Veech/affine groups and leaves; proofs of Sections 3–5 assuming cited theorems as axioms | 6,000–15,000 | 18–40 | 25–70 | $400–$2,000 | Low |
+| Full formalization from Mathlib (all cited deep theorems proved, including Thurston/Fried/McMullen and infinite-type leaf geometry) | 60,000–200,000+ | 150–400+ | 12–36 calendar months | $15,000–$80,000+ | Low |
 
-Rows driving the estimate: A is driven by Mahler measure, Descartes and Schinzel, plus the manipulation of `minpoly` and `IsTotallyReal`; B by the Teichmüller polynomial and the asymptotics corollary; C by Theorems 2.1–2.3 and Lemma 4.1; D by Props 6.4–6.6, which require quasi-conformal compactness, bounded geometry and infinite-type surface theory. Risky rows are Schinzel (class E), the Teichmüller polynomial theorem, Lemma 6.1, and all of Section 6. The main proof is not combinatorial: apart from the polynomial argument, it is Teichmüller geometry and 3-manifold topology, exactly what Mathlib and Tau Ceti lack. Reference point: Grandis–Mauri produced about 7,300 lines in 13 files over 12 days for about $40, with 5,100 lines inherited; this paper is far from that regime because almost every definition must be built, so do not scale linearly from it.
+**Rows driving the estimate.** Theorem 2.1 (Thurston norm/fibered cones), Theorem 2.2 (Fried cone/entropy function), Theorem 2.3 (Teichmüller polynomial), and especially the infinite-type leaf machinery in Section 5 (Lemma 5.1, Corollary 5.3, Propositions 5.5–5.7). Even the conditional core needs non-trivial definitions of foliations, return-time groups, quadratic differentials on infinite-type surfaces, and affine homeomorphism groups.
+
+**Risky rows.** Theorems 2.9/2.10 and 2.3 are cited without proof, so assuming them as axioms is the only realistic conditional route. Lemma 3.1 requires a specific braid mapping torus and specialized polynomial; it is peripheral to the main theorems but still a concrete geometry/algebra project. The bounded-geometry and quasi-conformal compactness arguments driving Proposition 5.5 rely on analysis absent from Mathlib.
+
+**Reference point.** Grandis–Mauri, *Cubical sets and their site*, was about 7,300 lines in 13 files over 12 days with an AI agent (about 5,100 lines reused from an earlier project). This paper is much farther away: its core inputs are research-level low-dimensional topology and Teichmüller theory, not combinatorial algebra, and the available AI-generated low-dimensional-topology library is unreviewed and pinned to an older Mathlib.
 
 ## 5. Decisions for the researcher
 
-- **Scope A, B, C or D.** A changes the project into a number-theory formalization and avoids all geometry; B adds a large interface but still proves only a conditional statement; C and D are research programs.
-- **Assume Lehmer or formalize the conditional.** The paper already assumes Lehmer; keeping it as an explicit hypothesis costs almost nothing and makes the dependence visible. Formalizing Lehmer is impossible (open).
-- **Assume Schinzel or formalize it.** Schinzel's theorem is only class E. Formalizing it adds perhaps 400–900 lines and 4–8 days; assuming it is the cheaper and more honest option for scope A/B.
-- **Assume Thurston, Fried and McMullen, or formalize them.** Assuming them is what makes B possible. Formalizing Theorem 2.1 alone is a multi-year project and would change C/D by an order of magnitude.
-- **Define Veech groups or use an abstract predicate.** An abstract predicate (as in `AxiomMath/paucity`) makes the statements writable in days but proves only lemmas about the interface, not about quadratic differentials. This decision changes D from years to weeks and changes what is actually proved.
-- **Conventions.** The paper defines Mahler measure over $\mathbb{C}[x]$; Mathlib's analytic definition is equivalent by `mahlerMeasure_eq_leadingCoeff_mul_prod_roots`. The paper never defines "trace field" explicitly, and "generic" in Conjecture 1.1 is left informal and is not used by the theorems.
+- **Which cited theorems may be assumed.** Assuming Thurston's fibered-cone theorem, Fried's theorem, McMullen's Teichmüller-polynomial and trace-field theorems, Hubert–Lanneau, and Schinzel turns the problem into the conditional core (6k–15k lines); proving them moves to the full scope (60k–200k+ lines).
+- **Arithmetic-only vs main theorems.** Restricting to Mahler measure, Lehmer, Schinzel, and trace-field definitions is 400–1,200 lines; including Theorems 1.3 and 1.4 requires the low-dimensional topology stack.
+- **Use of external unreviewed code.** Porting `shuxuezhuyi/lean-low-dimensional-topology` from Mathlib v4.36.0 and checking its unproved/external dependencies could save substantial work on Teichmüller space and pseudo-Anosov definitions, but adds trust and maintenance risk; deciding against it increases the estimate.
+- **Handling infinite-type leaves.** Encoding $(X_\alpha,q_\alpha)$ and $H_\alpha^{\mathrm{Aff}}$ as an abstract interface is enough for a conditional statement of Theorem 1.4 but not for its proof; building actual leaves/quadratic differentials is a major theory project.
+- **Conventions.** Whether to use Mahler measure via Mathlib's analytic definition or the root product (they are proved equal), and whether derivatives of affine maps land in $\mathrm{SL}_2/\pm I$ or $\mathrm{GL}_2^+/\pm I$ (Remark 2.8), affect statement-level formalization.
 
-## 6. Search log
+## 6. Starting points for the formalization
 
-| Place | Query | Result | Finished? |
-| --- | --- | --- | --- |
-| arXiv API | `id_list=2212.13320` | title, authors, journal reference | yes |
-| arXiv e-print | `2212.13320` | tar archive with `main.tex` and three PDFs | yes |
-| Mathlib | `mahlerMeasure`, `Mahler` | [`Mathlib/Analysis/Polynomial/MahlerMeasure.lean`](https://github.com/leanprover-community/mathlib4/blob/31ce06eaadf4a200c0e1407c5f10953cf606b8f8/Mathlib/Analysis/Polynomial/MahlerMeasure.lean), [`Mathlib/NumberTheory/MahlerMeasure.lean`](https://github.com/leanprover-community/mathlib4/blob/31ce06eaadf4a200c0e1407c5f10953cf606b8f8/Mathlib/NumberTheory/MahlerMeasure.lean) | yes |
-| Mathlib | `veech`, `teichm`, `thurston`, `pseudo-anosov`, `mapping torus`, `fibered` | only Teichmüller lifts and fibered categories; no match | yes |
-| Mathlib | `Descartes`, `sign variation` | [`Mathlib/Data/List/SignVariations.lean`](https://github.com/leanprover-community/mathlib4/blob/31ce06eaadf4a200c0e1407c5f10953cf606b8f8/Mathlib/Data/List/SignVariations.lean), [`Mathlib/Algebra/Polynomial/RuleOfSigns.lean`](https://github.com/leanprover-community/mathlib4/blob/31ce06eaadf4a200c0e1407c5f10953cf606b8f8/Mathlib/Algebra/Polynomial/RuleOfSigns.lean) | yes |
-| Mathlib | `IsTotallyReal`, `traceField`, `PSL2R` | `IsTotallyReal` and `ProjectiveSpecialLinearGroup`; no trace field | yes |
-| Tau Ceti | `veech`, `teichm`, `thurston`, `pseudo-anosov`, `fibered`, `quadratic differential` | mapping torus, fibering, hyperbolic, minimal genus, foliations; no Veech/pseudo-Anosov/quadratic differential | yes |
-| Lean Pool | `projects/*.yaml`, [`candidates/decisions.jsonl`](https://github.com/LeanPool/lean-pool/blob/e1cc9f2f6ed63d47282e428d04ea84c9bd4b74e8/candidates/decisions.jsonl) for `veech`, `teichm`, `thurston`, `mahler`, `3-manifold` | `lehmer-e10`; no Veech match | yes |
-| Formal Papers (PaperLib) | `veech`, `teichm`, `thurston`, `pseudo-anosov`, `fibered`, `mahler` | `SurfaceMappingClass/TeichmullerSpace.lean`, `DehnTwist.lean`; no Veech group | yes |
-| Formal Papers (papers) | `google-deepmind/formal-papers@7308d778f-*/arxiv/2212.13320` ([`google-deepmind/formal-papers@7308d778f`](https://github.com/google-deepmind/formal-papers/tree/7308d778fb017668cbed66cd6ebb2cd693f6d181)), `rg` over `formalization.yaml` for `2212.13320`, `veech`, `leininger`, `fibered 3-manifolds` | absent; 2022 has only 2212.13300, 2212.13305, 2212.13358 | yes |
-| Formal Conjectures | `Mahler`, `Lehmer`, `Schinzel` | Lehmer statement (no proof); Schinzel is Hypothesis H, unrelated | yes |
-| Palomar API | `veech` | one entry, IETFree, `PALOMAR-2026-11-09-000010`, version 1, commit `94c4455c3243ff4229cd5e0c58af6f97879777b7` | yes |
-| Palomar API | `thurston` | binary-tree rotation (Sleator–Tarjan–Thurston), false friend | yes |
-| Palomar API | `mahler`, `schinzel`, `Lehmer`, `Mahler measure`, `totally real` | Mahler-constant and Smyth-type entries; no Schinzel totally-real theorem | yes |
-| Palomar API | `teichmuller`, `pseudo-anosov`, `fibered`, `Leininger`, `Rafi`, `Veech groups`, `fibered 3-manifolds` | no entries | yes |
-| Mathlib PRs | `gh search prs ... "Mahler measure"` | merged Mahler-measure work (#33336, #31732, etc.) | yes |
-| Mathlib PRs | `"Veech"`, `"Thurston norm"` | no relevant PRs | yes |
-| Mathlib PRs | `"Teichmuller"` | only the Teichmüller character, false friend | yes |
-| GitHub code | `"Veech group"` | `AxiomMath/paucity` (opaque predicate) | yes |
-| GitHub code | `"Thurston norm"`, `"pseudo-Anosov"` | Tau Ceti `EulerClass`/`MinimalGenus`; vacuous theorem-atlas file | yes |
-| GitHub code | `"Teichmuller polynomial"` | only Teichmüller-lift false positives | yes |
-| GitHub code | `"fibered cone"`, `"fibered face"` | HTTP 403 rate limit | **no** |
+- **Where to start.** The arithmetic side is ready: Mathlib's `Polynomial.mahlerMeasure` and `mahlerMeasure_eq_leadingCoeff_mul_prod_roots` ([`Mathlib/Analysis/Polynomial/MahlerMeasure.lean:84`](https://github.com/leanprover-community/mathlib4/blob/863b4fa6ef1ceaa4cc239a10006b71955bb73dcd/Mathlib/Analysis/Polynomial/MahlerMeasure.lean#L84), `:229`), TauCeti's algebraic Mahler measure and Kronecker theorem ([`TauCeti/NumberTheory/Height/MahlerMeasure.lean:66`](https://github.com/TauCetiProject/TauCeti/blob/3950d3e65adecfd7c8ff05aa7e8f406370c30566/TauCeti/NumberTheory/Height/MahlerMeasure.lean#L66), `:157`), Formal Conjectures' Lehmer statement ([`FormalConjectures/Wikipedia/LehmerMahlerMeasureProblem.lean:49`](https://github.com/google-deepmind/formal-conjectures/blob/a7990fd952c136995473b4196aeb42fbe4eed81b/FormalConjectures/Wikipedia/LehmerMahlerMeasureProblem.lean#L49)), PaperLib's `traceField` ([`PaperLib/FieldTheory/IntermediateField/FinGenExtension.lean:292`](https://github.com/google-deepmind/formal-papers/blob/6fbdced1be1cb1154052f19f5ca64052e32dc819/PaperLib/FieldTheory/IntermediateField/FinGenExtension.lean#L292)), and Mathlib's `NumberField.IsTotallyReal` ([`Mathlib/NumberTheory/NumberField/InfinitePlace/TotallyRealComplex.lean:49`](https://github.com/leanprover-community/mathlib4/blob/863b4fa6ef1ceaa4cc239a10006b71955bb73dcd/Mathlib/NumberTheory/NumberField/InfinitePlace/TotallyRealComplex.lean#L49)) are the immediate building blocks. Schinzel's theorem is the main missing arithmetic result.
+- **Possible shortcuts.** For Theorem 1.3, abstract the geometric inputs (Teichmüller polynomial term count, stretch factor as largest root, asymptotics, trace-field theorems) and formalize only the Descartes/Mahler contradiction. TauCeti has a Descartes sign-variation bound at [`TauCeti/RingTheory/Polynomial/Bernstein/Interval.lean:200`](https://github.com/TauCetiProject/TauCeti/blob/3950d3e65adecfd7c8ff05aa7e8f406370c30566/TauCeti/RingTheory/Polynomial/Bernstein/Interval.lean#L200), though its exact application to the root-count bound in the paper was not verified. For closed-surface foundations, PaperLib's `TeichmullerSpace` is more trustworthy than the external AI repository, but it covers closed genus $\ge2$ surfaces, not the infinite-type leaves of Theorem 1.4.
+- **Least certain.** The claim that `shuxuezhuyi/lean-low-dimensional-topology` contains no Veech/fibered-face material relies on GitHub code search, which is partial; the exact `sorry` status of its geometry files was not verified (a path-filtered code-search query returned no usable count). The Palomar absence claims rely on API keyword queries and might miss differently named entries.
+- **Gaps in the paper.** The paper's proof of Theorem 1.4 uses quasiconformal compactness and the Lie-subalgebra classification with only sketches (e.g. `main.tex:553`–`main.tex:620`), and the proof of Theorem 2.9 for quadratic differentials is only explained by a remark (`main.tex:287`–`main.tex:293`). The stretch-factor convergence Lemma 3.1 is proved explicitly, but the Teichmüller polynomial specialization itself is imported from McMullen without construction.
 
-## 7. Verification
+## 7. Search log
 
-Re-opened every cited checkout path and line with `sed -n`: [`Mathlib/Analysis/Polynomial/MahlerMeasure.lean:81`](https://github.com/leanprover-community/mathlib4/blob/31ce06eaadf4a200c0e1407c5f10953cf606b8f8/Mathlib/Analysis/Polynomial/MahlerMeasure.lean#L81), `:226`; [`Mathlib/Algebra/Polynomial/RuleOfSigns.lean:49`](https://github.com/leanprover-community/mathlib4/blob/31ce06eaadf4a200c0e1407c5f10953cf606b8f8/Mathlib/Algebra/Polynomial/RuleOfSigns.lean#L49), `:345`; [`Mathlib/NumberTheory/MahlerMeasure.lean:42`](https://github.com/leanprover-community/mathlib4/blob/31ce06eaadf4a200c0e1407c5f10953cf606b8f8/Mathlib/NumberTheory/MahlerMeasure.lean#L42), `:122`; [`Mathlib/NumberTheory/NumberField/InfinitePlace/TotallyRealComplex.lean:47`](https://github.com/leanprover-community/mathlib4/blob/31ce06eaadf4a200c0e1407c5f10953cf606b8f8/Mathlib/NumberTheory/NumberField/InfinitePlace/TotallyRealComplex.lean#L47); [`Mathlib/LinearAlgebra/Matrix/ProjectiveSpecialLinearGroup.lean:36`](https://github.com/leanprover-community/mathlib4/blob/31ce06eaadf4a200c0e1407c5f10953cf606b8f8/Mathlib/LinearAlgebra/Matrix/ProjectiveSpecialLinearGroup.lean#L36); [`FormalConjectures/Wikipedia/LehmerMahlerMeasureProblem.lean:58`](https://github.com/google-deepmind/formal-conjectures/blob/e45e0484418a66ec3bf9a9abcf36a5aa40fd7268/FormalConjectures/Wikipedia/LehmerMahlerMeasureProblem.lean#L58); [`TauCeti/Topology/MappingTorus/Basic.lean:340`](https://github.com/TauCetiProject/TauCeti/blob/9226c72a60ba8620de520d1c88df8581ec8e8077/TauCeti/Topology/MappingTorus/Basic.lean#L340), `:354`; [`TauCeti/Geometry/Manifold/Riemannian/Hyperbolic.lean:70`](https://github.com/TauCetiProject/TauCeti/blob/9226c72a60ba8620de520d1c88df8581ec8e8077/TauCeti/Geometry/Manifold/Riemannian/Hyperbolic.lean#L70); [`TauCeti/Topology/VirtuallyFibered.lean:56`](https://github.com/TauCetiProject/TauCeti/blob/9226c72a60ba8620de520d1c88df8581ec8e8077/TauCeti/Topology/VirtuallyFibered.lean#L56); [`TauCeti/Topology/Homotopy/Isotopy/MappingClassGroup.lean:130`](https://github.com/TauCetiProject/TauCeti/blob/9226c72a60ba8620de520d1c88df8581ec8e8077/TauCeti/Topology/Homotopy/Isotopy/MappingClassGroup.lean#L130); [`PaperLib/Topology/SurfaceMappingClass/TeichmullerSpace.lean:1263`](https://github.com/google-deepmind/formal-papers/blob/7308d778fb017668cbed66cd6ebb2cd693f6d181/PaperLib/Topology/SurfaceMappingClass/TeichmullerSpace.lean#L1263); [`PaperLib/Topology/SurfaceMappingClass/DehnTwist.lean:10`](https://github.com/google-deepmind/formal-papers/blob/7308d778fb017668cbed66cd6ebb2cd693f6d181/PaperLib/Topology/SurfaceMappingClass/DehnTwist.lean#L10); and the paper labels at `main.tex:143`, `160`, `174`, `197`, `203`, `220`, `229`, `275`, `282`, `299`, `309`, `315`, `345`, `454`, `469`, `493`, `513`, `524`, `553`, `561`, `628`. The Palomar entry URL returns HTTP 200. Claims removed: none. Marked unverified: the assertion that no GitHub repository formalizes a fibered cone or breaded face, because the GitHub code search for those terms was rate-limited and did not finish.
+1. **Local Mathlib/TauCeti/PaperLib searches** (`rg` for `mahlerMeasure`, `Lehmer`, `Veech`, `pseudoAnosov`, `Thurston`, `traceField`, `Teichmuller`, `QuadraticDifferential`): finished. Found Mahler measure, Kronecker, trace-field definition, totally-real definition, closed-genus Teichmüller space; no Veech groups/pseudo-Anosov in Mathlib/TauCeti/PaperLib.
+2. **Formal Papers per-period checkouts**: searched `formal-papers-*/` `formalization.yaml` and `README.md` by paper title and author names, and `ls formal-papers-2022/arxiv/2212.13320`; finished. No formalization of this paper or its main theorem found; no pseudo-Anosov/Veech paper found.
+3. **Formal Conjectures**: `rg` for `Lehmer`, `Mahler`, `Veech`, `pseudo-Anosov`; finished. Found Lehmer's conjecture statement with `sorry`, no proof; no Veech/pseudo-Anosov material.
+4. **Lean Pool**: `rg` over [`LeanPool/projects/`](https://github.com/LeanPool/lean-pool/tree/a864a6194e66b814518e0100f6bb29105097700e/LeanPool/projects) and [`LeanPool/`](https://github.com/LeanPool/lean-pool/tree/a864a6194e66b814518e0100f6bb29105097700e/LeanPool) for `Lehmer`, `Veech`, `pseudo`, `fibered`, `Mahler`; finished. Found only unrelated `LehmerE10`, `classification-of-surfaces`, and generic pseudometric/mahler-compactness material.
+5. **Palomar API**: queries `Veech`, `pseudo-Anosov`, `Anosov`, `fibered`, `Thurston`, `Schinzel`, `Mahler measure`, `mapping class`, `Teichmuller`, `Lehmer`, `totally real Mahler`, `low-dimensional topology`, `shuxuezhuyi`; finished. Found one interval-exchange/Veech-adjacent entry (`PALOMAR-2026-11-09-000010`, not this paper), many Mahler/Lehmer-related entries, and no entry for this paper or for `shuxuezhuyi/lean-low-dimensional-topology`. Note: the API response reports a global total rather than a per-query count; result inspection was limited to returned entries.
+6. **GitHub code search**: queries `pseudoAnosov language:lean`, `VeechGroup language:lean`, `"Thurston norm" language:lean`, `Schinzel mahler language:lean`, `"golden ratio" mahler language:lean`, plus repo-restricted queries on `shuxuezhuyi/lean-low-dimensional-topology` (`Veech`, `fibered`, `trace field`, `mapping torus`, `Thurston`, `Affine homeomorphism`, `hyperbolic 3-manifold`, `IsPseudoAnosov`); finished. Found the external low-dimensional-topology repository and TauCeti's upstream Thurston-norm files; no Veech group or fibered-face Lean code. GitHub code search is rate-limited and index-dependent; absence is recorded as search-dependent.
+7. **Mathlib pull requests**: `search/issues` for `Veech`, `pseudo-Anosov`, `Thurston norm`, `fibered face`; finished, no matching PRs.
+8. **External repository inspection**: fetched `shuxuezhuyi/lean-low-dimensional-topology` README, `lean-toolchain`, `lakefile.toml`, commit SHA, file tree, and `PseudoAnosov.lean`; finished. It pins Lean/Mathlib v4.36.0, is AI-generated/unreviewed, and is not in the local checkouts.
+9. **Descartes/Sturm search**: `rg` in Mathlib and TauCeti for `Descartes`, `signVariations`; finished. Found Mathlib Sturm sequences and TauCeti Bernstein/Descartes material.
+
+## 8. Verification
+
+Re-opened and checked: main.tex lines for all theorem/lemma statements and labels (`main.tex:143`–`:790`); [`Mathlib/Analysis/Polynomial/MahlerMeasure.lean:57`](https://github.com/leanprover-community/mathlib4/blob/863b4fa6ef1ceaa4cc239a10006b71955bb73dcd/Mathlib/Analysis/Polynomial/MahlerMeasure.lean#L57), `:84`, `:229`; [`TauCeti/NumberTheory/Height/MahlerMeasure.lean:66`](https://github.com/TauCetiProject/TauCeti/blob/3950d3e65adecfd7c8ff05aa7e8f406370c30566/TauCeti/NumberTheory/Height/MahlerMeasure.lean#L66), `:157`; [`FormalConjectures/Wikipedia/LehmerMahlerMeasureProblem.lean:38`](https://github.com/google-deepmind/formal-conjectures/blob/a7990fd952c136995473b4196aeb42fbe4eed81b/FormalConjectures/Wikipedia/LehmerMahlerMeasureProblem.lean#L38)–`:59`; [`PaperLib/FieldTheory/IntermediateField/FinGenExtension.lean:292`](https://github.com/google-deepmind/formal-papers/blob/6fbdced1be1cb1154052f19f5ca64052e32dc819/PaperLib/FieldTheory/IntermediateField/FinGenExtension.lean#L292); [`PaperLib/Topology/SurfaceMappingClass/TeichmullerSpace.lean:1263`](https://github.com/google-deepmind/formal-papers/blob/6fbdced1be1cb1154052f19f5ca64052e32dc819/PaperLib/Topology/SurfaceMappingClass/TeichmullerSpace.lean#L1263); [`Mathlib/NumberTheory/NumberField/InfinitePlace/TotallyRealComplex.lean:49`](https://github.com/leanprover-community/mathlib4/blob/863b4fa6ef1ceaa4cc239a10006b71955bb73dcd/Mathlib/NumberTheory/NumberField/InfinitePlace/TotallyRealComplex.lean#L49); [`TauCeti/Topology/VirtuallyFibered.lean:51`](https://github.com/TauCetiProject/TauCeti/blob/3950d3e65adecfd7c8ff05aa7e8f406370c30566/TauCeti/Topology/VirtuallyFibered.lean#L51); [`TauCeti/AlgebraicTopology/Singular/MinimalGenus.lean:140`](https://github.com/TauCetiProject/TauCeti/blob/3950d3e65adecfd7c8ff05aa7e8f406370c30566/TauCeti/AlgebraicTopology/Singular/MinimalGenus.lean#L140); [`TauCeti/RingTheory/Polynomial/Bernstein/Interval.lean:200`](https://github.com/TauCetiProject/TauCeti/blob/3950d3e65adecfd7c8ff05aa7e8f406370c30566/TauCeti/RingTheory/Polynomial/Bernstein/Interval.lean#L200); `shuxuezhuyi/lean-low-dimensional-topology` README/toolchain and `PseudoAnosov.lean:25` at commit `32410dd4a6d25ba4f63e21e4a71680a7dfb45d85`.
+
+Corrections made during verification: initially I treated Teichmüller space as absent outside TauCeti; corrected after finding [`PaperLib/Topology/SurfaceMappingClass/TeichmullerSpace.lean`](https://github.com/google-deepmind/formal-papers/blob/6fbdced1be1cb1154052f19f5ca64052e32dc819/PaperLib/Topology/SurfaceMappingClass/TeichmullerSpace.lean) and the external low-dimensional-topology repository. Unverified or removed claims: exact `sorry` count inside `shuxuezhuyi` geometry files (not established), and any claim of complete absence from GitHub search (recorded as search-dependent). Palomar entry `PALOMAR-2026-12-14-000028` was inspected only at the abstract/theorem-name level and does not contain Schinzel's theorem for totally real algebraic integers.
 
 ```survey-graph
 {
  "nodes": [
   {
-   "id": "mahler",
-   "label": "Def 3.3 (Mahler measure)",
+   "id": "D:mahler",
+   "label": "Def 2.12 (Mahler measure)",
    "kind": "definition",
-   "statement": "For $p(x)=a_0\\prod_i(x-\\gamma_i)\\in\\mathbb{C}[x]$, $\\mathcal{M}(p)=|a_0|\\prod_i\\max(1,|\\gamma_i|)$.",
+   "statement": "For $p(x)=a_0\\prod_i(x-\\gamma_i)\\in\\mathbb C[x]$, $\\mathcal M(p)=|a_0|\\prod_i\\max(1,|\\gamma_i|)$.",
    "status": "A",
-   "provedInPaper": true,
+   "proved_in_paper": false,
    "statable": "now",
-   "source": "main.tex:299",
+   "source": "main.tex:295",
    "evidence": [
     {
      "text": "Polynomial.mahlerMeasure",
-     "ref": "https://github.com/leanprover-community/mathlib4/blob/31ce06eaadf4a200c0e1407c5f10953cf606b8f8/Mathlib/Analysis/Polynomial/MahlerMeasure.lean#L81"
+     "ref": "https://github.com/leanprover-community/mathlib4/blob/863b4fa6ef1ceaa4cc239a10006b71955bb73dcd/Mathlib/Analysis/Polynomial/MahlerMeasure.lean#L84"
     },
     {
      "text": "mahlerMeasure_eq_leadingCoeff_mul_prod_roots",
-     "ref": "https://github.com/leanprover-community/mathlib4/blob/31ce06eaadf4a200c0e1407c5f10953cf606b8f8/Mathlib/Analysis/Polynomial/MahlerMeasure.lean#L226"
+     "ref": "https://github.com/leanprover-community/mathlib4/blob/863b4fa6ef1ceaa4cc239a10006b71955bb73dcd/Mathlib/Analysis/Polynomial/MahlerMeasure.lean#L229"
     },
     {
-     "text": "one_le_mahlerMeasure_of_ne_zero for integer polynomials",
-     "ref": "https://github.com/leanprover-community/mathlib4/blob/31ce06eaadf4a200c0e1407c5f10953cf606b8f8/Mathlib/NumberTheory/MahlerMeasure.lean#L42"
+     "text": "TauCeti.mahlerMeasure",
+     "ref": "https://github.com/TauCetiProject/TauCeti/blob/3950d3e65adecfd7c8ff05aa7e8f406370c30566/TauCeti/NumberTheory/Height/MahlerMeasure.lean#L66"
+    },
+    {
+     "text": "Formal Conjectures root-product definition",
+     "ref": "https://github.com/google-deepmind/formal-conjectures/blob/a7990fd952c136995473b4196aeb42fbe4eed81b/FormalConjectures/Wikipedia/LehmerMahlerMeasureProblem.lean#L38"
     }
    ]
   },
   {
-   "id": "lehmer",
-   "label": "Conj 3.4 (Lehmer)",
+   "id": "C:lehmer",
+   "label": "Conj 2.13 (Lehmer)",
    "kind": "conjecture",
-   "statement": "There is $\\mu>1$ such that every $p\\in\\mathbb{Z}[x]$ with a root not a root of unity has $\\mathcal{M}(p)\\ge\\mu$.",
+   "statement": "There is $\\mu>1$ such that every $p\\in\\mathbb Z[x]$ with a root not a root of unity has $\\mathcal M(p)\\ge\\mu$.",
    "status": "E",
-   "provedInPaper": false,
+   "proved_in_paper": false,
    "statable": "now",
    "source": "main.tex:309",
-   "note": "The paper assumes Lehmer; Formal Conjectures only states it, so this is E despite the statement being available.",
    "evidence": [
     {
-     "text": "LehmerMahlerMeasureProblem.lehmer_mahler_measure_problem (statement only, sorry)",
-     "ref": "https://github.com/google-deepmind/formal-conjectures/blob/e45e0484418a66ec3bf9a9abcf36a5aa40fd7268/FormalConjectures/Wikipedia/LehmerMahlerMeasureProblem.lean#L58"
-    },
-    {
-     "text": "Lean Pool project lehmer-e10 computes M(L) but does not prove Lehmer",
-     "ref": "https://github.com/LeanPool/lean-pool/blob/e1cc9f2f6ed63d47282e428d04ea84c9bd4b74e8/LeanPool/projects/lehmer-e10.yaml#L2"
+     "text": "LehmerMahlerMeasureProblem.lehmer_mahler_measure_problem (statement with sorry)",
+     "ref": "https://github.com/google-deepmind/formal-conjectures/blob/a7990fd952c136995473b4196aeb42fbe4eed81b/FormalConjectures/Wikipedia/LehmerMahlerMeasureProblem.lean#L58"
     }
-   ]
+   ],
+   "note": "Formal Conjectures has the equivalent statement 1 < lehmerConstant with no proof."
   },
   {
-   "id": "schinzel",
-   "label": "Thm 3.5 (Schinzel)",
-   "kind": "cited",
-   "statement": "If $p$ is the minimal polynomial of a totally real algebraic integer not $0,\\pm1$, then $\\mathcal{M}(p)\\ge((1+\\sqrt5)/2)^{\\deg p/2}$.",
+   "id": "T:schinzel",
+   "label": "Thm 2.14 (Schinzel)",
+   "kind": "theorem",
+   "statement": "If $p$ is the minimal polynomial of an algebraic integer not in $\\{0,\\pm1\\}$ with all roots real, then $\\mathcal M(p)\\ge ((1+\\sqrt5)/2)^{\\deg(p)/2}$.",
    "status": "E",
-   "provedInPaper": false,
+   "proved_in_paper": false,
    "statable": "now",
    "source": "main.tex:315",
    "evidence": [
     {
-     "text": "not found in Mathlib",
-     "ref": "https://github.com/leanprover-community/mathlib4/tree/31ce06eaadf4a200c0e1407c5f10953cf606b8f8/Mathlib"
-    },
-    {
-     "text": "not found in Palomar; the only Schinzel entry is Hypothesis H",
-     "ref": "https://palomar-registry.org/entry?id=PALOMAR-2026-11-28-000092&version=1"
-    },
-    {
-     "text": "FormalConjectures/Wikipedia/Schinzel.lean is Hypothesis H, a false friend",
-     "ref": "https://github.com/google-deepmind/formal-conjectures/blob/e45e0484418a66ec3bf9a9abcf36a5aa40fd7268/FormalConjectures/Wikipedia/Schinzel.lean#L17"
+     "text": "Searched Mathlib, TauCeti, PaperLib, Formal Conjectures, Palomar and GitHub code search; not found",
+     "ref": "https://data.palomar-registry.org/api/v1/results?q=Schinzel"
     }
-   ]
+   ],
+   "note": "Related Schinzel names in TauCeti/Palomar refer to Hypothesis H or non-reciprocal Mahler bounds, not this theorem."
   },
   {
-   "id": "descartes",
-   "label": "Descartes bound (proof of Thm 1.3)",
-   "kind": "lemma",
-   "statement": "A polynomial with at most $N$ nonzero terms has at most $2N-2$ real roots, counted with multiplicity.",
-   "status": "A",
-   "provedInPaper": false,
-   "statable": "now",
-   "source": "main.tex:439",
-   "note": "Mathlib proves the positive-root form; the negative roots follow by applying it to P(-X). The paper cites Descartes.",
-   "evidence": [
-    {
-     "text": "Polynomial.signVariations",
-     "ref": "https://github.com/leanprover-community/mathlib4/blob/31ce06eaadf4a200c0e1407c5f10953cf606b8f8/Mathlib/Algebra/Polynomial/RuleOfSigns.lean#L49"
-    },
-    {
-     "text": "Polynomial.roots_countP_pos_le_signVariations",
-     "ref": "https://github.com/leanprover-community/mathlib4/blob/31ce06eaadf4a200c0e1407c5f10953cf606b8f8/Mathlib/Algebra/Polynomial/RuleOfSigns.lean#L345"
-    }
-   ]
-  },
-  {
-   "id": "tracefield",
-   "label": "Trace field (Sec. 3)",
-   "kind": "definition",
-   "statement": "The trace field of a Veech group is the subfield of $\\mathbb{C}$ generated by the traces of its elements.",
+   "id": "T:thurston-cone",
+   "label": "Thm 2.1 (Thurston cone)",
+   "kind": "theorem",
+   "statement": "For $M=M_f$, there are finitely many open convex polyhedral cones in $H^1(M)$ whose integral points are exactly the fibration classes, and a Thurston norm linear on each cone with $\\|\\alpha\\|_T=-\\chi(S_\\alpha)$.",
    "status": "E",
-   "provedInPaper": true,
-   "statable": "after definitions",
-   "source": "main.tex:275",
-   "note": "The paper defines it only implicitly. A definition via Subfield.closure of traces is moderate work, but all theorems about it need Veech groups.",
-   "evidence": [
-    {
-     "text": "PSL(2,R) exists",
-     "ref": "https://github.com/leanprover-community/mathlib4/blob/31ce06eaadf4a200c0e1407c5f10953cf606b8f8/Mathlib/LinearAlgebra/Matrix/ProjectiveSpecialLinearGroup.lean#L36"
-    },
-    {
-     "text": "no trace-field declaration in Mathlib",
-     "ref": "https://github.com/leanprover-community/mathlib4/tree/31ce06eaadf4a200c0e1407c5f10953cf606b8f8/Mathlib"
-    }
-   ]
-  },
-  {
-   "id": "totallyreal",
-   "label": "Thm 3.1 (Hubert-Lanneau)",
-   "kind": "cited",
-   "statement": "If a nonelementary Veech group contains a parabolic element, then its trace field is totally real.",
-   "status": "E",
-   "provedInPaper": false,
-   "statable": "needs a theory",
-   "source": "main.tex:275",
-   "evidence": [
-    {
-     "text": "NumberField.IsTotallyReal exists",
-     "ref": "https://github.com/leanprover-community/mathlib4/blob/31ce06eaadf4a200c0e1407c5f10953cf606b8f8/Mathlib/NumberTheory/NumberField/InfinitePlace/TotallyRealComplex.lean#L47"
-    },
-    {
-     "text": "no formalization found",
-     "ref": "https://palomar-registry.org"
-    }
-   ]
-  },
-  {
-   "id": "tracegen",
-   "label": "Thm 3.2 (McMullen)",
-   "kind": "cited",
-   "statement": "The trace field of a Veech group containing a pseudo-Anosov $f$ is $\\mathbb{Q}(\\lambda(f)+\\lambda(f)^{-1})$.",
-   "status": "E",
-   "provedInPaper": false,
-   "statable": "needs a theory",
-   "source": "main.tex:282",
-   "evidence": [
-    {
-     "text": "no pseudo-Anosov or stretch-factor declaration in Mathlib or Tau Ceti",
-     "ref": "https://github.com/leanprover-community/mathlib4/tree/31ce06eaadf4a200c0e1407c5f10953cf606b8f8/Mathlib"
-    }
-   ]
-  },
-  {
-   "id": "thurstoncone",
-   "label": "Thm 2.1 (Thurston)",
-   "kind": "cited",
-   "statement": "Fibered classes are the integral points of finitely many open convex polyhedral cones, and the Thurston norm is linear on each cone and equals $-\\chi$ of the dual fiber.",
-   "status": "E",
-   "provedInPaper": false,
+   "proved_in_paper": false,
    "statable": "needs a theory",
    "source": "main.tex:197",
-   "note": "Tau Ceti has minimal genus and foliations but no Thurston norm function and no fibered cone.",
    "evidence": [
     {
-     "text": "TauCeti.minimalGenus, a partial 3-manifold invariant",
-     "ref": "https://github.com/TauCetiProject/TauCeti/blob/9226c72a60ba8620de520d1c88df8581ec8e8077/TauCeti/AlgebraicTopology/Singular/MinimalGenus.lean#L45"
+     "text": "TauCeti virtually fibered notion only",
+     "ref": "https://github.com/TauCetiProject/TauCeti/blob/3950d3e65adecfd7c8ff05aa7e8f406370c30566/TauCeti/Topology/VirtuallyFibered.lean#L51"
     },
     {
-     "text": "Thurston's Euler class conjecture, stated not proved",
-     "ref": "https://github.com/TauCetiProject/TauCeti/blob/9226c72a60ba8620de520d1c88df8581ec8e8077/TauCeti/Geometry/Manifold/Foliation/EulerClass.lean#L330"
+     "text": "TauCeti minimal genus/Thurston norm discussion",
+     "ref": "https://github.com/TauCetiProject/TauCeti/blob/3950d3e65adecfd7c8ff05aa7e8f406370c30566/TauCeti/AlgebraicTopology/Singular/MinimalGenus.lean#L140"
     }
    ]
   },
   {
-   "id": "fried",
-   "label": "Thm 2.2 (Fried)",
-   "kind": "cited",
-   "statement": "There is a fibered cone $\\mathcal{C}$ whose integral classes are exactly the sections, with a continuous convex homogeneous degree $-1$ entropy function $\\mathfrak{h}$ satisfying $\\mathfrak{h}(\\alpha)=\\log\\lambda(f_\\alpha)$.",
+   "id": "T:fried-cone",
+   "label": "Thm 2.2 (Fried cone)",
+   "kind": "theorem",
+   "statement": "There is a fibered cone $\\mathcal C$ such that integral sections correspond to $\\mathcal C$, with a continuous convex homogeneous degree-(-1) function $\\mathfrak h$ matching $\\log\\lambda(f_\\alpha)$.",
    "status": "E",
-   "provedInPaper": false,
+   "proved_in_paper": false,
    "statable": "needs a theory",
    "source": "main.tex:203",
    "evidence": [
     {
-     "text": "no formalization found",
-     "ref": "https://palomar-registry.org"
+     "text": "Not found in local libraries or Palomar",
+     "ref": "https://data.palomar-registry.org/api/v1/results?q=fibered"
     }
    ]
   },
   {
-   "id": "teichpoly",
-   "label": "Thm 2.3 (McMullen)",
-   "kind": "cited",
-   "statement": "For integral $\\alpha$ in the fibered cone, the stretch factor $\\lambda(f_\\alpha)$ is the largest-modulus root of the specialization $\\Theta_{\\mathcal{C}}^\\alpha(t)$ of the Teichmuller polynomial.",
+   "id": "T:teich-poly",
+   "label": "Thm 2.3 (Teichmuller polynomial)",
+   "kind": "theorem",
+   "statement": "For $\\alpha\\in\\mathcal C_{\\mathbb Z}$, the stretch factor $\\lambda(f_\\alpha)$ is a root of the specialized Teichmuller polynomial with largest modulus.",
    "status": "E",
-   "provedInPaper": false,
+   "proved_in_paper": false,
    "statable": "needs a theory",
    "source": "main.tex:220",
-   "note": "The theorem-atlas file has a MechanismCarrier of Nat counters and no Teichmuller polynomial; a false friend.",
    "evidence": [
     {
-     "text": "no formalization found; this theorem-atlas file is vacuous arithmetic",
-     "ref": "https://github.com/FawadHa1der/theorem-atlas/blob/main/CommonGround/Verification/McMullenTeichmullerPolynomialDilatationBridge.lean"
+     "text": "No Teichmuller polynomial found in Mathlib, TauCeti, PaperLib or Palomar",
+     "ref": "https://data.palomar-registry.org/api/v1/results?q=Teichmuller"
     }
    ]
   },
   {
-   "id": "asymptotics",
-   "label": "Cor 2.5 (McMullen asymptotics)",
-   "kind": "cited",
-   "statement": "For distinct $\\alpha_n$ in the cone, $|\\chi(S_{\\alpha_n})|\\to\\infty$; if the rays do not accumulate on $\\partial\\mathcal{C}$, then $\\log\\lambda(f_{\\alpha_n})\\asymp 1/|\\chi(S_{\\alpha_n})|$, hence $\\lambda\\to1$.",
+   "id": "C:ray-bound",
+   "label": "Cor 2.4 (ray-homogeneous bound)",
+   "kind": "corollary",
+   "statement": "$\\alpha\\mapsto\\|\\alpha\\|_T\\mathfrak h(\\alpha)$ is continuous and constant on rays; bounded on $\\mathbb R_+K$ for compact $K\\subset\\mathcal C$.",
    "status": "E",
-   "provedInPaper": false,
+   "proved_in_paper": false,
+   "statable": "needs a theory",
+   "source": "main.tex:225",
+   "evidence": [
+    {
+     "text": "Not found",
+     "ref": "https://data.palomar-registry.org/api/v1/results?q=Thurston"
+    }
+   ]
+  },
+  {
+   "id": "C:asymptotics",
+   "label": "Cor 2.5 (asymptotics of stretch factors)",
+   "kind": "corollary",
+   "statement": "For distinct $\\alpha_n\\in\\mathcal C_{\\mathbb Z}$, $|\\chi(S_{\\alpha_n})|\\to\\infty$, and away from $\\partial\\mathcal C$, $\\log\\lambda(f_{\\alpha_n})\\asymp 1/|\\chi(S_{\\alpha_n})|\\to0$.",
+   "status": "E",
+   "proved_in_paper": false,
    "statable": "needs a theory",
    "source": "main.tex:229",
    "evidence": [
     {
-     "text": "no formalization found",
-     "ref": "https://palomar-registry.org"
+     "text": "Not found",
+     "ref": "https://data.palomar-registry.org/api/v1/results?q=Thurston"
     }
    ]
   },
   {
-   "id": "veech",
-   "label": "Veech group (Sec. 2.3)",
-   "kind": "definition",
-   "statement": "The Veech group of $(X_\\alpha,q_\\alpha)$ is the derivative image $D_\\alpha(\\mathrm{Aff}_+(X_\\alpha,q_\\alpha))\\subset\\mathrm{GL}_2^+(\\mathbb{R})/\\pm I$.",
+   "id": "T:parabolic-trace-field",
+   "label": "Thm 2.9 (parabolic implies totally real trace field)",
+   "kind": "theorem",
+   "statement": "If a nonelementary Veech group contains a parabolic element, then its trace field is totally real.",
    "status": "E",
-   "provedInPaper": true,
+   "proved_in_paper": false,
    "statable": "needs a theory",
-   "source": "main.tex:261",
-   "note": "Both hits are false friends for this paper's Veech group: one is an opaque predicate, the other is the Rauzy-Veech theory of interval exchanges.",
+   "source": "main.tex:275",
    "evidence": [
     {
-     "text": "Paucity.LatPred treats 'Veech group is a lattice' as an opaque predicate, never defines the group",
-     "ref": "https://github.com/AxiomMath/paucity/blob/main/Paucity/Defs/Lat.lean"
+     "text": "Matrix.GeneralLinearGroup.traceField",
+     "ref": "https://github.com/google-deepmind/formal-papers/blob/6fbdced1be1cb1154052f19f5ca64052e32dc819/PaperLib/FieldTheory/IntermediateField/FinGenExtension.lean#L292"
     },
     {
-     "text": "IETFree formalizes interval exchanges, Rauzy-Veech induction and Veech rigidity, not Veech groups of quadratic differentials",
-     "ref": "https://palomar-registry.org/entry?id=PALOMAR-2026-11-09-000010&version=1"
+     "text": "NumberField.IsTotallyReal",
+     "ref": "https://github.com/leanprover-community/mathlib4/blob/863b4fa6ef1ceaa4cc239a10006b71955bb73dcd/Mathlib/NumberTheory/NumberField/InfinitePlace/TotallyRealComplex.lean#L49"
     }
    ]
   },
   {
-   "id": "pa",
-   "label": "Pseudo-Anosov (Sec. 1)",
-   "kind": "definition",
-   "statement": "A pseudo-Anosov homeomorphism is one with a pair of transverse measured foliations stretched by $\\lambda>1$ and $\\lambda^{-1}$.",
+   "id": "T:pa-trace-field",
+   "label": "Thm 2.10 (pseudo-Anosov generates trace field)",
+   "kind": "theorem",
+   "statement": "For a Veech group containing a pseudo-Anosov, the trace field is $\\mathbb Q(\\lambda(f)+\\lambda(f)^{-1})$.",
    "status": "E",
-   "provedInPaper": true,
+   "proved_in_paper": false,
    "statable": "needs a theory",
-   "source": "main.tex:136",
+   "source": "main.tex:282",
    "evidence": [
     {
-     "text": "PaperLib has mapping class groups and Dehn twists",
-     "ref": "https://github.com/google-deepmind/formal-papers/blob/7308d778fb017668cbed66cd6ebb2cd693f6d181/PaperLib/Topology/SurfaceMappingClass/DehnTwist.lean#L10"
-    },
-    {
-     "text": "PaperLib has Teichmuller space of closed hyperbolic surfaces",
-     "ref": "https://github.com/google-deepmind/formal-papers/blob/7308d778fb017668cbed66cd6ebb2cd693f6d181/PaperLib/Topology/SurfaceMappingClass/TeichmullerSpace.lean#L1263"
-    },
-    {
-     "text": "no pseudo-Anosov or measured-foliation declaration found",
-     "ref": "https://github.com/google-deepmind/formal-papers/tree/7308d778fb017668cbed66cd6ebb2cd693f6d181/PaperLib"
+     "text": "traceField definition available",
+     "ref": "https://github.com/google-deepmind/formal-papers/blob/6fbdced1be1cb1154052f19f5ca64052e32dc819/PaperLib/FieldTheory/IntermediateField/FinGenExtension.lean#L292"
     }
    ]
   },
   {
-   "id": "manifold",
-   "label": "Fibered hyperbolic 3-manifold",
-   "kind": "definition",
-   "statement": "A closed orientable 3-manifold that fibers over $S^1$ and carries a hyperbolic metric.",
-   "status": "B",
-   "provedInPaper": true,
-   "statable": "now",
-   "source": "main.tex:148",
-   "note": "The ambient object can be stated, but nothing about its fibered face or Teichmuller polynomial can.",
-   "evidence": [
-    {
-     "text": "MappingTorusPresentation",
-     "ref": "https://github.com/TauCetiProject/TauCeti/blob/9226c72a60ba8620de520d1c88df8581ec8e8077/TauCeti/Topology/MappingTorus/Basic.lean#L340"
-    },
-    {
-     "text": "FibersOverCircle",
-     "ref": "https://github.com/TauCetiProject/TauCeti/blob/9226c72a60ba8620de520d1c88df8581ec8e8077/TauCeti/Topology/MappingTorus/Basic.lean#L354"
-    },
-    {
-     "text": "IsHyperbolic",
-     "ref": "https://github.com/TauCetiProject/TauCeti/blob/9226c72a60ba8620de520d1c88df8581ec8e8077/TauCeti/Geometry/Manifold/Riemannian/Hyperbolic.lean#L70"
-    }
-   ]
-  },
-  {
-   "id": "compactflow",
-   "label": "Lemma 6.1 (compact flow)",
+   "id": "L:hironaka-finite",
+   "label": "Lemma 3.1 (Hironaka example stretch factors)",
    "kind": "lemma",
-   "statement": "For $\\alpha\\in F-F_{\\mathbb{Q}}$ there is a compact subsurface $Z\\subset S_\\alpha$ with $M=\\bigcup_{s\\in[0,1]}\\psi_s^\\alpha(Z)$.",
+   "statement": "For every sequence of distinct integral classes in the braid $\\sigma_1\\sigma_2^{-1}$ fibered cone, $\\lambda(f_{\\alpha_n})\\to1$.",
    "status": "E",
-   "provedInPaper": true,
+   "proved_in_paper": true,
    "statable": "needs a theory",
-   "source": "main.tex:493",
+   "source": "main.tex:345",
    "evidence": [
     {
-     "text": "TauCeti has foliations and flows, but no leafwise quadratic differential",
-     "ref": "https://github.com/TauCetiProject/TauCeti/blob/9226c72a60ba8620de520d1c88df8581ec8e8077/TauCeti/Geometry/Manifold/Foliation/EulerClass.lean#L330"
+     "text": "Braid mapping torus and Teichmuller polynomial not found in core libraries",
+     "ref": "https://data.palomar-registry.org/api/v1/results?q=Teichmuller"
     }
    ]
   },
   {
-   "id": "compacttrans",
-   "label": "Cor 6.2 (compact translates)",
-   "kind": "corollary",
-   "statement": "$S_\\alpha=\\bigcup_{h\\in H_\\alpha^{\\mathrm{Aff}}[0,1]}h(Z)$.",
-   "status": "E",
-   "provedInPaper": true,
-   "statable": "needs a theory",
-   "source": "main.tex:513",
-   "evidence": [
-    {
-     "text": "no formalization found",
-     "ref": "https://palomar-registry.org"
-    }
-   ]
-  },
-  {
-   "id": "boundedgeom",
-   "label": "Cor 6.3 (bounded geometry)",
-   "kind": "corollary",
-   "statement": "Every leaf $(X_\\alpha,q_\\alpha)$ has a uniform lower bound on saddle connections, uniformly bounded cone angles and is complete.",
-   "status": "E",
-   "provedInPaper": true,
-   "statable": "needs a theory",
-   "source": "main.tex:524",
-   "evidence": [
-    {
-     "text": "no formalization of quadratic differentials found",
-     "ref": "https://github.com/leanprover-community/mathlib4/tree/31ce06eaadf4a200c0e1407c5f10953cf606b8f8/Mathlib"
-    }
-   ]
-  },
-  {
-   "id": "constsubseq",
-   "label": "Prop 6.4 (constant subsequences)",
-   "kind": "proposition",
-   "statement": "A uniformly quasi-conformal sequence in $\\mathrm{Aff}_+(X_\\alpha,q_\\alpha)$ has a subsequence made eventually constant by multiplying by elements of $H_\\alpha^{\\mathrm{Aff}}[0,1]$.",
-   "status": "E",
-   "provedInPaper": true,
-   "statable": "needs a theory",
-   "source": "main.tex:553",
-   "evidence": [
-    {
-     "text": "no quasi-conformal compactness theorem found",
-     "ref": "https://github.com/leanprover-community/mathlib4/tree/31ce06eaadf4a200c0e1407c5f10953cf606b8f8/Mathlib"
-    }
-   ]
-  },
-  {
-   "id": "halphafi",
-   "label": "Prop 6.5 (finite index)",
-   "kind": "proposition",
-   "statement": "For $\\alpha\\in F-F_{\\mathbb{Q}}$, $H_\\alpha^{\\mathrm{Aff}}$ has finite index in $\\mathrm{SAff}(X_\\alpha,q_\\alpha)$.",
-   "status": "E",
-   "provedInPaper": true,
-   "statable": "needs a theory",
-   "source": "main.tex:561",
-   "evidence": [
-    {
-     "text": "no formalization found",
-     "ref": "https://palomar-registry.org"
-    }
-   ]
-  },
-  {
-   "id": "affsaff",
-   "label": "Prop 6.6 (Aff = SAff)",
-   "kind": "proposition",
-   "statement": "$\\mathrm{Aff}_+(X_\\alpha,q_\\alpha)=\\mathrm{SAff}(X_\\alpha,q_\\alpha)$.",
-   "status": "E",
-   "provedInPaper": true,
-   "statable": "needs a theory",
-   "source": "main.tex:628",
-   "evidence": [
-    {
-     "text": "no formalization found",
-     "ref": "https://palomar-registry.org"
-    }
-   ]
-  },
-  {
-   "id": "localfin",
-   "label": "Thm 1.3 (locally finite parabolics)",
+   "id": "T:finite-parabolics",
+   "label": "Thm 4.2 (finite parabolics)",
    "kind": "theorem",
-   "statement": "Assuming Lehmer's conjecture, the set of $\\bar\\alpha\\in F_{\\mathbb{Q}}$ for which $\\mathrm{Aff}_+(X_\\alpha,q_\\alpha)$ contains a parabolic element is discrete in $F$.",
+   "statement": "Under the hypothesis that $1$ is the only accumulation point of stretch factors, assuming Lehmer, only finitely many rational points in $F$ give Veech groups with parabolics.",
    "status": "E",
-   "provedInPaper": true,
-   "statable": "needs a theory",
-   "source": "main.tex:160",
-   "evidence": [
-    {
-     "text": "Mahler measure, Rule of Signs and IsTotallyReal exist; the geometric objects do not",
-     "ref": "https://github.com/leanprover-community/mathlib4/blob/31ce06eaadf4a200c0e1407c5f10953cf606b8f8/Mathlib/Analysis/Polynomial/MahlerMeasure.lean#L81"
-    }
-   ]
-  },
-  {
-   "id": "finiteparab",
-   "label": "Thm 5.1 (finite parabolics)",
-   "kind": "theorem",
-   "statement": "If $1$ is the only accumulation point of $\\{\\lambda(f_\\alpha)\\}$, then, assuming Lehmer, only finitely many $\\bar\\alpha\\in F_{\\mathbb{Q}}$ have a parabolic in $\\mathrm{Aff}_+$.",
-   "status": "E",
-   "provedInPaper": true,
+   "proved_in_paper": true,
    "statable": "needs a theory",
    "source": "main.tex:454",
    "evidence": [
     {
-     "text": "no formalization found",
-     "ref": "https://palomar-registry.org"
+     "text": "Not found in Palomar or GitHub Lean search",
+     "ref": "https://data.palomar-registry.org/api/v1/results?q=Veech"
     }
    ]
   },
   {
-   "id": "hironaka",
-   "label": "Lemma 4.1 (Hironaka family)",
-   "kind": "lemma",
-   "statement": "For the cone $b>0$, $-b<a<b$ and $\\Theta=t^{2b}-t^{b+a}-t^b-t^{b-a}+1$, every sequence of distinct integral classes has $\\lambda(f_\\alpha)\\to1$.",
-   "status": "E",
-   "provedInPaper": true,
-   "statable": "after definitions",
-   "source": "main.tex:345",
-   "evidence": [
-    {
-     "text": "the polynomial inequality is elementary once the specialization is given; Mathlib has the algebra",
-     "ref": "https://github.com/leanprover-community/mathlib4/blob/31ce06eaadf4a200c0e1407c5f10953cf606b8f8/Mathlib/Algebra/Polynomial/RuleOfSigns.lean#L345"
-    }
-   ]
-  },
-  {
-   "id": "nonorient",
-   "label": "Thm 5.2 (non-orientable)",
+   "id": "T:non-orientable",
+   "label": "Thm 4.3 (non-orientable case)",
    "kind": "theorem",
-   "statement": "For the orientation double cover $M\\to N$ of a non-orientable fibered 3-manifold, the set of $\\bar\\alpha\\in F^\\tau_{\\mathbb{Q}}$ with a parabolic in $\\mathrm{Aff}_+$ is discrete in $F^\\tau$, without assuming Lehmer.",
+   "statement": "For the orientation double cover of a non-orientable fibered 3-manifold, parabolic rational points on the $\\tau^*$-fixed part are discrete without Lehmer, using Schinzel.",
    "status": "E",
-   "provedInPaper": true,
+   "proved_in_paper": true,
    "statable": "needs a theory",
    "source": "main.tex:469",
    "evidence": [
     {
-     "text": "no formalization found",
-     "ref": "https://palomar-registry.org"
+     "text": "Not found",
+     "ref": "https://data.palomar-registry.org/api/v1/results?q=Veech"
     }
    ]
   },
   {
-   "id": "liestrenner",
-   "label": "Liecht-Strenner Thm 1.10 (cited)",
-   "kind": "cited",
-   "statement": "For a pseudo-Anosov arising from a non-orientable fibration, the minimal polynomial of its stretch factor has no roots on the unit circle.",
+   "id": "L:compact-flow",
+   "label": "Lemma 5.1 (compact flow subsurface)",
+   "kind": "lemma",
+   "statement": "For $\\alpha\\in F-F_{\\mathbb Q}$ there is a compact subsurface $Z\\subset S_\\alpha$ with $M=\\bigcup_{s\\in[0,1]}\\psi_s^\\alpha(Z)$.",
    "status": "E",
-   "provedInPaper": false,
+   "proved_in_paper": true,
    "statable": "needs a theory",
-   "source": "main.tex:475",
+   "source": "main.tex:493",
    "evidence": [
     {
-     "text": "no formalization found",
-     "ref": "https://palomar-registry.org"
+     "text": "No formalization of infinite-type leaves or Teichmuller flow found",
+     "ref": "https://data.palomar-registry.org/api/v1/results?q=Teichmuller"
     }
    ]
   },
   {
-   "id": "lonelyleaves",
+   "id": "C:compact-translates",
+   "label": "Cor 5.2 (compact translates)",
+   "kind": "corollary",
+   "statement": "$S_\\alpha=\\bigcup_{h\\in H_\\alpha^{\\mathrm{Aff}}[0,1]}h(Z)$ for $Z$ as in Lemma 5.1.",
+   "status": "E",
+   "proved_in_paper": true,
+   "statable": "needs a theory",
+   "source": "main.tex:513",
+   "evidence": [
+    {
+     "text": "Not found",
+     "ref": "https://data.palomar-registry.org/api/v1/results?q=Teichmuller"
+    }
+   ]
+  },
+  {
+   "id": "C:bounded-geometry",
+   "label": "Cor 5.3 (bounded geometry)",
+   "kind": "corollary",
+   "statement": "Uniform bounded geometry of $(X_\\alpha,q_\\alpha)$: lower saddle-connection length bound, uniformly bounded cone angles, and completeness.",
+   "status": "E",
+   "proved_in_paper": true,
+   "statable": "needs a theory",
+   "source": "main.tex:524",
+   "evidence": [
+    {
+     "text": "Not found",
+     "ref": "https://data.palomar-registry.org/api/v1/results?q=Teichmuller"
+    }
+   ]
+  },
+  {
+   "id": "P:constant-subsequences",
+   "label": "Prop 5.5 (constant subsequences)",
+   "kind": "proposition",
+   "statement": "Bounded-distortion sequences in $\\mathrm{Aff}_+(X_\\alpha,q_\\alpha)$ admit a subsequence with $h_{n_k}\\circ g_{n_k}=h_{n_0}\\circ g_{n_0}$ for $h_{n_k}\\in H_\\alpha^{\\mathrm{Aff}}[0,1]$.",
+   "status": "E",
+   "proved_in_paper": true,
+   "statable": "needs a theory",
+   "source": "main.tex:553",
+   "evidence": [
+    {
+     "text": "Not found",
+     "ref": "https://data.palomar-registry.org/api/v1/results?q=Teichmuller"
+    }
+   ]
+  },
+  {
+   "id": "P:h-alpha-fi",
+   "label": "Prop 5.6 (H_alpha finite index in SAff)",
+   "kind": "proposition",
+   "statement": "If $\\alpha\\in F-F_{\\mathbb Q}$, then $H_\\alpha^{\\mathrm{Aff}}$ has finite index in $\\mathrm{SAff}(X_\\alpha,q_\\alpha)$.",
+   "status": "E",
+   "proved_in_paper": true,
+   "statable": "needs a theory",
+   "source": "main.tex:561",
+   "evidence": [
+    {
+     "text": "Not found",
+     "ref": "https://data.palomar-registry.org/api/v1/results?q=Veech"
+    }
+   ]
+  },
+  {
+   "id": "P:aff-saff",
+   "label": "Prop 5.7 (Aff = SAff)",
+   "kind": "proposition",
+   "statement": "$\\mathrm{Aff}_+(X_\\alpha,q_\\alpha)=\\mathrm{SAff}(X_\\alpha,q_\\alpha)$.",
+   "status": "E",
+   "proved_in_paper": true,
+   "statable": "needs a theory",
+   "source": "main.tex:628",
+   "evidence": [
+    {
+     "text": "Not found",
+     "ref": "https://data.palomar-registry.org/api/v1/results?q=Veech"
+    }
+   ]
+  },
+  {
+   "id": "T:locally-finite-parabolics",
+   "label": "Thm 1.3 (locally finite parabolics)",
+   "kind": "theorem",
+   "statement": "Assuming Lehmer's Conjecture, for the fibered face of an orientable fibered hyperbolic 3-manifold, the rational points whose Veech group contains a parabolic are discrete in $F$.",
+   "status": "E",
+   "proved_in_paper": true,
+   "statable": "needs a theory",
+   "source": "main.tex:160",
+   "evidence": [
+    {
+     "text": "No formalization found in Formal Papers arXiv 2212.13320, Palomar, or GitHub",
+     "ref": "https://data.palomar-registry.org/api/v1/results?q=Veech"
+    }
+   ]
+  },
+  {
+   "id": "T:lonely-leaves",
    "label": "Thm 1.4 (lonely leaves)",
    "kind": "theorem",
-   "statement": "For every $\\alpha\\in F-F_{\\mathbb{Q}}$ and every leaf $S_\\alpha$, $H_\\alpha^{\\mathrm{Aff}}<\\mathrm{Aff}_+(X_\\alpha,q_\\alpha)$ has finite index.",
+   "statement": "For a closed orientable fibered hyperbolic 3-manifold and $\\alpha\\in F-F_{\\mathbb Q}$, $H_\\alpha^{\\mathrm{Aff}}$ has finite index in $\\mathrm{Aff}_+(X_\\alpha,q_\\alpha)$.",
    "status": "E",
-   "provedInPaper": true,
+   "proved_in_paper": true,
    "statable": "needs a theory",
    "source": "main.tex:174",
    "evidence": [
     {
-     "text": "needs Teichmuller theory of infinite-type surfaces and affine groups, none of which exists",
-     "ref": "https://github.com/leanprover-community/mathlib4/tree/31ce06eaadf4a200c0e1407c5f10953cf606b8f8/Mathlib"
+     "text": "No formalization found in core libraries or Palomar",
+     "ref": "https://data.palomar-registry.org/api/v1/results?q=Veech"
     }
    ]
   }
  ],
  "edges": [
   {
-   "from": "lehmer",
-   "to": "mahler"
+   "from": "C:lehmer",
+   "to": "D:mahler"
   },
   {
-   "from": "schinzel",
-   "to": "mahler"
+   "from": "T:schinzel",
+   "to": "D:mahler"
   },
   {
-   "from": "totallyreal",
-   "to": "tracefield"
+   "from": "T:fried-cone",
+   "to": "T:thurston-cone"
   },
   {
-   "from": "totallyreal",
-   "to": "veech"
+   "from": "T:teich-poly",
+   "to": "T:fried-cone"
   },
   {
-   "from": "tracegen",
-   "to": "tracefield"
+   "from": "T:teich-poly",
+   "to": "T:thurston-cone"
   },
   {
-   "from": "tracegen",
-   "to": "pa"
+   "from": "C:ray-bound",
+   "to": "T:fried-cone"
   },
   {
-   "from": "thurstoncone",
-   "to": "manifold"
+   "from": "C:ray-bound",
+   "to": "T:thurston-cone"
   },
   {
-   "from": "fried",
-   "to": "thurstoncone"
+   "from": "C:asymptotics",
+   "to": "C:ray-bound"
   },
   {
-   "from": "fried",
-   "to": "manifold"
+   "from": "C:asymptotics",
+   "to": "T:thurston-cone"
   },
   {
-   "from": "teichpoly",
-   "to": "fried"
+   "from": "L:hironaka-finite",
+   "to": "T:teich-poly"
   },
   {
-   "from": "asymptotics",
-   "to": "teichpoly"
+   "from": "L:hironaka-finite",
+   "to": "T:fried-cone"
   },
   {
-   "from": "veech",
-   "to": "pa"
+   "from": "T:finite-parabolics",
+   "to": "T:parabolic-trace-field"
   },
   {
-   "from": "compactflow",
-   "to": "veech"
+   "from": "T:finite-parabolics",
+   "to": "T:pa-trace-field"
   },
   {
-   "from": "compacttrans",
-   "to": "compactflow"
+   "from": "T:finite-parabolics",
+   "to": "T:teich-poly"
   },
   {
-   "from": "boundedgeom",
-   "to": "compacttrans"
+   "from": "T:finite-parabolics",
+   "to": "D:mahler"
   },
   {
-   "from": "constsubseq",
-   "to": "boundedgeom"
+   "from": "T:finite-parabolics",
+   "to": "C:lehmer"
   },
   {
-   "from": "halphafi",
-   "to": "constsubseq"
+   "from": "T:non-orientable",
+   "to": "T:parabolic-trace-field"
   },
   {
-   "from": "affsaff",
-   "to": "halphafi"
+   "from": "T:non-orientable",
+   "to": "T:pa-trace-field"
   },
   {
-   "from": "localfin",
-   "to": "lehmer"
+   "from": "T:non-orientable",
+   "to": "T:teich-poly"
   },
   {
-   "from": "localfin",
-   "to": "totallyreal"
+   "from": "T:non-orientable",
+   "to": "T:schinzel"
   },
   {
-   "from": "localfin",
-   "to": "tracegen"
+   "from": "T:non-orientable",
+   "to": "D:mahler"
   },
   {
-   "from": "localfin",
-   "to": "asymptotics"
+   "from": "C:compact-translates",
+   "to": "L:compact-flow"
   },
   {
-   "from": "localfin",
-   "to": "descartes"
+   "from": "C:bounded-geometry",
+   "to": "C:compact-translates"
   },
   {
-   "from": "localfin",
-   "to": "mahler"
+   "from": "P:constant-subsequences",
+   "to": "C:compact-translates"
   },
   {
-   "from": "finiteparab",
-   "to": "localfin"
+   "from": "P:constant-subsequences",
+   "to": "C:bounded-geometry"
   },
   {
-   "from": "hironaka",
-   "to": "teichpoly"
+   "from": "P:h-alpha-fi",
+   "to": "P:constant-subsequences"
   },
   {
-   "from": "nonorient",
-   "to": "schinzel"
+   "from": "P:aff-saff",
+   "to": "P:h-alpha-fi"
   },
   {
-   "from": "nonorient",
-   "to": "liestrenner"
+   "from": "P:aff-saff",
+   "to": "C:bounded-geometry"
   },
   {
-   "from": "nonorient",
-   "to": "localfin"
+   "from": "T:locally-finite-parabolics",
+   "to": "T:parabolic-trace-field"
   },
   {
-   "from": "liestrenner",
-   "to": "pa"
+   "from": "T:locally-finite-parabolics",
+   "to": "T:pa-trace-field"
   },
   {
-   "from": "lonelyleaves",
-   "to": "affsaff"
+   "from": "T:locally-finite-parabolics",
+   "to": "T:teich-poly"
   },
   {
-   "from": "lonelyleaves",
-   "to": "halphafi"
+   "from": "T:locally-finite-parabolics",
+   "to": "C:asymptotics"
+  },
+  {
+   "from": "T:locally-finite-parabolics",
+   "to": "D:mahler"
+  },
+  {
+   "from": "T:locally-finite-parabolics",
+   "to": "C:lehmer"
+  },
+  {
+   "from": "T:lonely-leaves",
+   "to": "L:compact-flow"
+  },
+  {
+   "from": "T:lonely-leaves",
+   "to": "C:compact-translates"
+  },
+  {
+   "from": "T:lonely-leaves",
+   "to": "C:bounded-geometry"
+  },
+  {
+   "from": "T:lonely-leaves",
+   "to": "P:constant-subsequences"
+  },
+  {
+   "from": "T:lonely-leaves",
+   "to": "P:h-alpha-fi"
+  },
+  {
+   "from": "T:lonely-leaves",
+   "to": "P:aff-saff"
   }
  ]
 }

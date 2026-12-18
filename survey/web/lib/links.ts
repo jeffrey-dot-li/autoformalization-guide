@@ -168,9 +168,11 @@ export function linkify(report: string, workspace: string, checkouts: Checkout[]
     return `\`${code}\`` + (links.length ? ` (${links.join(", ")})` : "");
   });
 
-  // 3. Bare references in text, outside links, code spans and URLs.
+  // 3. Bare references in text, outside links, code spans and URLs. A checkout's name on
+  //    its own ("TauCeti has mapping tori") names the library and is left alone.
+  const isName = (path: string) => checkouts.some((c) => c.dir === path);
   return report
     .split(/(\[[^\]]*\]\([^)]*\)|`[^`\n]*`|https?:\/\/[^\s)>\]]+)/g)
-    .map((part, i) => (i % 2 === 1 ? part : part.replace(ref(), (whole, path: string, lines: string) => render(path, lines, workspace, checkouts) ?? whole)))
+    .map((part, i) => (i % 2 === 1 ? part : part.replace(ref(), (whole, path: string, lines: string) => (isName(path) ? whole : render(path, lines, workspace, checkouts) ?? whole))))
     .join("");
 }

@@ -16,7 +16,7 @@ import type { SurveyResult } from "./agent-shared";
 import { linkRef, linkify, readCheckouts } from "./links";
 import { extractGraph } from "./graph";
 
-export const PI_MODEL = process.env.PI_MODEL ?? "openrouter/deepseek/deepseek-v4.1-flash-1017";
+export const PI_MODEL = process.env.PI_MODEL ?? "openrouter/deepseek/deepseek-v4.1-flash-1214";
 const HARD_TIMEOUT_MS = Number(process.env.PI_TIMEOUT_SECONDS ?? 900) * 1000;
 
 // A new directory under `root` with an empty scratch/ and a link to each checkout.

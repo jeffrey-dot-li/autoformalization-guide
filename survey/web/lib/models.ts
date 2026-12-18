@@ -22,7 +22,7 @@ export interface Level {
 }
 
 const PI_MODELS = {
-  light: "openrouter/deepseek/deepseek-v4.1-flash-1017",
+  light: "openrouter/deepseek/deepseek-v4.1-flash-1214",
   medium: "openrouter/anthropic/claude-sonnet-5.5",
   heavy: "openrouter/anthropic/claude-opus-5.5",
 };
@@ -32,7 +32,7 @@ const MODELS: Record<"sandbox" | "pi" | "openrouter" | "anthropic", Record<Level
   sandbox: PI_MODELS,
   pi: PI_MODELS,
   openrouter: {
-    light: "deepseek/deepseek-v4.1-flash-1017",
+    light: "deepseek/deepseek-v4.1-flash-1214",
     medium: "anthropic/claude-sonnet-5.5",
     heavy: "anthropic/claude-opus-5.5",
   },

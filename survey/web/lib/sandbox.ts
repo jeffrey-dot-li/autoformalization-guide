@@ -24,6 +24,7 @@ const ALLOWED = [
   "objects.githubusercontent.com",
   "arxiv.org", // the paper
   "export.arxiv.org",
+  "tac.mta.ca", // Theory and Applications of Categories, whose papers are not on arXiv
   "data.palomar-registry.org",
   "palomar-registry.org",
   "leanprover.zulipchat.com",

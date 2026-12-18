@@ -71,8 +71,10 @@ export default async function Home() {
 
         <h2>Formalizing it yourself</h2>
         <p>
-          The survey is the first step. The guide covers the rest: setting up Lean and an agent,
-          and a workflow for turning a paper into checked Lean, with a worked case study.
+          The survey is the first step. If you have never used Lean,{" "}
+          <Link href="/start">start from nothing</Link>: it takes a new computer to an agent working on
+          your paper in about half an hour. The guide then describes a workflow for turning a paper
+          into checked Lean, with a worked case study.
         </p>
         <ul className="links">
           {guide.map((g) => (

@@ -18,8 +18,8 @@ The current directory holds local checkouts. Record the commit of each one you s
   `rg -n "mahlerMeasure" mathlib/Mathlib`).
 - `TauCeti/`: Tau Ceti. Search it the same way. Do not skip it.
 - `lean-pool/`: Lean Pool. Accepted projects are cards in `lean-pool/LeanPool/projects/*.yaml`
-  and code in `lean-pool/LeanPool/`; the candidate list is
-  `lean-pool/candidates/decisions.jsonl` (search it with `rg`, do not read it whole).
+  and code in `lean-pool/LeanPool/`. Repositories proposed for it are GitHub issues:
+  `ghapi "search/issues?q=repo:LeanPool/lean-pool+is:issue+<concept>"`.
 - `formal-papers/`: PaperLib, the shared library of Google DeepMind's Formal Papers.
   Search `formal-papers/PaperLib` with `rg` like Mathlib. Megatheorems (results stated
   as axioms) are tagged `@[megatheorem]`; check with `rg` whether a hit is one.
@@ -39,13 +39,20 @@ The current directory holds local checkouts. Record the commit of each one you s
   every theorem there ends in `sorry`, including those tagged `research solved`. Cite it
   only to show that a statement can be written in Lean, never as a proof, and never as
   the reason for class A, B or C.
-- `scratch/`: put downloads here (the paper's source, fetched files).
+- `scratch/`: put downloads here (the paper's source, fetched files). If
+  `scratch/numbering.txt` exists, it lists the paper's statements with their printed
+  numbers. Match them to the TeX source by their text, and take every number from it.
 
-The checkouts may be some weeks old. For recent work use the network:
+The checkouts were updated when this survey started. For work that is not in them use the
+network:
 
 - The paper: `curl -sL https://arxiv.org/e-print/<id> -o scratch/src` and unpack it
   (`file scratch/src` tells a tar archive from a gzipped single file). Metadata:
   `curl -s "https://export.arxiv.org/api/query?id_list=<id>"`.
+- A paper that is not on arXiv: if the request links a PDF on an allowed host (such as
+  `https://tac.mta.ca/...`; use `tac.mta.ca`, not `www.tac.mta.ca`), download it to
+  `scratch/` and read it with `pdftotext -layout`. Cite it by page
+  (`11-08.pdf, p. 5`) and take theorem numbers from the text as printed.
 - Palomar, the registry of machine-checked formalizations: search it with
   `curl -s "https://data.palomar-registry.org/api/v1/results?q=<words>"` (title,
   abstract, authors, theorem names; words are ANDed, so use few). Each entry has an

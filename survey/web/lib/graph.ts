@@ -17,11 +17,19 @@ export interface GraphNode {
   statement: string;
   status: Status;
   provedInPaper: boolean;
-  statable?: string; // now | after definitions | needs a theory
+  statable?: string; // now | after definitions | needs a theory; shown with statability()
   source?: string; // e.g. main.tex:174
   evidence: Evidence[];
   note?: string;
 }
+
+// Whether the statement can be written in Lean, in words for the reader.
+const STATABILITY: Record<string, string> = {
+  now: "Can be stated today",
+  "after definitions": "Needs a few definitions first",
+  "needs a theory": "Needs a whole theory built first",
+};
+export const statability = (s: string): string => STATABILITY[s.trim().toLowerCase()] ?? s;
 
 export interface SurveyGraph {
   nodes: GraphNode[];

@@ -14,10 +14,11 @@ scope. Written last, and it must agree with the sections below.
 
 ## 3. Prior-art table
 
-| Label (file:line) | Statement | Depends on | Proved or cited | Class (A–E) | Statable in Lean? | Evidence |
+| Label (file:line) | Statement | Depends on | Proved or cited | Class (A–E) | Can it be stated in Lean? | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
 
-Statable in Lean: *now*, *after definitions* (with a cost), or *needs a theory*.
+Can it be stated in Lean: *can be stated today*, *needs a few definitions first* (with a
+cost), or *needs a whole theory built first*. This is about the statement, not the proof.
 
 ## 4. Estimate
 
@@ -89,5 +90,6 @@ table does not make.
 ```
 
 `kind` is one of theorem, proposition, lemma, corollary, definition, conjecture,
-cited. `status` is A, B, C, D or E (the classes of step 4 of the skill). `statable` is "now", "after definitions" or "needs a
-theory". An evidence `ref` is a URL or a path in a local checkout with its line.
+cited. `status` is A, B, C, D or E (the classes of step 4 of the skill). `statable` is "now" (can
+be stated today), "after definitions" (needs a few definitions first) or "needs a theory"
+(needs a whole theory built first); write exactly one of these three values. An evidence `ref` is a URL or a path in a local checkout with its line.

@@ -26,8 +26,8 @@ Where the sources of step 3 of the skill are:
   with `github_file`; pull requests with `github_search` kind `issues`).
 - Lean Pool: `LeanPool/lean-pool`. Accepted projects are cards in
   `LeanPool/projects/*.yaml` (search them with `github_search` kind `code` and that
-  repo). The candidate list is `candidates/decisions.jsonl`, about 1,800 lines: read
-  it with `github_file` and a `pattern`, never in slices.
+  repo). Repositories proposed
+  for it are issues of the same repository.
 - Tau Ceti: `TauCetiProject/TauCeti`. Search it with `github_search` kind `code`, and
   open hits with `github_file`. Do not skip it.
 - Formal Papers: PaperLib in `google-deepmind/formal-papers` (folder `PaperLib`), and

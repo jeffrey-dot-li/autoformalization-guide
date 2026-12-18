@@ -7,7 +7,7 @@
 
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import * as store from "./store";
-import type { StoredReport, SurveyEvent } from "./events";
+import type { SourceVersion, StoredReport, SurveyEvent } from "./events";
 import type { SurveyGraph } from "./graph";
 import { addSpend } from "./limits";
 
@@ -23,6 +23,7 @@ export interface Job {
   createdAt: string;
   deadline: number; // ms since the epoch; a job still running after it is lost
   sandbox?: string; // the sandbox's name, to stop it
+  saved?: string; // id of the saved survey (lib/saved.ts), once the visitor saves it
 }
 
 const TTL = 2 * 24 * 3600;
@@ -92,7 +93,7 @@ export async function jobCost(id: string): Promise<number> {
 // Stores the report under its cache key and ends the job. `costUsd` is for backends
 // whose model calls do not go through /api/llm (the local ones); a sandbox job's cost
 // is already counted there.
-export async function finishJob(job: Job, r: { report: string; graph: SurveyGraph | null; costUsd?: number }): Promise<void> {
+export async function finishJob(job: Job, r: { report: string; graph: SurveyGraph | null; costUsd?: number; sources?: SourceVersion[] }): Promise<void> {
   if (job.state !== "running") return;
   const cost = r.costUsd !== undefined ? await addJobCost(job.id, r.costUsd) : await jobCost(job.id);
   const stored: StoredReport = {
@@ -101,6 +102,7 @@ export async function finishJob(job: Job, r: { report: string; graph: SurveyGrap
     report: r.report,
     graph: r.graph,
     createdAt: new Date().toISOString(),
+    sources: r.sources,
     costUsd: cost,
     model: job.model,
     level: job.level,
@@ -110,8 +112,18 @@ export async function finishJob(job: Job, r: { report: string; graph: SurveyGrap
   await saveJob(job);
   await appendEvents(job.id, [
     { type: "cost", usd: cost },
-    { type: "done", key: job.key, report: r.report, graph: r.graph, costUsd: cost, cached: false, createdAt: stored.createdAt },
+    { type: "done", key: job.key, report: r.report, graph: r.graph, costUsd: cost, cached: false, createdAt: stored.createdAt, sources: r.sources },
   ]);
+}
+
+// A job that is over before it starts: the same paper was surveyed recently, and its
+// report is shown again.
+export async function createCachedJob(r: StoredReport): Promise<Job> {
+  const { job } = await createJob({ key: r.key, query: r.query, level: r.level ?? "", model: r.model, capUsd: 0, durationMs: 0 });
+  job.state = "done";
+  await saveJob(job);
+  await appendEvents(job.id, [{ type: "done", key: r.key, report: r.report, graph: r.graph ?? null, costUsd: r.costUsd, cached: true, createdAt: r.createdAt, sources: r.sources }]);
+  return job;
 }
 
 export async function failJob(job: Job, message: string, costUsd?: number): Promise<void> {

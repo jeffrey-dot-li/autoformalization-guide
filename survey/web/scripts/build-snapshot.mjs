@@ -10,7 +10,7 @@
 //                          formal-papers (shallow clones), and the formal-papers-<period>
 //                          repositories (blobless, only formalization.yaml and README.md
 //                          checked out; other files are fetched on demand with git show)
-//   pi, git, ripgrep, jq
+//   pi, git, ripgrep, jq, pdftotext (for papers that are only PDFs)
 import { Sandbox } from "@vercel/sandbox";
 
 const PI_VERSION = "1.8.0";
@@ -53,9 +53,9 @@ try {
   console.log(await sh("cat /etc/os-release | head -2; id; node --version"));
   await sh(
     `if command -v apt-get >/dev/null; then
-       export DEBIAN_FRONTEND=noninteractive; apt-get update -q; apt-get install -y -q git ripgrep jq curl file unzip ca-certificates
+       export DEBIAN_FRONTEND=noninteractive; apt-get update -q; apt-get install -y -q git ripgrep jq curl file unzip poppler-utils ca-certificates
      else
-       dnf install -y -q git ripgrep jq curl file unzip
+       dnf install -y -q git ripgrep jq curl file unzip poppler-utils
      fi`,
     { sudo: true },
   );

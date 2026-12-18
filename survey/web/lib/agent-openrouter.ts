@@ -7,7 +7,7 @@ import { clientTools, describeInput, runTool, webTools } from "./tools";
 import { config } from "./limits";
 import { MAX_TURNS, WRAP_UP, systemPrompt, type SurveyResult } from "./agent-shared";
 
-export const OPENROUTER_MODEL = process.env.OPENROUTER_MODEL ?? "deepseek/deepseek-v4.1-flash-1017";
+export const OPENROUTER_MODEL = process.env.OPENROUTER_MODEL ?? "deepseek/deepseek-v4.1-flash-1214";
 
 type Msg =
   | { role: "system" | "user"; content: string }

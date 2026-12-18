@@ -4,7 +4,7 @@
 // found and how far to trust it, and leaves the approach to the reader.
 
 import type { StoredReport } from "./events";
-import type { GraphNode, SurveyGraph } from "./graph";
+import { statability, type GraphNode, type SurveyGraph } from "./graph";
 
 // What each investigation level means to a reader who has to decide what to re-check.
 const THOROUGHNESS: Record<string, string> = {
@@ -44,7 +44,7 @@ function item(n: GraphNode, g: SurveyGraph): string {
   return [
     `- **${oneLine(n.label)}** (${[`\`${n.id}\``, n.kind, `class ${n.status}`, n.source && `\`${n.source}\``].filter(Boolean).join(", ")})${n.statement ? `: ${oneLine(n.statement)}` : ""}`,
     uses.length && `  - Uses: ${uses.join("; ")}`,
-    n.statable && `  - Can be stated in Lean: ${n.statable}`,
+    n.statable && `  - Writing the statement in Lean: ${statability(n.statable).toLowerCase()}`,
     n.note && `  - Note: ${oneLine(n.note)}`,
     evidence.length && `  - See: ${evidence.join("; ")}`,
   ]
@@ -85,11 +85,14 @@ function verdict(report: string): string {
   return report.match(/^## (?:\d+\.\s*)?Verdict[^\n]*\n([\s\S]*?)(?=^## |(?![\s\S]))/m)?.[1].trim() ?? "";
 }
 
-export function planTitle(r: StoredReport): string {
+// What the briefing needs; the page has it for a survey that is not saved too.
+export type PlanSource = Pick<StoredReport, "query" | "report" | "graph" | "createdAt" | "level" | "sources">;
+
+export function planTitle(r: PlanSource): string {
   return oneLine(r.report.match(/^# (?:Formalization survey:\s*)?(.+)$/m)?.[1] ?? r.query).slice(0, 200);
 }
 
-export function formalizationPlan(r: StoredReport, url?: string): string {
+export function formalizationPlan(r: PlanSource, url?: string): string {
   const how = THOROUGHNESS[(r.level ?? "").toLowerCase()] ?? "an automated pass by an AI agent";
   const request = oneLine(r.query);
   const short = verdict(r.report);
@@ -102,7 +105,9 @@ this file is what they found. It is here so that you do not start from nothing. 
 **a starting point and not a specification**.
 
 - Surveyed: ${request.length > 400 ? `${request.slice(0, 400)}…` : request}
-- Date: ${r.createdAt.slice(0, 10)}. Lean libraries change quickly; what was missing then may exist now.
+- Date: ${r.createdAt.slice(0, 10)}. Lean libraries change quickly; what was missing then may exist now.${
+    r.sources?.length ? `\n- Searched: ${r.sources.map((s) => `${s.name} at \`${s.sha.slice(0, 9)}\` (${s.date.slice(0, 10)})`).join(", ")}` : ""
+  }
 - How: ${how}. It read the paper and searched the libraries. It wrote and compiled no Lean.${url ? `\n- Online: ${url}` : ""}
 
 ${short ? `## The survey's verdict\n\n${short}\n\n` : ""}## How to use this
@@ -126,6 +131,20 @@ search again only where the answer matters. Check in particular, before building
 **Settle the scope first.** The survey lists decisions that belong to the person who
 asked for this. Ask them about the ones that change what is proved, such as assuming a
 cited theorem. Never add a hypothesis, an axiom or a weaker statement without saying so.
+
+**Begin like this.**
+
+1. Save this file in the project as \`formalization-plan.md\`, so that it is there when
+   this conversation ends.
+2. Check that you are in a Lean project with Mathlib and that it builds. Get Mathlib with
+   \`lake exe cache get\`; never compile it.
+3. Read the paper's main results, then propose a scope: what to prove first, what to
+   assume, what to leave out. The person may be a mathematician who does not know Lean, so
+   explain in ordinary mathematics, and wait for their answer.
+4. Write the definitions and statements with \`sorry\` for the proofs, and go through them
+   with that person before you prove them. Only they can say that the statements are right.
+5. Then prove, building often. At the end there should be no \`sorry\` and no axioms other
+   than Lean's three (\`#print axioms\`). Report plainly what is not finished.
 
 **If the survey turns out to be wrong, say so.** Note what was wrong and carry on from
 what you found.

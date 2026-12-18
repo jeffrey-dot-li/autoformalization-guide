@@ -11,8 +11,8 @@ The current directory holds local checkouts. Record the commit of each one you s
   `rg -n "mahlerMeasure" mathlib/Mathlib`).
 - `TauCeti/`: Tau Ceti. Search it the same way. Do not skip it.
 - `lean-pool/`: Lean Pool. Accepted projects are cards in `lean-pool/LeanPool/projects/*.yaml`
-  and code in `lean-pool/LeanPool/`; the candidate list is
-  `lean-pool/candidates/decisions.jsonl` (search it with `rg`, do not read it whole).
+  and code in `lean-pool/LeanPool/`. Repositories proposed for it are issues of
+  `LeanPool/lean-pool` on GitHub.
 - `formal-papers/`: PaperLib, the shared library of Google DeepMind's Formal Papers.
   Search `formal-papers/PaperLib` with `rg` like Mathlib. Megatheorems (results stated
   as axioms) are tagged `@[megatheorem]`; check with `rg` whether a hit is one.

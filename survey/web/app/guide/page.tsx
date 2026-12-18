@@ -11,6 +11,10 @@ export default function GuideIndex() {
         worked and what did not. The full text is also available as a{" "}
         <a href="/guide.pdf">PDF</a>.
       </p>
+      <p>
+        Nothing installed yet? <Link href="/start">Start from nothing</Link> sets up Lean and an agent on Windows, macOS or
+        Linux.
+      </p>
       <ol className="links">
         {list("guide").map((g) => (
           <li key={g.slug}>

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import dagre from "@dagrejs/dagre";
+import { statability } from "@/lib/graph";
 import type { GraphNode, Status, SurveyGraph } from "@/lib/graph";
 import Markdown from "./Markdown";
 
@@ -210,6 +211,11 @@ export default function ProofGraph({ graph }: { graph: SurveyGraph }) {
         </div>
       </div>
       <p className="hint">
+        The letters say whether a result is already in Lean. Each result also says whether its statement can be written in Lean:{" "}
+        <em>can be stated today</em>, <em>needs a few definitions first</em>, or <em>needs a whole theory built first</em>. You can
+        save work by assuming a cited result only if its statement can be written, so assuming one of the last kind saves little.
+      </p>
+      <p className="hint">
         Arrows go from a statement to the results that use it, so the main results are {L.rankdir === "TB" ? "at the bottom" : "on the right"}. Hover over a node for a
         summary; click it for its links and to highlight everything it depends on. Drag to
         move the graph; pinch, or hold Ctrl (⌘ on a Mac) and scroll, to zoom.
@@ -317,8 +323,8 @@ function HoverCard({ node, x, y, frame }: { node: GraphNode; x: number; y: numbe
       <div className="graph-meta">
         {STATUS[node.status]} · {node.kind}
         {node.provedInPaper ? " · proved in the paper" : " · cited or assumed"}
-        {node.statable ? ` · statable: ${node.statable}` : ""}
       </div>
+      {node.statable && <div className="graph-meta">{statability(node.statable)}</div>}
       {node.statement && (
         <div className="prose">
           <Markdown>{clip(node.statement, 400)}</Markdown>
@@ -396,9 +402,9 @@ function NodeDetails({
       </h3>
       <p className="graph-meta">
         {node.kind} · {node.provedInPaper ? "proved in the paper" : "cited or assumed"} · {STATUS[node.status]}
-        {node.statable && <> · statable: {node.statable}</>}
         {node.source && <> · {node.source}</>}
       </p>
+      {node.statable && <p className="graph-meta">Statement: {statability(node.statable).toLowerCase()}</p>}
       {node.statement && <Markdown>{node.statement}</Markdown>}
       {linked.length > 0 && (
         <>
