@@ -64,9 +64,25 @@ const timer = setInterval(flush, 1000);
 // pi's own configuration: OpenRouter at the site's proxy, with the job token as key.
 const agentDir = join(ROOT, "pi-agent");
 mkdirSync(agentDir, { recursive: true });
-// Models newer than the catalog of the pi in the snapshot are described here, as pi's
-// catalog describes their predecessors; the others are built in.
+// Every model a level uses is described here. The site's proxy speaks only OpenAI-style
+// chat completions, and pi's catalog sends OpenRouter's Claude models in Anthropic's
+// format (to /messages, which the proxy does not have), so the Claude entries are
+// redeclared as openai-completions, with Anthropic cache markers for prompt caching.
+const claude = (id: string, name: string, cost: { input: number; output: number; cacheRead: number; cacheWrite: number }) => ({
+  id,
+  name,
+  api: "openai-completions",
+  reasoning: true,
+  thinkingLevelMap: { off: null, minimal: null, low: "low", medium: "medium", high: "high", xhigh: "xhigh", max: "max" },
+  input: ["text", "image"],
+  cost, // dollars per million tokens
+  contextWindow: 1000000,
+  maxTokens: 128000,
+  compat: { thinkingFormat: "openrouter", cacheControlFormat: "anthropic", supportsTemperature: false, sendSessionAffinityHeaders: true },
+});
 const NEW_MODELS = [
+  claude("anthropic/claude-sonnet-5.5", "Claude Sonnet 5.5", { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 }),
+  claude("anthropic/claude-opus-5.5", "Claude Opus 5.5", { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 }),
   {
     id: "deepseek/deepseek-v4.1-flash-1214",
     name: "DeepSeek V4.1 Flash 1214",
