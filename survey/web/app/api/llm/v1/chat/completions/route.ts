@@ -24,7 +24,7 @@ export async function POST(req: Request) {
 
   const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
   if (!body) return refuse(400, "Request body must be JSON.");
-  if (body.model !== job.model.replace(/^openrouter\//, "")) return refuse(400, "This survey may not use that model.");
+  if (body.model !== job.model.replace(/^openrouter\//, "").replace(/:[a-z]+$/, "")) return refuse(400, "This survey may not use that model.");
   // No fallback models and no paid plugins (web search) through this key.
   delete body.models;
   delete body.plugins;

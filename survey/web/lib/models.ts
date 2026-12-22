@@ -21,10 +21,13 @@ export interface Level {
   durationMs: number; // the most a run may take, after which its sandbox is stopped
 }
 
+// pi takes the reasoning effort as a ":<level>" suffix. Claude models read effort as
+// how much work to do: at pi's default ("medium") a survey made 7 tool calls and
+// stopped, against 64 for the light level, so the Claude levels ask for more.
 const PI_MODELS = {
   light: "openrouter/deepseek/deepseek-v4.1-flash-1214",
-  medium: "openrouter/anthropic/claude-sonnet-5.5",
-  heavy: "openrouter/anthropic/claude-opus-5.5",
+  medium: "openrouter/anthropic/claude-sonnet-5.5:high",
+  heavy: "openrouter/anthropic/claude-opus-5.5:xhigh",
 };
 
 const MODELS: Record<"sandbox" | "pi" | "openrouter" | "anthropic", Record<LevelId, string | null>> = {
