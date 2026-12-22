@@ -7,6 +7,7 @@ module
 
 public import AutoformalizationGuide.CaseStudy.Basic
 public import AutoformalizationGuide.CaseStudy.CubicalSites.Imports
+public import AutoformalizationGuide.CaseStudy.PentagonPacking.Imports
 
 /-!
 # Autoformalization Guide — formalization companion
@@ -25,6 +26,9 @@ Pool with minimal surgery — see `README.md` for the mapping.
   cubical sites of Grandis–Mauri, *Cubical sets and their site* (TAC 11(8), 2003),
   moved from `lean-homology` and ported to this project's pins. Aggregate:
   `AutoformalizationGuide.CaseStudy.CubicalSites.Imports`.
+* `AutoformalizationGuide.CaseStudy.PentagonPacking` — Hales–Kusner, *Packings of
+  regular pentagons in the plane* (arXiv:1602.07220, manuscript v010): scaffold with
+  `sorry`s. Aggregate: `AutoformalizationGuide.CaseStudy.PentagonPacking.Imports`.
 * `AutoformalizationGuide.CaseStudy.Basic` — a one-line sanity check that the
   toolchain and dependency pins are wired up (quoted in the guide as the
   smallest possible excerpt).
