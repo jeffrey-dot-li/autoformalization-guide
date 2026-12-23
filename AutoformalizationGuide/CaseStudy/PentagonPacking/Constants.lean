@@ -65,12 +65,30 @@ lemma sigma_pos : 0 < sigma :=
 lemma kappa_pos : 0 < kappa := by
   rw [kappa_eq]; positivity
 
+lemma sigma_sq : sigma ^ 2 = 1 - kappa ^ 2 := by
+  unfold sigma kappa; rw [sin_sq]
+
 lemma acrit_pos : 0 < acrit := by
   unfold acrit; have := sigma_pos; have := kappa_pos; positivity
 
 /-- The closed form of `a_crit` stated in Section 1. -/
 lemma acrit_eq : acrit = 3 / 16 * √(5 * (5 + 2 * √5)) := by
-  sorry
+  have h2 : √5 ^ 2 = 5 := Real.sq_sqrt (by norm_num)
+  have h3 : √5 ^ 3 = 5 * √5 := by rw [pow_succ, h2]
+  have h4 : √5 ^ 4 = 25 := by rw [show √5 ^ 4 = (√5 ^ 2) ^ 2 by ring, h2]; norm_num
+  have h5 : √5 ^ 5 = 25 * √5 := by rw [pow_succ, h4]
+  have h6 : √5 ^ 6 = 125 := by rw [show √5 ^ 6 = (√5 ^ 2) ^ 3 by ring, h2]; norm_num
+  have h0 : 0 ≤ 16 / 3 * acrit := by have := acrit_pos; positivity
+  -- Square both sides: `(16/3 a_crit)² = 64 σ² (κ(1+κ))²`, with `σ² = 1 - κ²`.
+  have key : √(5 * (5 + 2 * √5)) = 16 / 3 * acrit := by
+    rw [Real.sqrt_eq_iff_mul_self_eq (by positivity) h0]
+    have : 16 / 3 * acrit * (16 / 3 * acrit) = 64 * sigma ^ 2 * (kappa * (1 + kappa)) ^ 2 := by
+      unfold acrit; ring
+    rw [this, sigma_sq, kappa_eq]
+    ring_nf
+    simp only [h2, h3, h4, h5, h6]
+    ring
+  rw [key]; ring
 
 /-- The density bound of Lemma 2.12 at `a = a_crit` is the ice-ray density:
 `area_P / (2 a_crit) = (5 − √5)/3`. -/

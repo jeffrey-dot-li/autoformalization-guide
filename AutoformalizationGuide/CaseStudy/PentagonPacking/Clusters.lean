@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Set.Card
 public import Mathlib.Logic.Relation
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Tactic.Linarith
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.Constants
 
 /-!
@@ -118,25 +119,66 @@ def MainInequality (a : ℝ) (C : Finset ι) : Prop :=
 
 /-- Lemma 2.7. -/
 lemma M_nonobtuse {Tp Tm : ι} (h : D.M Tp Tm) : ¬ D.IsObtuse Tp ∧ ¬ D.IsObtuse Tm := by
-  sorry
+  obtain ⟨hN, hat, hl, T₁, hT₁, -⟩ := h
+  exact ⟨hT₁.1, fun ho ↦ hN (.inl ⟨ho, hat, hT₁.1, hl⟩)⟩
+
+lemma nPlus_eq_zero {S : ι → ι → Prop} {T : ι} (h : ∀ T', ¬ S T T') : nPlus S T = 0 := by
+  simp [nPlus, h]
+
+lemma nMinus_eq_zero {S : ι → ι → Prop} {T : ι} (h : ∀ T', ¬ S T' T) : nMinus S T = 0 := by
+  simp [nMinus, h]
+
+lemma exists_of_nPlus_pos {S : ι → ι → Prop} {T : ι} (h : 0 < nPlus S T) : ∃ T', S T T' :=
+  Set.nonempty_of_ncard_ne_zero h.ne'
+
+lemma exists_of_nMinus_pos {S : ι → ι → Prop} {T : ι} (h : 0 < nMinus S T) : ∃ T', S T' T :=
+  Set.nonempty_of_ncard_ne_zero h.ne'
+
+variable {D} in
+lemma N.attach_eq {Tp Tm : ι} (h : D.N Tp Tm) : D.attach Tp = Tm :=
+  h.elim (·.2.1) (·.2.1)
+
+variable {D} in
+/-- The source of a pair in `𝒩` is nonobtuse. -/
+lemma N.not_isObtuse {Tp Tm : ι} (h : D.N Tp Tm) : ¬ D.IsObtuse Tp :=
+  h.elim (·.2.2.1) (·.2.2.1)
 
 /-- Lemma 2.8: an obtuse triangle only gives area, `b(T) = area(T) − ε_N n₋(T)`. -/
 lemma b_of_isObtuse {T : ι} (hT : D.IsObtuse T) :
     D.b T = D.area T - epsN * nMinus D.N T := by
-  sorry
+  rw [b, nPlus_eq_zero fun _ h ↦ h.not_isObtuse hT,
+    nPlus_eq_zero fun _ h ↦ (D.M_nonobtuse h).1 hT,
+    nMinus_eq_zero fun _ h ↦ (D.M_nonobtuse h).2 hT]
+  push_cast; ring
+
+lemma nMinus_N_of_isObtuse {T : ι} (hT : D.IsObtuse T) :
+    nMinus D.N T = nMinus D.NObtuse T := by
+  have (T' : ι) : D.N T' T ↔ D.NObtuse T' T :=
+    ⟨fun h ↦ h.resolve_right fun h' ↦ h'.1 hT, .inl⟩
+  simp only [nMinus, this]
 
 /-- Corollary 2.9. -/
 lemma exists_arrowB_of_NNonobtuse {Tp Tm : ι} (h : D.NNonobtuse Tp Tm) :
     ∃ T, D.IsObtuse T ∧ D.ArrowB T Tm := by
-  sorry
+  obtain ⟨-, -, -, -, T, hT, hat, hb⟩ := h
+  refine ⟨T, hT, hat, ?_⟩
+  rw [D.b_of_isObtuse hT, D.nMinus_N_of_isObtuse hT]
+  linarith
 
 /-- Lemma 2.10. -/
 lemma mPlus_eq_zero_of_nPlus_pos {T : ι} (h : 0 < nPlus D.N T) : nPlus D.M T = 0 := by
-  sorry
+  obtain ⟨T', hT'⟩ := exists_of_nPlus_pos h
+  refine nPlus_eq_zero fun T'' hM ↦ hM.1 ?_
+  rwa [← hM.2.1, hT'.attach_eq]
 
 /-- Lemma 2.11. -/
 lemma mMinus_eq_zero_of_nMinus_pos {T : ι} (h : 0 < nMinus D.N T) : nMinus D.M T = 0 := by
-  sorry
+  obtain ⟨T', hT'⟩ := exists_of_nMinus_pos h
+  refine nMinus_eq_zero fun T'' hM ↦ hM.1 (.inr ?_)
+  obtain ⟨h1, h2⟩ := D.M_nonobtuse hM
+  rcases hT' with hT' | hT'
+  · exact absurd hT'.1 h2
+  · exact ⟨h2, hM.2.1, h1, hM.2.2.1, hT'.2.2.2.2⟩
 
 end TriangleData
 

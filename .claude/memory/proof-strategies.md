@@ -572,3 +572,18 @@ omega
 Count the `congr` levels by stepping with a trailing `sorry` and reading `lean_goal` — one too
 few leaves `f X = f Y` and `apply Fin.ext` then *loops back* to `↑(f X) = ↑(f Y)`. Note `omega`
 cannot reduce `Fin.val ⟨v, h⟩`; insert `simp only [Fin.val_mk]` first.
+
+---
+
+## Deformation arguments: minimize, do not follow a path
+
+For "move the object until it touches, the area decreases" (used throughout `PentagonPacking/`):
+take the set of all admissible configurations, show it is compact, take a minimizer, and prove only
+the local step "if not in contact, some admissible configuration has smaller area". Local steps are
+`∀ᶠ t : ℝ in 𝓝[>] 0, …`, combined with `.and` and `.exists`. Strict inequalities persist by
+`Outer.eventually_lt_of_continuous`.
+
+## Numerical tests of hypotheses: check that the test found something
+
+When a statement is assumed as a hypothesis, search numerically for counterexamples and always print
+the number of feasible points. "No violation" with zero feasible points is not evidence.

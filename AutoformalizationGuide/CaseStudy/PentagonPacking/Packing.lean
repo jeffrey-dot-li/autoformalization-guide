@@ -78,18 +78,18 @@ def IsSaturated (𝔓 : Set (Set ℂ)) : Prop :=
   ∀ Q, IsUnitPentagon Q → ∃ P ∈ 𝔓, (interior P ∩ interior Q).Nonempty
 
 /-- A packing is periodic if it is invariant under translation by two linearly
-independent vectors. -/
+independent vectors.
+
+TODO(guide): the first version had an implication from `P ∈ 𝔓` instead of the equivalences. With
+it, the part of the ice-ray in a quarter of the plane is periodic and has the same upper density,
+so the uniqueness statement in `IceRay.lean` would be false. -/
 def IsPeriodic (𝔓 : Set (Set ℂ)) : Prop :=
   ∃ u v : ℂ, LinearIndependent ℝ ![u, v] ∧
-    ∀ P ∈ 𝔓, ((u + ·) '' P) ∈ 𝔓 ∧ ((v + ·) '' P) ∈ 𝔓
+    ∀ P, ((u + ·) '' P ∈ 𝔓 ↔ P ∈ 𝔓) ∧ ((v + ·) '' P ∈ 𝔓 ↔ P ∈ 𝔓)
 
 /-- The centres of the pentagons of `𝔓`. An isometry carrying `stdPentagon` onto
 `P` sends `0` to the centre of `P`, whichever isometry is chosen. -/
 def centers (𝔓 : Set (Set ℂ)) : Set ℂ :=
   {c | ∃ P ∈ 𝔓, ∃ f : ℂ ≃ᵢ ℂ, P = f '' stdPentagon ∧ f 0 = c}
-
-/-- `area(stdPentagon) = area_P = 5κσ`. -/
-lemma volume_stdPentagon : volume stdPentagon = ENNReal.ofReal areaP := by
-  sorry
 
 end PentagonPacking

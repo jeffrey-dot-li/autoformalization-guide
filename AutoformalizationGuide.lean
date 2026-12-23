@@ -27,8 +27,9 @@ Pool with minimal surgery — see `README.md` for the mapping.
   moved from `lean-homology` and ported to this project's pins. Aggregate:
   `AutoformalizationGuide.CaseStudy.CubicalSites.Imports`.
 * `AutoformalizationGuide.CaseStudy.PentagonPacking` — Hales–Kusner, *Packings of
-  regular pentagons in the plane* (arXiv:1602.07220, manuscript v010): scaffold with
-  `sorry`s. Aggregate: `AutoformalizationGuide.CaseStudy.PentagonPacking.Imports`.
+  regular pentagons in the plane* (arXiv:1602.07220, manuscript v010): Theorem 1.1,
+  assuming the computer calculations as one hypothesis. Aggregate:
+  `AutoformalizationGuide.CaseStudy.PentagonPacking.Imports`.
 * `AutoformalizationGuide.CaseStudy.Basic` — a one-line sanity check that the
   toolchain and dependency pins are wired up (quoted in the guide as the
   smallest possible excerpt).

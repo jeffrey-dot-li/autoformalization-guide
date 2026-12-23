@@ -5,11 +5,49 @@ Authors: Jeffrey Li
 -/
 module
 
+public import AutoformalizationGuide.CaseStudy.PentagonPacking.AcuteTriangle
+public import AutoformalizationGuide.CaseStudy.PentagonPacking.ApexTriangle
+public import AutoformalizationGuide.CaseStudy.PentagonPacking.Bridge
+public import AutoformalizationGuide.CaseStudy.PentagonPacking.Calculations
+public import AutoformalizationGuide.CaseStudy.PentagonPacking.CentralTriangle
+public import AutoformalizationGuide.CaseStudy.PentagonPacking.ClusterStructure
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.Clusters
+public import AutoformalizationGuide.CaseStudy.PentagonPacking.ComputerResults
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.Constants
+public import AutoformalizationGuide.CaseStudy.PentagonPacking.Contact
+public import AutoformalizationGuide.CaseStudy.PentagonPacking.CornerAngles
+public import AutoformalizationGuide.CaseStudy.PentagonPacking.Counting
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.Delaunay
+public import AutoformalizationGuide.CaseStudy.PentagonPacking.DelaunayExistence
+public import AutoformalizationGuide.CaseStudy.PentagonPacking.DimerComputations
+public import AutoformalizationGuide.CaseStudy.PentagonPacking.DimerMinimum
+public import AutoformalizationGuide.CaseStudy.PentagonPacking.DimerTheorem
+public import AutoformalizationGuide.CaseStudy.PentagonPacking.Dimers
+public import AutoformalizationGuide.CaseStudy.PentagonPacking.EdgeData
+public import AutoformalizationGuide.CaseStudy.PentagonPacking.Excess
+public import AutoformalizationGuide.CaseStudy.PentagonPacking.GenericHeight
+public import AutoformalizationGuide.CaseStudy.PentagonPacking.Heron
+public import AutoformalizationGuide.CaseStudy.PentagonPacking.IceRay
+public import AutoformalizationGuide.CaseStudy.PentagonPacking.LocalToGlobal
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.MainTheorem
+public import AutoformalizationGuide.CaseStudy.PentagonPacking.NonobtuseClusters
+public import AutoformalizationGuide.CaseStudy.PentagonPacking.ObtuseArea
+public import AutoformalizationGuide.CaseStudy.PentagonPacking.Orientation
+public import AutoformalizationGuide.CaseStudy.PentagonPacking.OuterPentagon
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.Packing
+public import AutoformalizationGuide.CaseStudy.PentagonPacking.PentagonArea
+public import AutoformalizationGuide.CaseStudy.PentagonPacking.PentagonGeometry
+public import AutoformalizationGuide.CaseStudy.PentagonPacking.Planar
+public import AutoformalizationGuide.CaseStudy.PentagonPacking.PseudoDimerArea
+public import AutoformalizationGuide.CaseStudy.PentagonPacking.Reduction
+public import AutoformalizationGuide.CaseStudy.PentagonPacking.ReductionTheorem
+public import AutoformalizationGuide.CaseStudy.PentagonPacking.Rigidity
+public import AutoformalizationGuide.CaseStudy.PentagonPacking.ShortTriangle
+public import AutoformalizationGuide.CaseStudy.PentagonPacking.Squeeze
+public import AutoformalizationGuide.CaseStudy.PentagonPacking.ThreeTriangles
+public import AutoformalizationGuide.CaseStudy.PentagonPacking.Uniqueness
+public import AutoformalizationGuide.CaseStudy.PentagonPacking.VolumeTriangle
+public import AutoformalizationGuide.CaseStudy.PentagonPacking.Window
 
 /-!
 # Pentagon packings — project aggregate

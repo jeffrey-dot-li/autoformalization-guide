@@ -1,6 +1,21 @@
 # Case study: Hales–Kusner, packings of regular pentagons
 
-Status: scaffold (phases 1–3), started 2026-12-22. Contains `sorry`.
+Status, 2026-12-22: both parts of Theorem 1.1 are proved, assuming the computer calculations of the
+paper as one explicit hypothesis. There is no `sorry`.
+
+```lean
+theorem upperDensity_le_iceRayDensity (H : Calculations)
+    {𝔓 : Set (Set ℂ)} (h𝔓 : IsPentagonPacking 𝔓) :
+    upperDensity 𝔓 ≤ ENNReal.ofReal iceRayDensity
+
+theorem iceRayUniqueness (H : Calculations) : IceRayUniqueness
+```
+
+`iceRayDensity` is `(5 − √5)/3`. `IceRayUniqueness` says that every periodic packing with this
+upper density is the image of the ice-ray under an isometry of the plane. Both theorems depend on
+the axioms `propext`, `Classical.choice` and `Quot.sound` only. They are not a proof of the theorem
+of Hales and Kusner, because `Calculations` is not proved. They show that the theorem follows from
+`Calculations`.
 
 ## Source
 
@@ -15,67 +30,99 @@ We use v010, not arXiv v2 (2016). The repository's
 `docs/pentagon_changes_2016v2_to_v010.md` lists statements that were repaired or
 withdrawn between the two. Printed numbers below come from `paper/label-map.json`.
 
-## Statement inventory (phase 1)
+## What is assumed
 
-| Paper | Lean | File | State |
-| --- | --- | --- | --- |
-| Fig. 2.1 constants | `kappa`, `sigma`, `areaP`, `acrit`, `aZero`, `epsN`, `epsM`, `iceRayDensity` | `Constants.lean` | defined |
-| `area_P / (2 a_crit) = (5−√5)/3` (Lemma 2.12) | `areaP_div_two_acrit` | `Constants.lean` | proved |
-| `a_crit = (3/16)√(5(5+2√5))` (§1) | `acrit_eq` | `Constants.lean` | `sorry` |
-| packing, square window, upper density, saturation (§1) | `IsPentagonPacking`, `windowDensity`, `upperDensity`, `IsSaturated`, `IsPeriodic` | `Packing.lean` | defined |
-| area of the pentagon | `volume_stdPentagon` | `Packing.lean` | `sorry` |
-| Delaunay triangulation of the centres, attachment (§1, §2.2) | `DelaunayTriangulation` | `Delaunay.lean` | defined |
-| existence of the triangulation | `exists_delaunayTriangulation` | `Delaunay.lean` | `sorry` |
-| circumradius ≤ 2, edges ≥ 2κ (§1) | `circumradius_le_two`, `two_kappa_le_dist` | `Delaunay.lean` | `sorry` |
-| dimer pair, pseudo-dimer, 𝒩, ℳ, `b(T)`, `⇒_b`, clusters (§2.2) | `TriangleData.*` | `Clusters.lean` | defined |
-| Lemmas 2.7, 2.8, Cor. 2.9, Lemmas 2.10, 2.11 | `M_nonobtuse`, `b_of_isObtuse`, … | `Clusters.lean` | `sorry` |
-| Lemma 2.12 | `upperDensity_le_of_mainInequality` | `MainTheorem.lean` | `sorry` |
-| Theorem 2.15, inequality part | `clustersSatisfyMainInequality_acrit` | `MainTheorem.lean` | `sorry` |
-| Theorem 1.1, density bound | `upperDensity_le_iceRayDensity` | `MainTheorem.lean` | proved from 2.12 and 2.15 |
-| Theorem 1.1 uniqueness, Thm 2.15 equality case, Cor. 2.16 | — | — | not stated |
-| Sections 3–10, Appendices A–B | — | — | not started |
+`Calculations` (`Calculations.lean`, extending `DimerComputations`) has 13 fields. Each is an
+inequality about at most six pentagons. None of them mentions packings, Delaunay triangulations or
+clusters. `O2C` means that the outer pentagon of a triangle touches the other two.
 
-Sections 3–10 prove Theorem 2.15. They contain the contact classification
-(§3), area estimates (§4), the computer-assisted Lemmas 4.7, 4.9, 4.11, 5.1–5.14
-and 6.5 (77 OCaml interval jobs, about 18 CPU-hours), the dimer-pair minimization
-(§6) and the case analysis of clusters (§7–10).
+| Field | Paper | Configurations |
+| --- | --- | --- |
+| `acrit_lt_of_short` | Lemma 4.9 | one triangle, all pentagons touch, edges at most 1.72 |
+| `aZero_lt` | Lemma 4.11 | one triangle, all pentagons touch |
+| `pseudo_shared`, `pseudo_egressive` | Lemmas 5.1, 5.2 | `T₁` is `O2C`; `T₀` is `O2C`, or has contact and an extremal edge |
+| `pseudo_area` | Lemma 5.4 | both are `O2C`, and the shared pentagons touch or `T₁` has two longest edges |
+| `pseudo_area3` | Lemma 5.5 | `T₁` and `T₂` are `O2C` |
+| `pent3` | §5 | the attached triangles are `O2C`, and `T₀` has a contact or both have two longest edges |
+| `pent4` | §5 | the attached triangles are `O2C` |
+| `not_large` | §5, `large` | `T₁` is `O2C`; `T₀` is `O2C`, or has contact and an edge equal to 1.8 |
+| `isosceles` | §6, stage 2 | one isosceles triangle with contact |
+| `dimer_isosceles` | Lemma 5.9 | both are `O2C` |
+| `squeeze` | Lemma 6.5 | one `O2C` triangle |
+| `near_gamma` | §6, stages 4 and 6 | dimer pairs in which all adjacent pentagons touch |
 
-## Design decisions (phase 2)
+Some of these fields still contain more than an interval computation:
 
-Taken in the scaffold, open to revision:
+- We did not formalize the contact classification and the coordinates of Section 3 and Appendix A.
+  So there is no proof in Lean that the domains in the authors' OCaml code cover the
+  configurations in `Calculations`.
+- `pseudo_area3`: the paper also moves the pentagons of `T₀` into contact. This motion leaves
+  the class of pseudo-dimers, and the paper does not state the inequality for the larger class.
+- `pseudo_area`: when all pentagons touch, the paper combines several computations with the
+  argument for dimers.
+- `near_gamma`: it includes the construction of the path of stage 6. Its second alternative says
+  that the pair is a point of the curve `Γ` up to an isometry. For the density bound the areas
+  would be enough, but uniqueness needs the positions of the pentagons.
+- `not_large` is assumed for edges of length at least 1.8. The lemma in the paper has a strict
+  inequality, but its proof in Appendix B uses the weak one.
 
-- The plane is `ℂ`. Pentagons are isometric images of the convex hull of the fifth
-  roots of unity (circumradius 1, as in the paper).
-- Squares in the density have any position and orientation, following "an
-  arbitrary square". Densities are in `ℝ≥0∞`.
-- The definitions of §2.2 are made over an abstract `TriangleData` (area,
-  longest edge, obtuseness, attachment map), so they and Lemmas 2.7–2.11 can be
-  proved without the geometry. `DelaunayTriangulation.toTriangleData` connects
-  the two.
-- The hypothesis of Lemma 2.12 quantifies over every Delaunay triangulation with
-  an attachment map, so Theorem 2.15 must be proved for every tie-break rule. The
-  paper fixes one translation-invariant rule. The proof of 2.12 will need that
-  invariance, and it is not yet a field of `DelaunayTriangulation`.
+## What is proved
 
-Open, for the researcher:
+| Paper | Lean | File |
+| --- | --- | --- |
+| constants, `a_crit = (3/16)√(5(5+2√5))`, `area_P / (2 a_crit) = (5−√5)/3` | `acrit_eq`, `areaP_div_two_acrit` | `Constants.lean` |
+| area of the pentagon | `volume_stdPentagon` | `PentagonArea.lean` |
+| every packing is contained in a saturated one | `exists_saturated` | `Window.lean` |
+| circumradius ≤ 2, edges ≥ 2κ (§1) | `circumradius_le_two`, `two_kappa_le_dist` | `Delaunay.lean` |
+| existence of Delaunay triangulations | `exists_delaunayTriangulation` | `DelaunayExistence.lean` |
+| Lemmas 2.7, 2.8, Cor. 2.9, Lemmas 2.10, 2.11 | `M_nonobtuse`, `b_of_isObtuse`, … | `Clusters.lean` |
+| Lemma 2.12 (no hypothesis on calculations) | `upperDensity_le_of_mainInequality` | `Counting.lean`, `Window.lean`, `MainTheorem.lean` |
+| Lemmas 4.2, 4.6 and the area bounds of §4 that are used | | `Heron.lean`, `Dimers.lean`, `DimerMinimum.lean` |
+| Lemma 4.8 | `LockedBy.face_le` | `ShortTriangle.lean` |
+| reduction of Lemma 4.9 | `Short.exists_triple_contact` | `ShortTriangle.lean` |
+| reduction of Lemma 4.11 | `Apex.exists_triple_contact` | `AcuteTriangle.lean` |
+| reductions of §5 (Appendix B) | `Calculations.computerResults` | `CentralTriangle.lean`, `Reduction.lean`, `PseudoDimerArea.lean`, `ThreeTriangles.lean`, `ReductionTheorem.lean` |
+| Theorem 6.1 | `isGammaPair_of_isDimerPair`, and `dimerTheorem` for the areas | `OuterPentagon.lean`, `DimerMinimum.lean`, `DimerTheorem.lean` |
+| §7, §8 | | `Dimers.lean` |
+| §9, Theorem 9.8 | `obtuse_main` | `ObtuseArea.lean`, `ClusterStructure.lean` |
+| §10 | | `NonobtuseClusters.lean` |
+| Theorem 2.15, inequality part | `clustersSatisfyMainInequality_acrit` | `Bridge.lean`, `MainTheorem.lean` |
+| Theorem 2.15, equality case | `exists_finset_strict_or_dimer` | `ClusterStructure.lean`, `Bridge.lean` |
+| Theorem 1.1, density bound | `upperDensity_le_iceRayDensity`, `upperDensity_le_iceRay` | `MainTheorem.lean`, `IceRay.lean` |
+| the ice-ray is a periodic packing (no hypothesis on calculations) | `isPentagonPacking_iceRay`, `isPeriodic_iceRay` | `IceRay.lean` |
+| the ice-ray has density at least `(5−√5)/3` (no hypothesis on calculations) | `iceRayDensity_le_upperDensity_iceRay` | `IceRay.lean` |
+| Theorem 1.1, uniqueness | `iceRayUniqueness` | `Orientation.lean`, `Rigidity.lean`, `LocalToGlobal.lean`, `Excess.lean`, `Uniqueness.lean` |
 
-1. The ice-ray. The paper describes it only in Figure 1.1. Reading the figure
-   (circumradius 0.4) gives a lattice generated by `U = (0, 1+κ)` and
-   `2T`, with `T ≈ (1.4266, −0.9635)` and the down-pentagons at the lattice and
-   the up-pentagons at `T` plus the lattice. `T_x` follows from the density, and
-   `T_y = −(1+3√5)/8` matches to six digits, but neither is confirmed against the
-   code or Kusner's thesis. The uniqueness statement waits on this.
-2. How to treat the computer lemmas: as hypotheses, proved in Lean, or by a
-   certificate checker. This decides whether the project is tens or hundreds of
-   thousands of lines (see the survey).
-3. Whether to build Delaunay triangulations of periodic sets, or to find a route
-   to the `2p` triangle count on the torus that avoids them.
+Corollary 2.16 is not stated separately.
 
-## Next steps
+## Where the proof differs from the paper
 
-- Fill the cheap `sorry`s: `acrit_eq`, Lemmas 2.7–2.11 (definitions only).
-- Write the proof of Lemma 2.12 as a skeleton: periodic approximation, the torus
-  count, the cancellation `Σ b = Σ area`.
-- Decide item 1 above, then state uniqueness.
+- **Lemma 2.12.** The paper passes to periodic packings and counts triangles on a torus. We count
+  in a large square. This needs a common bound for the sizes of the clusters, which Theorem 2.15
+  gives. No periodicity and no invariance of the tie-break rule is needed. The result holds for
+  every choice of a longest edge.
+- **Existence of Delaunay triangulations.** The paper takes it for granted. We prove it by
+  lifting the points, with a generic function to break ties.
+- **Contact.** The paper distinguishes types of contact. We use separating lines
+  (`Sep`, `LockedBy` in `Contact.lean`), so the motions need no case distinction by type.
+- **Reductions.** The paper follows a motion until it stops. We take a configuration of least
+  area, which exists by compactness, and show that it is in contact.
+- **Uniqueness.** On a torus, equality in the bound gives equality for every cluster at once. Our
+  triangulations are of the plane and need not be periodic. We show instead that there are
+  arbitrarily large discs in which all triangles belong to dimer pairs, that such a disc contains
+  a piece of the ice-ray, and that this piece and the periods determine the packing. We also prove
+  that the packing is saturated. That the dimers fit together in only one way follows from an
+  invariant of the outer edges (`edgeInv_injective`).
+- **Theorem 9.8, Case 1.** A deformation is replaced by algebra (`quad_right`).
 
-`scripts/check-gates.sh` fails on this directory until the `sorry`s are gone.
+## Conventions
+
+- The plane is `ℂ`. Pentagons are isometric images of the convex hull of the fifth roots of
+  unity (circumradius 1, as in the paper).
+- Squares in the density have any position and orientation, following "an arbitrary square".
+  Densities are in `ℝ≥0∞`.
+- The definitions of §2.2 are made over an abstract `TriangleData`, and Sections 7–10 over
+  `EdgeData` (edge lengths, adjacency, large angles). `Bridge.lean` connects them to the
+  geometry.
+
+`scripts/check-gates.sh` reports no problem in this directory.

@@ -17,7 +17,7 @@ Cross-session knowledge for the autoformalization-guide project.
 
 - [`../../AutoformalizationGuide/CaseStudy/CubicalSites/README.md`](../../AutoformalizationGuide/CaseStudy/CubicalSites/README.md) — Grandis–Mauri *Cubical sets and their site* (TAC 11(8), 2003): provenance (moved from `lean-homology@4442fb84`), what the v4.31 → v4.35.0-rc3 port needed (one source change), the eq. (16) erratum the formalization found, what remains (site `K`), and the outstanding gap to the pool bar (23 warnings, proof-length audit)
 
-- [`../../AutoformalizationGuide/CaseStudy/PentagonPacking/HANDOFF.md`](../../AutoformalizationGuide/CaseStudy/PentagonPacking/HANDOFF.md) — Hales–Kusner pentagon packings (arXiv:1602.07220, v010): scaffold state, where the paper source is, open decisions (ice-ray coordinates, computer lemmas), next steps. Read first when working on `PentagonPacking/`.
+- [`../../AutoformalizationGuide/CaseStudy/PentagonPacking/HANDOFF.md`](../../AutoformalizationGuide/CaseStudy/PentagonPacking/HANDOFF.md) — Hales–Kusner pentagon packings (arXiv:1602.07220, v010): density bound and uniqueness of the ice-ray proved from one hypothesis `Calculations` (the computer calculations); numerical checks of the hypotheses, where the paper source is, open decisions. Read first when working on `PentagonPacking/`.
 
 ## API-specific files — search with rg
 
