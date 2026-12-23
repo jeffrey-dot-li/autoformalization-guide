@@ -65,7 +65,7 @@ Kneser library (moved from `lean-homology`, which is on v4.31.0):
 
 ## v4.36.0 → TauCeti `main` pins (Lean v4.37.0-rc1, Mathlib `31ce06e`), 2026-11-29
 
-Branch `kneser-tauceti-main`, which drops Lean Pool and requires TauCeti directly.
+This drops Lean Pool and requires TauCeti directly (on `main` since 2026-12-22).
 Cubical sites: **0 errors**. New warnings only: "Numeric projections are disallowed"
 (`x.1`/`x.2` on structures; use named fields such as `.val`/`.property`) at
 `ExtendedMinimalCanonicalForm.lean:199-200`. Mathlib master is in module mode, so

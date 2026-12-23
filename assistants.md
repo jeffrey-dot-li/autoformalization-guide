@@ -1,10 +1,11 @@
 # assistants.md
 
-> **Branch `kneser-tauceti-main`.** This branch drops Lean Pool and requires TauCeti
-> `main` directly (Lean `v4.37.0-rc1`, Mathlib at TauCeti's revision), for the
+> **Dependencies on `main`.** Since 2026-12-22, `main` drops Lean Pool and requires a pinned
+> commit of TauCeti directly (Lean `v4.37.0-rc1`, Mathlib at TauCeti's revision), for the
 > `Kneser/` library (Lovász's proof of Kneser's conjecture, `lake build Kneser`).
-> The pin discussion below describes the Lean Pool setup on the other branches;
-> do not restore those pins here. See `lakefile.toml`.
+> The pin discussion below describes the earlier Lean Pool setup, which is still on the
+> branch `cubical-sites-jk`. Do not restore those pins here. See `lakefile.toml`.
+> Work happens on `main`.
 
 Guidance for Code Assistant Agents working in this repository.
 

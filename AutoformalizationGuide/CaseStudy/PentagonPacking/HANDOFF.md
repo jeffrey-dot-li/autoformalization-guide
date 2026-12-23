@@ -6,7 +6,7 @@ this directory, which lists what is assumed and what is proved.
 ## Goal
 
 Formalize Hales–Kusner, *Packings of regular pentagons in the plane* (arXiv:1602.07220), working
-from manuscript **v010**. The work is on branch `kneser-tauceti-main` (Lean `v4.37.0-rc1`,
+from manuscript **v010**. The work is on branch `main` (Lean `v4.37.0-rc1`,
 Mathlib at TauCeti's pin; see `lakefile.toml`). The user decided that the computer results may be
 assumed as hypotheses and that the rest is to be formalized.
 
@@ -164,7 +164,8 @@ Put downloads in the session scratchpad, not in the repository. The prior-art su
 
 ## Working rules from the user (standing)
 
-- Commit only when asked. The branch has no remote.
+- Commit only when asked. Work on `main` (decided 2026-12-22). The remote is the private repository
+  `jeffrey-dot-li/autoformalization-guide` on GitHub.
 - Subagents only for self-contained proofs with fixed statements, never for definitions or for
   proofs that will be extended. One attempt, then take over. The only model is DeepSeek V4.1
   Flash through `pi`.

@@ -36,7 +36,7 @@ Pool with minimal surgery — see `README.md` for the mapping.
 
 ## Pins
 
-On the `kneser-tauceti-main` branch this project requires TauCeti `main` directly
+This project requires a pinned commit of TauCeti `main` directly
 (Lean `v4.37.0-rc1`, Mathlib at TauCeti's own revision) and no longer depends on
 Lean Pool, so the Lean Pool import smoke test is gone. See `lakefile.toml`.
 
