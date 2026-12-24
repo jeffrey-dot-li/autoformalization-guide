@@ -1,6 +1,6 @@
 # Case study: Hales–Kusner, packings of regular pentagons
 
-Status, 2026-12-22: both parts of Theorem 1.1 are proved, assuming the computer calculations of the
+Status, 2026-12-23: both parts of Theorem 1.1 are proved, assuming the computer calculations of the
 paper as one explicit hypothesis. There is no `sorry`.
 
 ```lean
@@ -32,13 +32,12 @@ withdrawn between the two. Printed numbers below come from `paper/label-map.json
 
 ## What is assumed
 
-`Calculations` (`Calculations.lean`, extending `DimerComputations`) has 13 fields. Each is an
+`Calculations` (`Calculations.lean`, extending `DimerComputations`) has 12 fields. Each is an
 inequality about at most six pentagons. None of them mentions packings, Delaunay triangulations or
 clusters. `O2C` means that the outer pentagon of a triangle touches the other two.
 
 | Field | Paper | Configurations |
 | --- | --- | --- |
-| `acrit_lt_of_short` | Lemma 4.9 | one triangle, all pentagons touch, edges at most 1.72 |
 | `aZero_lt` | Lemma 4.11 | one triangle, all pentagons touch |
 | `pseudo_shared`, `pseudo_egressive` | Lemmas 5.1, 5.2 | `T₁` is `O2C`; `T₀` is `O2C`, or has contact and an extremal edge |
 | `pseudo_area` | Lemma 5.4 | both are `O2C`, and the shared pentagons touch or `T₁` has two longest edges |
@@ -51,12 +50,14 @@ clusters. `O2C` means that the outer pentagon of a triangle touches the other tw
 | `squeeze` | Lemma 6.5 | one `O2C` triangle |
 | `near_gamma` | §6, stages 4 and 6 | dimer pairs in which all adjacent pentagons touch |
 
+The calculation for Lemma 4.9 was the thirteenth field until 2026-12-23. It is now proved in Lean,
+with interval arithmetic which the kernel evaluates.
+
 Some of these fields still contain more than an interval computation:
 
 - We formalized the five types of triple contact (Section 3) with their coordinates and domains
-  (Appendix A). For `acrit_lt_of_short` this leaves an inequality for real functions on five
-  domains (`acrit_lt_of_short_of_bound`), which is not proved. For the other fields there is no
-  proof in Lean that the domains in the authors' OCaml code cover the configurations.
+  (Appendix A). They also apply to `aZero_lt`. For the other fields there is no proof in Lean that
+  the domains in the authors' OCaml code cover the configurations.
 - `pseudo_area3`: the paper also moves the pentagons of `T₀` into contact. This motion leaves
   the class of pseudo-dimers, and the paper does not state the inequality for the larger class.
 - `pseudo_area`: when all pentagons touch, the paper combines several computations with the
@@ -82,8 +83,9 @@ Some of these fields still contain more than an interval computation:
 | Lemma 4.8 | `LockedBy.face_le` | `ShortTriangle.lean` |
 | Appendix A.1, coordinates of two pentagons in contact | `nonOverlap_and_touch_iff`, `ContactAt.dist_eq` | `ContactCoordinates.lean` |
 | §3 and Appendix A, the five types of triple contact, their lengths and domains (with Lemma A.5) | `exists_contactType`, `ContactType.Has.dist_eq`, `ContactType.Has.mem_domain` | `TripleContactTypes.lean` |
-| Lemma 4.9 for triple contact follows from an inequality for real functions | `acrit_lt_of_short_of_bound` | `TripleContactTypes.lean` |
-| reduction of Lemma 4.9 | `Short.exists_triple_contact` | `ShortTriangle.lean` |
+| Lemma 4.9 (no hypothesis on calculations) | `PTriangle.acrit_lt_area_of_short` | `Reduction.lean` |
+| reduction of Lemma 4.9 to triple contact | `Short.exists_triple_contact` | `ShortTriangle.lean` |
+| Lemma 4.9 for triple contact, by computation: some edge is longer than 1.72 | `PTriangle.TripleContact.exists_len_gt`, `acrit_lt_of_short` | `IntervalArithmetic.lean`, `ShortTripleContact.lean` |
 | reduction of Lemma 4.11 | `Apex.exists_triple_contact` | `AcuteTriangle.lean` |
 | reductions of §5 (Appendix B) | `Calculations.computerResults` | `CentralTriangle.lean`, `Reduction.lean`, `PseudoDimerArea.lean`, `ThreeTriangles.lean`, `ReductionTheorem.lean` |
 | Theorem 6.1 | `isGammaPair_of_isDimerPair`, and `dimerTheorem` for the areas | `OuterPentagon.lean`, `DimerMinimum.lean`, `DimerTheorem.lean` |

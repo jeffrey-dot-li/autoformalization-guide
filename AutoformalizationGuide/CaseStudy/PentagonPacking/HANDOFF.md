@@ -1,6 +1,6 @@
 # Handoff: pentagon-packing formalization
 
-Updated 2026-12-22, after the uniqueness of the ice-ray was proved. Read this, then `README.md` in
+Updated 2026-12-23, after the calculation for Lemma 4.9 was proved. Read this, then `README.md` in
 this directory, which lists what is assumed and what is proved.
 
 ## Goal
@@ -187,8 +187,8 @@ the approved statements did not change.
   choices of the direction.
 - Two docstrings of the draft named the wrong type. The proofs give `TJ` if the pointer vertices of
   the source are not adjacent, and `LJ` in `Acyclic.hasSomeType_of_sink_zero`.
-- The next step for `acrit_lt_of_short` is the hypothesis `H` of `acrit_lt_of_short_of_bound`.
-  The only evidence for it is the count of 278 boxes above, which is not a proof.
+- The hypothesis `H` of `acrit_lt_of_short_of_bound` was the next step. The proof of
+  `acrit_lt_of_short` in the next section does not use this theorem, so nothing depends on it now.
 
 - We measure the coordinates of every contact from the side of the region between the pentagons. The
   three angles then have the sum `π/5`, `3π/5` or `π`, and this sum and the arrows give the type. The
@@ -203,11 +203,43 @@ the approved statements did not change.
   Non-degenerate contacts of type pin-`T` and `Δ` did not occur in this sample. They were built from
   their coordinates (17 and 12 cases), and there only the types and the lengths were checked.
 
+## Interval computation for Lemma 4.9 (finished 2026-12-23)
+
+On 2026-12-23 the user agreed to start with `acrit_lt_of_short` and to draft the statements before any
+proof. The proposed order after that is `aZero_lt`, `isosceles`, `squeeze`, `near_gamma`, and then the
+statements about two to four triangles. For the statements about one triangle we proposed to use the
+kernel of Lean and not `native_decide`, which adds an axiom that Lean Pool rejects. For the others
+this is open until there are measurements.
+
+The user reviewed the definitions and statements and approved them. They are proved in
+`IntervalArithmetic.lean` and `ShortTripleContact.lean`. The field `acrit_lt_of_short` was removed from
+`Calculations`, which now has 12 fields, and `Reduction.lean` uses the theorem.
+
+- One approved statement changed: `sinPoint_mem` no longer assumes a lower bound for the angle,
+  because the proof does not need it.
+- The Taylor bounds for the sine hold for all `x ≥ 0` (`alternating`), by induction with derivatives.
+- `ShortTripleContact.lean` takes about 16 s to build. Most of this is the computation.
+- `IntervalArithmetic.lean` does not depend on Lemma 4.9 and can be used for `aZero_lt`. That statement
+  is about an area, so it needs a bound for `heron` or its square, which is not there yet.
+
+- An equilateral triangle with edges `1.72` has an area of about `1.281`, less than `a_crit`. So
+  `acrit_lt_of_short` holds only because no triple contact has all edges at most `1.72`. We state
+  this directly (`exists_len_gt`). Areas and square roots are not needed.
+- Angles are integers in units of `π/(5·2^20)`, so their sums are exact. With `x = 2σy` the factor `σ`
+  cancels in the formulas for the lengths.
+- In a scratch file, `decide +kernel` proved `check τ 20 Box.full = true` for all five types, in 17 s
+  together with the start of Lean. The searches visit 305 boxes in total, 179 of them for the pinwheel,
+  with depth at most 18.
+- Control: with the bound `1.73` in place of `1.72` the search fails for the pinwheel, as it should. With
+  `1.722` it still succeeds.
+- Numerical test of the intervals for the lengths and distances: about 49,500 random points in random
+  boxes, all contained.
+
 ## Possible next steps
 
 - Reduce `pseudo_area3` further. The paper moves the outer pentagon of `T₂` and one pentagon of
   `T₀`. One first has to find the inequality for the larger class and test it numerically.
-- Prove the inequality in `acrit_lt_of_short_of_bound` with interval arithmetic in Lean.
+- Prove `aZero_lt` with the same intervals and the same five types.
 
 ## How the work was done
 

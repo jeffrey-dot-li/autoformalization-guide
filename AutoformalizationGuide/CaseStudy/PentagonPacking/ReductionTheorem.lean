@@ -24,7 +24,7 @@ open PTriangle
 /-- The calculations for pentagons in contact imply the general inequalities. -/
 theorem Calculations.computerResults (H : Calculations) : ComputerResults := by
   have K := H.toDimerComputations
-  refine ⟨H.acrit_lt_of_short', H.aZero_lt', H.pseudo_shared', H.pseudo_egressive',
+  refine ⟨PTriangle.acrit_lt_area_of_short, H.aZero_lt', H.pseudo_shared', H.pseudo_egressive',
     H.pseudo_area', ?_, H.pent3', ?_, H.not_large'⟩
   · intro T₁ i T₀ j T₂ k l h hk h2 ho
     by_contra! hle

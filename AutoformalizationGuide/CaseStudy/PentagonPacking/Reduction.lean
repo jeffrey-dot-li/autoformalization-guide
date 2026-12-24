@@ -7,13 +7,14 @@ module
 
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.Calculations
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.CentralTriangle
-public import AutoformalizationGuide.CaseStudy.PentagonPacking.ShortTriangle
+public import AutoformalizationGuide.CaseStudy.PentagonPacking.ShortTripleContact
 
 /-!
 # Reduction to pentagons in contact
 
-This file reduces Lemmas 4.9, 4.11, 5.1 and 5.2 of Hales–Kusner (v010) and the calculation `large`
-to the configurations in `Calculations`. The motions are those of `ShortTriangle.lean` (Lemma 4.9),
+This file proves Lemma 4.9 of Hales–Kusner (v010), using the computation in
+`ShortTripleContact.lean`. It reduces Lemmas 4.11, 5.1 and 5.2 and the calculation `large` to the
+configurations in `Calculations`. The motions are those of `ShortTriangle.lean` (Lemma 4.9),
 `AcuteTriangle.lean` (Lemma 4.11), `OuterPentagon.lean` (subcritical triangles attached to another
 triangle) and `CentralTriangle.lean` (the other triangle). The reductions in which several
 pentagons move at the same time are in `PseudoDimerArea.lean` and `ThreeTriangles.lean`.
@@ -107,10 +108,8 @@ lemma PTriangle.IsPseudoDimer.exists_outerContact (K : DimerComputations) {T₁ 
 
 /-! ### The reduction -/
 
-namespace Calculations
-
-/-- Lemma 4.9. -/
-lemma acrit_lt_of_short' (H : Calculations) (T : PTriangle) (h : ∀ i, T.len i ≤ 1.72) :
+/-- Lemma 4.9. This does not depend on `Calculations`. -/
+theorem PTriangle.acrit_lt_area_of_short (T : PTriangle) (h : ∀ i, T.len i ≤ 1.72) :
     acrit < T.area := by
   have key {z w : ℂ} (h : dist z w ≤ 1.72) : dot (z - w) (z - w) ≤ 1.72 ^ 2 := by
     rw [← dist_sq_eq_dot]; exact pow_le_pow_left₀ dist_nonneg h 2
@@ -124,8 +123,8 @@ lemma acrit_lt_of_short' (H : Calculations) (T : PTriangle) (h : ∀ i, T.len i 
   have key' {z w : ℂ} (h : dot (z - w) (z - w) ≤ 1.72 ^ 2) : dist z w ≤ 1.72 := by
     rw [← dist_sq_eq_dot] at h
     exact (pow_le_pow_iff_left₀ dist_nonneg (by norm_num) two_ne_zero).1 h
-  have := H.acrit_lt_of_short h'.apex.toPTriangle (h'.apex.toPTriangle_tripleContact t1 t2 t3)
-    fun i ↦ by
+  have := acrit_lt_of_short (T := h'.apex.toPTriangle)
+    (h'.apex.toPTriangle_tripleContact t1 t2 t3) fun i ↦ by
       fin_cases i
       · exact key' (by rw [dot_sub_comm]; exact h'.leAC)
       · exact key' (by rw [dot_sub_comm]; exact h'.leBC)
@@ -133,6 +132,8 @@ lemma acrit_lt_of_short' (H : Calculations) (T : PTriangle) (h : ∀ i, T.len i 
   rw [Apex.toPTriangle_area] at this
   rw [T.area_eq 0]
   exact this.trans_le (by linarith : _ ≤ cross (T.P 1).center (T.P 2).center (T.P 0).center / 2)
+
+namespace Calculations
 
 /-- Lemma 4.11. -/
 lemma aZero_lt' (H : Calculations) (T : PTriangle) (h : ¬ T.IsObtuse) : aZero < T.area := by
@@ -157,7 +158,7 @@ lemma small (H : Calculations) {T₁ T₀ : PTriangle} {i j : Fin 3} (o1 : ¬ T�
   have hk := four_kappa_sq_gt
   have hk' := kappa_bounds.1
   have h0 := H.aZero_lt' T₁ o1
-  have hs : ¬ ∀ k, T₁.len k ≤ 1.72 := fun hk ↦ by linarith [H.acrit_lt_of_short' T₁ hk]
+  have hs : ¬ ∀ k, T₁.len k ≤ 1.72 := fun hk ↦ by linarith [T₁.acrit_lt_area_of_short hk]
   push Not at hs
   obtain ⟨k, hk1⟩ := hs
   have hl : 1.72 < dist (T₁.P (i + 1)).center (T₁.P (i + 2)).center := hk1.trans_le (a.2 k)

@@ -34,8 +34,8 @@ pentagons then meet in a common vertex, and one can reverse the arrow between th
 * `ContactType.lengths`: the three lengths as functions of the coordinates.
 * `ContactType.Has`: three pentagons have a given type, with given coordinates.
 * `exists_contactType`: every triple contact has one of the five types.
-* `acrit_lt_of_short_of_bound`: the field `acrit_lt_of_short` of `Calculations` follows from an
-  inequality for real functions on five explicit domains.
+* `acrit_lt_of_short_of_bound`: Lemma 4.9 for triple contact follows from an inequality for real
+  functions on five explicit domains. `ShortTripleContact.lean` proves the lemma.
 -/
 
 @[expose] public section
@@ -1960,8 +1960,8 @@ theorem exists_contactType {T : PTriangle} (h : T.TripleContact) : HasSomeType T
     · exact (h j).2
   · rw [ite_eq_left rfl, one_mul]; exact T.ccw
 
-/-- The field `acrit_lt_of_short` of `Calculations` follows from an inequality for real functions on
-the domains of the five types. This is the statement which remains for the interval computation. -/
+/-- Lemma 4.9 for triple contact follows from an inequality for real functions on the domains of the
+five types. The proof in `ShortTripleContact.lean` does not use this form. -/
 theorem acrit_lt_of_short_of_bound
     (H : ∀ (τ : ContactType) (α β x : ℝ), (α, β, x) ∈ τ.domain →
       (∀ i, τ.lengths α β x i ∈ Icc 0 (2 * sigma)) → (∀ i, τ.edges α β x i ≤ 1.72) →

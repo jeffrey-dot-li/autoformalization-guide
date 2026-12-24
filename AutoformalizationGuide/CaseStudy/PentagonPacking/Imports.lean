@@ -29,6 +29,7 @@ public import AutoformalizationGuide.CaseStudy.PentagonPacking.Excess
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.GenericHeight
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.Heron
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.IceRay
+public import AutoformalizationGuide.CaseStudy.PentagonPacking.IntervalArithmetic
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.LocalToGlobal
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.MainTheorem
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.NonobtuseClusters
@@ -44,6 +45,7 @@ public import AutoformalizationGuide.CaseStudy.PentagonPacking.Reduction
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.ReductionTheorem
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.Rigidity
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.ShortTriangle
+public import AutoformalizationGuide.CaseStudy.PentagonPacking.ShortTripleContact
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.Squeeze
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.ThreeTriangles
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.TripleContactTypes

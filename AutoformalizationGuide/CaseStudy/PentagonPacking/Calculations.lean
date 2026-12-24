@@ -45,10 +45,9 @@ end PTriangle
 
 /-- The calculations of Hales–Kusner, v010, for pentagons in contact. The fields have the same
 names as in `ComputerResults`, with additional assumptions on contact. The fields for the dimer
-theorem are those of `DimerComputations`. -/
+theorem are those of `DimerComputations`. Lemma 4.9 is not a field, because we prove its calculation
+(`acrit_lt_of_short` in `ShortTripleContact.lean`). -/
 structure Calculations : Prop extends DimerComputations where
-  /-- Lemma 4.9 for triple contact. -/
-  acrit_lt_of_short : ∀ T : PTriangle, T.TripleContact → (∀ i, T.len i ≤ 1.72) → acrit < T.area
   /-- Lemma 4.11 for triple contact. -/
   aZero_lt : ∀ T : PTriangle, T.TripleContact → ¬ T.IsObtuse → aZero < T.area
   /-- Lemma 5.1. The triangle `T₁` has outside double contact. The outer pentagon of `T₀` has
