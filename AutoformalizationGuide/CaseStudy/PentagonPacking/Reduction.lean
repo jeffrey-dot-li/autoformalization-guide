@@ -31,7 +31,7 @@ open Complex Set Metric Filter Topology PTriangle
 
 /-- The outer pentagon of a subcritical triangle can be moved to a position with double contact,
 such that `AC` remains a longest edge and the area does not increase. -/
-theorem Outer.exists_contact (K : DimerComputations) {A B C : Placed} (h : Outer 1 A B C)
+theorem Outer.exists_contact {A B C : Placed} (h : Outer 1 A B C)
     (ha : cross A.center C.center B.center ≤ 2 * acrit) :
     ∃ B', Outer 1 A B' C ∧ Touch A B' ∧ Touch C B' ∧
       cross A.center C.center B'.center ≤ cross A.center C.center B.center := by
@@ -53,22 +53,22 @@ theorem Outer.exists_contact (K : DimerComputations) {A B C : Placed} (h : Outer
     not_lt.2 (hmin (a := (B'.center, B'.rot)) hB)
   have e : -(-1 : ℝ) = 1 := by norm_num
   refine ⟨_, hx, ?_, ?_, hxB⟩ <;> by_contra hT
-  · obtain ⟨B', a, b⟩ := hx.symm.improve₁ K
+  · obtain ⟨B', a, b⟩ := hx.symm.improve₁
       (by rw [Outer.area_symm, one_mul]; exact hxB.trans ha) fun h ↦ hT h.symm
     rw [Outer.area_symm, Outer.area_symm, one_mul, one_mul] at b
     exact no B' (e ▸ a.symm) b
-  · obtain ⟨B', a, b⟩ := hx.improve₁ K (by rw [one_mul]; exact hxB.trans ha) fun h ↦ hT h.symm
+  · obtain ⟨B', a, b⟩ := hx.improve₁ (by rw [one_mul]; exact hxB.trans ha) fun h ↦ hT h.symm
     rw [one_mul, one_mul] at b
     exact no B' a b
 
 /-- The same statement for `PTriangle`. -/
-lemma PTriangle.exists_outerContact (K : DimerComputations) {T T₀ : PTriangle} {i j : Fin 3}
+lemma PTriangle.exists_outerContact {T T₀ : PTriangle} {i j : Fin 3}
     (ho : ¬ T.IsObtuse) (hT : T.Attaches i T₀ j) (ha : T.area ≤ acrit) :
     ∃ T' : PTriangle, ¬ T'.IsObtuse ∧ T'.Attaches i T₀ j ∧ T'.OuterContact i ∧
       T'.len i = T.len i ∧ T'.area ≤ T.area := by
   have h := T.outer i ho hT.2
   have e := T.area_eq i
-  obtain ⟨B', h', t1, t2, hle⟩ := h.exists_contact K (by linarith)
+  obtain ⟨B', h', t1, t2, hle⟩ := h.exists_contact (by linarith)
   have a1 : (h'.toPTriangle.rotate i).P (i + 1) = T.P (i + 1) := rotate_P_one _ _
   have a2 : (h'.toPTriangle.rotate i).P (i + 2) = T.P (i + 2) := rotate_P_two _ _
   have a0 : (h'.toPTriangle.rotate i).P i = B' := rotate_P _ _
@@ -99,12 +99,12 @@ lemma PTriangle.exists_outerContact' {T₀ T : PTriangle} {k l : Fin 3} (ho : ¬
   · rw [rotate_area, h'.toPTriangle_area, e]; linarith
 
 /-- The triangle `T₁` of a pseudo-dimer can be replaced by one with outside double contact. -/
-lemma PTriangle.IsPseudoDimer.exists_outerContact (K : DimerComputations) {T₁ T₀ : PTriangle}
-    {i j : Fin 3} (h : IsPseudoDimer T₁ i T₀ j) :
+lemma PTriangle.IsPseudoDimer.exists_outerContact {T₁ T₀ : PTriangle} {i j : Fin 3}
+    (h : IsPseudoDimer T₁ i T₀ j) :
     ∃ T' : PTriangle, IsPseudoDimer T' i T₀ j ∧ T'.OuterContact i ∧ T'.len i = T₁.len i ∧
       T'.area ≤ T₁.area := by
   obtain ⟨o0, o1, a, h1, hk, h2⟩ := h
-  obtain ⟨T', b1, b2, b3, b4, b5⟩ := PTriangle.exists_outerContact K o1 a h1
+  obtain ⟨T', b1, b2, b3, b4, b5⟩ := PTriangle.exists_outerContact o1 a h1
   exact ⟨T', ⟨o0, b1, b2, b5.trans h1, hk, by linarith⟩, b3, b4, b5⟩
 
 /-! ### The reduction -/
@@ -271,7 +271,7 @@ namespace Calculations
 /-- Lemma 5.1. -/
 lemma pseudo_shared' (H : Calculations) (T₁ i T₀ j) (h : IsPseudoDimer T₁ i T₀ j) :
     T₁.len i < 1.8 := by
-  obtain ⟨T, h', c, hl, -⟩ := h.exists_outerContact H.toDimerComputations
+  obtain ⟨T, h', c, hl, -⟩ := h.exists_outerContact
   -- All edges are shorter than `10`, so the upper bound in `exists_central` has no effect.
   obtain ⟨U, hU⟩ : ∃ U : ℝ, 100 ≤ U ∧ ∀ k, k ≠ j → T₀.len k ^ 2 ≤ U :=
     ⟨max 100 (max (T₀.len (j + 1) ^ 2) (T₀.len (j + 2) ^ 2)), le_max_left _ _, fun k hk ↦ by
@@ -298,7 +298,7 @@ lemma pseudo_shared' (H : Calculations) (T₁ i T₀ j) (h : IsPseudoDimer T₁ 
 lemma pseudo_egressive' (H : Calculations) (T₁ i T₀ j) (h : IsPseudoDimer T₁ i T₀ j) :
     ∃ k, 1.8 < T₀.len k := by
   by_contra! hle
-  obtain ⟨T, h', c, -, -⟩ := h.exists_outerContact H.toDimerComputations
+  obtain ⟨T, h', c, -, -⟩ := h.exists_outerContact
   obtain ⟨T', b1, b2, b3, b4, b5⟩ := h'.exists_central (U := 1.8 ^ 2) fun k _ ↦
     pow_le_pow_left₀ dist_nonneg (hle k) 2
   obtain ⟨k, hk⟩ := H.pseudo_egressive _ _ _ _ b1 c (b4.imp_right fun ⟨c1, c2⟩ ↦ ⟨c1,
@@ -313,7 +313,7 @@ lemma not_large' (H : Calculations) (T₁ : PTriangle) i (T₀ : PTriangle) j k 
     (o1 : ¬ T₁.IsObtuse) (a : T₁.Attaches i T₀ j) (h1 : T₁.area ≤ acrit) (hk : k ≠ j)
     (hl : 1.8 < T₀.len k) (hL : ¬ T₀.Large k) : 2 * acrit + epsM < T₁.area + T₀.area := by
   by_contra! hle
-  obtain ⟨S, b1, b2, b3, -, b5⟩ := PTriangle.exists_outerContact H.toDimerComputations o1 a h1
+  obtain ⟨S, b1, b2, b3, -, b5⟩ := PTriangle.exists_outerContact o1 a h1
   have hS := PTriangle.Attaches.small b1 b2 (b5.trans h1) (by linarith)
   have sq {z w : ℂ} (h : 1.8 < dist z w) : 1.8 ^ 2 ≤ dot (z - w) (z - w) := by
     rw [← dist_sq_eq_dot]; exact pow_le_pow_left₀ (by norm_num) h.le 2

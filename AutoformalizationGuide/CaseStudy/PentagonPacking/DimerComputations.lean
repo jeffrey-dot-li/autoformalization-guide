@@ -15,13 +15,15 @@ Section 6 of Hales–Kusner (v010) proves Theorem 6.1 in seven stages. The struc
 `DimerComputations` states the calculations which are used there. As in `ComputerResults.lean`,
 they are statements about explicit configurations of at most four pentagons.
 
-* `isosceles` (stage 2, `GAIMXAD`) is about a two-parameter family of triangles.
 * `dimer_isosceles` (Lemma 5.9, `KUGAKIK`) is about dimer pairs with outside double contact and
   equal edges.
 * `squeeze` (Lemma 6.5, `LZMJIZU` and `GJULAOH`) is about triangles with outside double contact.
 * `near_gamma` (stages 4 and 6, `DSKKWND` and `LPEYXGH`) is about dimer pairs in which all adjacent
   pentagons touch. This is a four-parameter family. The curve `Γ` of stage 5 is defined here, and
   stage 7 is the lemma `gammaArea_add`.
+
+The calculation of stage 2 (`GAIMXAD`) is not a field, because we prove it
+(`acrit_lt_of_isosceles` in `IsoscelesContact.lean`).
 
 The reduction to these cases is proved in `DimerMinimum.lean`.
 
@@ -163,17 +165,6 @@ lemma PTriangle.IsGammaPair.area_eq {T₁ T₀ : PTriangle} {i j : Fin 3} {t : �
 
 /-- The calculations of Section 6 of Hales–Kusner, v010, and Lemma 5.9. -/
 structure DimerComputations : Prop where
-  /-- Stage 2. There is no subcritical triangle with the following properties. The edges `AB` and
-  `AC` have the same length, and `BC` is not longer. An edge of `B` lies on a line with normal `n`
-  which separates `A` from `B`, and the midpoint of this edge belongs to `A`. The pentagon `C`
-  touches `A` or `B`. The normal `n` does not point to the side of the ray `AB` on which `C`
-  lies, so that a translation of `B` along the line towards `C` does not shorten `AB`. -/
-  isosceles : ∀ (A B C : Placed) (n : ℂ), NonOverlap A B → NonOverlap A C → NonOverlap B C →
-    LockedBy n A B → (Touch A C ∨ Touch B C) →
-    dist A.center B.center = dist A.center C.center →
-    dist B.center C.center ≤ dist A.center C.center →
-    det (B.center - A.center) n * det (B.center - A.center) (C.center - A.center) ≤ 0 →
-    acrit < |cross A.center B.center C.center| / 2
   /-- Lemma 5.9. In a dimer pair with outside double contact on both sides, the shared edge is
   the only longest edge of the subcritical triangle. -/
   dimer_isosceles : ∀ T₁ i T₀ j, IsDimerPair T₁ i T₀ j → T₁.OuterContact i → T₀.OuterContact j →

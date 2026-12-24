@@ -6,6 +6,7 @@ Authors: Jeffrey Li
 module
 
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.ApexTriangle
+public import AutoformalizationGuide.CaseStudy.PentagonPacking.IsoscelesContact
 
 /-!
 # The dimer theorem: deformations and minimization
@@ -14,7 +15,7 @@ This file completes the proof described in `DimerMinimum.lean`.
 
 * `exceptional_false`: the exceptional position of `Outer.improve_or_exceptional` does not occur.
   As in stage 2 of the paper, we turn `C` about the centre of `A` towards `B` until it touches
-  `A` or `B`, and then apply the calculation `DimerComputations.isosceles`.
+  `A` or `B`, and then apply the calculation `acrit_lt_of_isosceles`.
 * `Dimer.touch_of_min`: in a pair of least area, all adjacent pentagons touch.
 * `exists_min_dimer`: there is a pair of least area.
 * `dimerTheorem`: the dimer theorem.
@@ -53,7 +54,7 @@ lemma sin_cos_scale {θ t : ℝ} (h : |θ| ≤ Real.pi / 2) (h0 : 0 ≤ t) (h1 :
       (by nlinarith [abs_nonneg θ])
 
 /-- The exceptional position in stage 2 does not occur. -/
-theorem exceptional_false (K : DimerComputations) {A B C : Placed} {n : ℂ} (nAB : NonOverlap A B)
+theorem exceptional_false {A B C : Placed} {n : ℂ} (nAB : NonOverlap A B)
     (nAC : NonOverlap A C) (nBC : NonOverlap B C) (hl : LockedBy n A B)
     (hd : dist A.center B.center = dist A.center C.center)
     (hle : dist B.center C.center ≤ dist A.center C.center)
@@ -137,7 +138,7 @@ theorem exceptional_false (K : DimerComputations) {A B C : Placed} {n : ℂ} (nA
   have hdet' : det b c = L * Real.sin θ := by rw [hexp, hdetψ]
   have hdet₀ : det b ((Ct t₀).center - A.center) = r * det b c := by
     rw [ec, hdetψ, hsin, hdet']; ring
-  have h := K.isosceles A B (Ct t₀) n nAB (hno A nAC fun t ht h ↦ hbefore t ht (.inl h))
+  have h := acrit_lt_of_isosceles (hno A nAC fun t ht h ↦ hbefore t ht (.inl h))
     (hno B nBC fun t ht h ↦ hbefore t ht (.inr h)) hl htouch en.symm ?_ ?_
   · refine absurd (h.trans_le (le_trans ?_ ha)) (lt_irrefl _)
     rw [cross_eq_det, cross_eq_det, ← hb, ← hc, hdet₀, abs_mul, abs_of_nonneg hr0]
@@ -150,7 +151,7 @@ theorem exceptional_false (K : DimerComputations) {A B C : Placed} {n : ℂ} (nA
     linarith
 
 /-- Stages 1 and 2 for the subcritical triangle. -/
-lemma Outer.improve₁ (K : DimerComputations) {s : ℝ} {A B C : Placed} (h : Outer s A B C)
+lemma Outer.improve₁ {s : ℝ} {A B C : Placed} (h : Outer s A B C)
     (ha : s * cross A.center C.center B.center ≤ 2 * acrit) (h2 : ¬ Touch B C) :
     ∃ B', Outer s A B' C ∧
       s * cross A.center C.center B'.center < s * cross A.center C.center B.center := by
@@ -165,7 +166,7 @@ lemma Outer.improve₁ (K : DimerComputations) {s : ℝ} {A B C : Placed} (h : O
       nlinarith [acrit_bounds.1, acrit_bounds.2]
     rcases h.improve_or_exceptional hL hl.1 h2 hX with h3 | ⟨h3, h4⟩
     · exact h3
-    · refine (exceptional_false K h.nAB h.nAC h.nBC hl ?_ ?_ h4 ?_).elim
+    · refine (exceptional_false h.nAB h.nAC h.nBC hl ?_ ?_ h4 ?_).elim
       · refine le_antisymm (dist_le_iff_dot.2 ?_) (dist_le_iff_dot.2 ?_) <;>
           rw [dot_sub_comm A.center, dot_sub_comm A.center, h3]
       · rw [dist_le_iff_dot, dot_sub_comm A.center]; exact h.leC
@@ -285,7 +286,7 @@ namespace Dimer
 variable {A B C D : Placed}
 
 /-- Stages 1 and 2: the outer pentagons have double contact. -/
-lemma outer_touch (H : ComputerResults) (K : DimerComputations) (h : Dimer A B C D)
+lemma outer_touch (H : ComputerResults) (h : Dimer A B C D)
     (hm : IsMin A B C D) : (Touch A B ∧ Touch C B) ∧ (Touch C D ∧ Touch A D) := by
   have hsub := h.sub
   have htot := h.total
@@ -304,11 +305,11 @@ lemma outer_touch (H : ComputerResults) (K : DimerComputations) (h : Dimer A B C
   have ha := h.area₀_lt H
   have eL := dot_sub_comm C.center A.center
   refine ⟨⟨?_, ?_⟩, ?_, ?_⟩ <;> by_contra hT
-  · obtain ⟨B', a, b⟩ := h.out₁.symm.improve₁ K (by rw [Outer.area_symm, one_mul]; exact h.sub)
+  · obtain ⟨B', a, b⟩ := h.out₁.symm.improve₁ (by rw [Outer.area_symm, one_mul]; exact h.sub)
       fun h ↦ hT h.symm
     rw [Outer.area_symm, Outer.area_symm, one_mul, one_mul] at b
     exact key₁ B' (e ▸ a.symm) b
-  · obtain ⟨B', a, b⟩ := h.out₁.improve₁ K (by rw [one_mul]; exact h.sub) fun h ↦ hT h.symm
+  · obtain ⟨B', a, b⟩ := h.out₁.improve₁ (by rw [one_mul]; exact h.sub) fun h ↦ hT h.symm
     rw [one_mul, one_mul] at b
     exact key₁ B' a b
   · obtain ⟨D', a, b⟩ := h.out₀.symm.improve₀ (by rw [Outer.area_symm, one_mul]; exact ha) hL hL'
@@ -324,7 +325,7 @@ lemma outer_touch (H : ComputerResults) (K : DimerComputations) (h : Dimer A B C
 lemma shared_touch (H : ComputerResults) (K : DimerComputations) (h : Dimer A B C D)
     (hm : IsMin A B C D) : Touch A C := by
   by_contra hT
-  obtain ⟨⟨t1, t2⟩, t3, t4⟩ := h.outer_touch H K hm
+  obtain ⟨⟨t1, t2⟩, t3, t4⟩ := h.outer_touch H hm
   have hk := four_kappa_sq_gt
   have hL := h.len_le
   have hL8 : dot (C.center - A.center) (C.center - A.center) < 8 * kappa ^ 2 := by linarith
@@ -408,7 +409,7 @@ lemma shared_touch (H : ComputerResults) (K : DimerComputations) (h : Dimer A B 
 lemma total_of_min (H : ComputerResults) (K : DimerComputations) (h : Dimer A B C D)
     (hm : IsMin A B C D) :
     cross A.center C.center B.center + cross C.center A.center D.center = 4 * acrit := by
-  obtain ⟨t1, t2⟩ := h.outer_touch H K hm
+  obtain ⟨t1, t2⟩ := h.outer_touch H hm
   obtain ⟨a1, a2⟩ := (K.triple _ _ _ _ h.isDimerPair t1 t2
     (h.shared_touch H K hm)).area_eq_acrit h.isDimerPair.2.2.1.1
   rw [Outer.toPTriangle_area] at a1 a2
@@ -496,7 +497,7 @@ theorem isGammaPair_of_isDimerPair (H : ComputerResults) (K : DimerComputations)
   -- The given pair has least area as well.
   have hm : Dimer.IsMin (T₁.P (i + 1)) (T₁.P i) (T₁.P (i + 2)) (T₀.P j) := fun B'' C'' D'' h'' ↦
     h.total.trans (h1 ▸ hm' _ _ _ h'')
-  obtain ⟨t1, t2⟩ := h.outer_touch H K hm
+  obtain ⟨t1, t2⟩ := h.outer_touch H hm
   obtain ⟨a1, a2⟩ := hD.2.2.1.1
   refine K.triple _ _ _ _ hD t1 ?_ (h.shared_touch H K hm)
   unfold PTriangle.OuterContact

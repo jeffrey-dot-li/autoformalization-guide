@@ -32,7 +32,7 @@ withdrawn between the two. Printed numbers below come from `paper/label-map.json
 
 ## What is assumed
 
-`Calculations` (`Calculations.lean`, extending `DimerComputations`) has 11 fields. Each is an
+`Calculations` (`Calculations.lean`, extending `DimerComputations`) has 10 fields. Each is an
 inequality about at most six pentagons. None of them mentions packings, Delaunay triangulations or
 clusters. `O2C` means that the outer pentagon of a triangle touches the other two.
 
@@ -44,13 +44,12 @@ clusters. `O2C` means that the outer pentagon of a triangle touches the other tw
 | `pent3` | §5 | the attached triangles are `O2C`, and `T₀` has a contact or both have two longest edges |
 | `pent4` | §5 | the attached triangles are `O2C` |
 | `not_large` | §5, `large` | `T₁` is `O2C`; `T₀` is `O2C`, or has contact and an edge equal to 1.8 |
-| `isosceles` | §6, stage 2 | one isosceles triangle with contact |
 | `dimer_isosceles` | Lemma 5.9 | both are `O2C` |
 | `squeeze` | Lemma 6.5 | one `O2C` triangle |
 | `near_gamma` | §6, stages 4 and 6 | dimer pairs in which all adjacent pentagons touch |
 
-Until 2026-12-23 there were 13 fields. The calculations for Lemmas 4.9 and 4.11 are now proved in
-Lean, with interval arithmetic which the kernel evaluates.
+Until 2026-12-23 there were 13 fields. The calculations for Lemmas 4.9 and 4.11 and for stage 2 of
+§6 are now proved in Lean, with interval arithmetic which the kernel evaluates.
 
 Some of these fields still contain more than an interval computation:
 
@@ -89,6 +88,7 @@ Some of these fields still contain more than an interval computation:
 | reduction of Lemma 4.11 to triple contact | `Apex.exists_triple_contact` | `AcuteTriangle.lean` |
 | Lemma 4.11 for triple contact, by computation | `aZero_lt` | `IntervalArithmetic.lean`, `NonobtuseTripleContact.lean` |
 | reductions of §5 (Appendix B) | `Calculations.computerResults` | `CentralTriangle.lean`, `Reduction.lean`, `PseudoDimerArea.lean`, `ThreeTriangles.lean`, `ReductionTheorem.lean` |
+| §6, stage 2, by computation (no hypothesis on calculations) | `acrit_lt_of_isosceles` | `IsoscelesContact.lean` |
 | Theorem 6.1 | `isGammaPair_of_isDimerPair`, and `dimerTheorem` for the areas | `OuterPentagon.lean`, `DimerMinimum.lean`, `DimerTheorem.lean` |
 | §7, §8 | | `Dimers.lean` |
 | §9, Theorem 9.8 | `obtuse_main` | `ObtuseArea.lean`, `ClusterStructure.lean` |
@@ -112,6 +112,8 @@ Corollary 2.16 is not stated separately.
   lifting the points, with a generic function to break ties.
 - **Contact.** The paper distinguishes types of contact. We use separating lines
   (`Sep`, `LockedBy` in `Contact.lean`), so the motions need no case distinction by type.
+- **Stage 2 of the dimer theorem.** The paper computes with angles between the edges of the triangle
+  and the pentagons. We compute the centres of the pentagons as complex numbers.
 - **Types of triple contact.** The paper treats degenerate contacts as limits. We treat them
   directly. Two pentagons then meet in a common vertex, and we reverse the arrow between them.
 - **Reductions.** The paper follows a motion until it stops. We take a configuration of least

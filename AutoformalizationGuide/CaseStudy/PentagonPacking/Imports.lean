@@ -30,6 +30,7 @@ public import AutoformalizationGuide.CaseStudy.PentagonPacking.GenericHeight
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.Heron
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.IceRay
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.IntervalArithmetic
+public import AutoformalizationGuide.CaseStudy.PentagonPacking.IsoscelesContact
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.LocalToGlobal
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.MainTheorem
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.NonobtuseClusters

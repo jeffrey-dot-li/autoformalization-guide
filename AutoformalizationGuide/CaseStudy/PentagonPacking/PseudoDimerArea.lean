@@ -107,11 +107,11 @@ lemma outer_touch (H : Calculations) (h : PseudoPair A B C D) (hm : IsMin A B C 
       linarith
     have e : -(-1 : ℝ) = 1 := by norm_num
     constructor <;> by_contra hT
-    · obtain ⟨B', a, b⟩ := h.out₁.symm.improve₁ H.toDimerComputations
+    · obtain ⟨B', a, b⟩ := h.out₁.symm.improve₁
         (by rw [Outer.area_symm, one_mul]; exact h.sub) fun h ↦ hT h.symm
       rw [Outer.area_symm, Outer.area_symm, one_mul, one_mul] at b
       exact key B' (e ▸ a.symm) b
-    · obtain ⟨B', a, b⟩ := h.out₁.improve₁ H.toDimerComputations
+    · obtain ⟨B', a, b⟩ := h.out₁.improve₁
         (by rw [one_mul]; exact h.sub) fun h ↦ hT h.symm
       rw [one_mul, one_mul] at b
       exact key B' a b

@@ -54,9 +54,8 @@ lemma len_le₁ (h : Trio A B C D E) : dot (A.center - C.center) (A.center - C.c
 lemma len_le₂ (h : Trio A B C D E) : dot (C.center - D.center) (C.center - D.center) ≤ 4.41 :=
   h.out₂.len_le (by rw [one_mul]; exact h.sub₂)
 
-lemma outer_touch (H : Calculations) (h : Trio A B C D E) (hm : IsMin A B C D E) :
+lemma outer_touch (h : Trio A B C D E) (hm : IsMin A B C D E) :
     (Touch C B ∧ Touch A B) ∧ (Touch D E ∧ Touch C E) := by
-  have K := H.toDimerComputations
   have key₁ (B' : Placed) (hB : Outer 1 C B' A) :
       ¬ cross C.center A.center B'.center < cross C.center A.center B.center := fun hlt ↦ by
     have := hm A B' D E ⟨hB, h.out₂, h.apex₀, by linarith [h.sub₁], h.sub₂, by linarith [h.total]⟩
@@ -67,18 +66,18 @@ lemma outer_touch (H : Calculations) (h : Trio A B C D E) (hm : IsMin A B C D E)
     linarith
   have e : -(-1 : ℝ) = 1 := by norm_num
   refine ⟨⟨?_, ?_⟩, ?_, ?_⟩ <;> by_contra hT
-  · obtain ⟨B', a, b⟩ := h.out₁.symm.improve₁ K (by rw [Outer.area_symm, one_mul]; exact h.sub₁)
+  · obtain ⟨B', a, b⟩ := h.out₁.symm.improve₁ (by rw [Outer.area_symm, one_mul]; exact h.sub₁)
       fun h ↦ hT h.symm
     rw [Outer.area_symm, Outer.area_symm, one_mul, one_mul] at b
     exact key₁ B' (e ▸ a.symm) b
-  · obtain ⟨B', a, b⟩ := h.out₁.improve₁ K (by rw [one_mul]; exact h.sub₁) fun h ↦ hT h.symm
+  · obtain ⟨B', a, b⟩ := h.out₁.improve₁ (by rw [one_mul]; exact h.sub₁) fun h ↦ hT h.symm
     rw [one_mul, one_mul] at b
     exact key₁ B' a b
-  · obtain ⟨B', a, b⟩ := h.out₂.symm.improve₁ K (by rw [Outer.area_symm, one_mul]; exact h.sub₂)
+  · obtain ⟨B', a, b⟩ := h.out₂.symm.improve₁ (by rw [Outer.area_symm, one_mul]; exact h.sub₂)
       fun h ↦ hT h.symm
     rw [Outer.area_symm, Outer.area_symm, one_mul, one_mul] at b
     exact key₂ B' (e ▸ a.symm) b
-  · obtain ⟨B', a, b⟩ := h.out₂.improve₁ K (by rw [one_mul]; exact h.sub₂) fun h ↦ hT h.symm
+  · obtain ⟨B', a, b⟩ := h.out₂.improve₁ (by rw [one_mul]; exact h.sub₂) fun h ↦ hT h.symm
     rw [one_mul, one_mul] at b
     exact key₂ B' a b
 
@@ -120,7 +119,7 @@ lemma touch₁ (H : Calculations) (h : Trio A B C D E) (hm : IsMin A B C D E) :
   by_contra hc
   push Not at hc
   obtain ⟨⟨hT, hT'⟩, hI⟩ := hc
-  obtain ⟨⟨t1, t2⟩, -⟩ := h.outer_touch H hm
+  obtain ⟨⟨t1, t2⟩, -⟩ := h.outer_touch hm
   obtain ⟨r1, r2⟩ := h.out₁.strict_of_not_tied hI
   have hk := four_kappa_sq_gt
   have hL := h.len_le₁
@@ -168,7 +167,7 @@ lemma touch₂ (H : Calculations) (h : Trio A B C D E) (hm : IsMin A B C D E) :
   by_contra hc
   push Not at hc
   obtain ⟨⟨hT, hT'⟩, hI⟩ := hc
-  obtain ⟨-, t1, t2⟩ := h.outer_touch H hm
+  obtain ⟨-, t1, t2⟩ := h.outer_touch hm
   obtain ⟨r1, r2⟩ := h.out₂.strict_of_not_tied hI
   have hk := four_kappa_sq_gt
   have hL := h.len_le₂
@@ -265,7 +264,7 @@ lemma exists_min (h : Trio A B C D E) :
 /-- There is no counterexample to `pent3`. -/
 theorem false (H : Calculations) (h : Trio A B C D E) : False := by
   obtain ⟨A', B', D', E', h', hm⟩ := h.exists_min
-  obtain ⟨t1, t2⟩ := h'.outer_touch H hm
+  obtain ⟨t1, t2⟩ := h'.outer_touch hm
   have := H.pent3 h'.apex₀.toPTriangle h'.out₁.toPTriangle 0 0 h'.out₂.toPTriangle 0 1
     h'.apex₀.toPTriangle_nonobtuse h'.out₁.toPTriangle_nonobtuse h'.out₂.toPTriangle_nonobtuse
     ⟨⟨rfl, rfl⟩, h'.out₁.toPTriangle_isLongest⟩ ⟨⟨rfl, rfl⟩, h'.out₂.toPTriangle_isLongest⟩

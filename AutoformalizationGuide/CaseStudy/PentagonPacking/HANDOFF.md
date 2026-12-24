@@ -1,7 +1,7 @@
 # Handoff: pentagon-packing formalization
 
-Updated 2026-12-23, after the calculations for Lemmas 4.9 and 4.11 were proved. Read this, then `README.md` in
-this directory, which lists what is assumed and what is proved.
+Updated 2026-12-23, after the calculations for Lemmas 4.9 and 4.11 and for stage 2 of §6 were proved.
+Read this, then `README.md` in this directory, which lists what is assumed and what is proved.
 
 ## Goal
 
@@ -236,7 +236,7 @@ The user reviewed the definitions and statements and approved them. They are pro
 
 On 2026-12-23 the user approved the draft of `aZero_lt` and the change of the interval operations
 described below. The statements are proved in `NonobtuseTripleContact.lean`. The field `aZero_lt` was
-removed from `Calculations`, which now has 11 fields.
+removed from `Calculations`, which then had 11 fields.
 
 - The square of four times the area is `heronSq` of the squared edges, and it is monotone on nonobtuse
   triangles. So the lower ends of the three intervals give a bound, without a square root.
@@ -257,11 +257,46 @@ removed from `Calculations`, which now has 11 fields.
 - `NonobtuseTripleContact.lean` takes about 90 s to build, almost all of it for the computation. A
   scratch version with all operations in this style was about twice as fast.
 
+## Interval computation for `isosceles` (finished 2026-12-23)
+
+On 2026-12-23 the user agreed to draft `isosceles` next, reviewed the definitions and statements in
+`IsoscelesContact.lean`, and approved them. They are proved. The field `isosceles` was removed from
+`DimerComputations`, and `Calculations` now has 10 fields. `DimerTheorem.lean` uses the theorem
+`acrit_lt_of_isosceles`.
+
+- The approved statement had the assumption that `A` and `B` do not overlap. The proof does not need
+  it, because it follows from `LockedBy`, so we removed it. This makes the theorem slightly stronger.
+- The first two stages of the dimer theorem (`Outer.improve₁`, `Outer.exists_contact`) no longer
+  depend on a hypothesis on calculations.
+- The computation is divided into four lemmas, because of the limit for one lemma (see the previous
+  section). The file takes 42 s to build.
+
+- The paper computes with the angles `θ`, `θ'` between the edges of the triangle and the pentagons,
+  which need arc cosines. We compute the centres of `B` and `C` as complex numbers in the frame of `A`.
+- The condition that the midpoint of an edge of `B` belongs to `A` means that `A` points into `B` with
+  `x = σ`, `α ≤ π/5` or with `α = 0`, `x ≤ σ`. These are the restrictions of the paper.
+- `C` touches `A` or `B`, as pointer or receptor, at one of five vertices. This gives 20 cases and two
+  domains for `(A, B)`, so 40 searches with three parameters each.
+- If `C` touches `A`, the conditions on lengths and area are not enough: there are configurations in
+  which `B` and `C` overlap. In all such points which we sampled, the vertex `2` of `B` is in the
+  interior of `C`, at a distance of at least 0.07 from the lines through its edges. The search uses
+  this vertex.
+- Lemma 4.9 (`1.72`) is not needed.
+- The search succeeds with 4,230 boxes in total, depth at most 19. The largest case has 1,757 boxes and
+  takes 18 s in the kernel, with the start of Lean.
+- Control: with `1.32`, `1.324`, `1.326` or `1.33` in place of `a_crit` the search does not finish. The
+  least area in a random sample of allowed configurations was 1.325, so it has to fail for the last
+  two. For the first two the reason may be that the vertex `2` does not detect every overlap.
+- Numerical tests: the coordinates exist for 29,184 random locked pairs and 58,115 random contacts, and
+  the rectangles contain the exact values for 20,000 random boxes and points.
+- `DimerTheorem.lean` can import the file, because `Calculations.lean` does not import `DimerTheorem.lean`.
+
 ## Possible next steps
 
 - Reduce `pseudo_area3` further. The paper moves the outer pentagon of `T₂` and one pentagon of
   `T₀`. One first has to find the inequality for the larger class and test it numerically.
-- Draft `isosceles` with the same intervals. It needs coordinates of its own.
+- Draft the definitions and statements for `squeeze` (99,634 final boxes in the authors' version), for
+  review before any proof. After it `near_gamma`, which needs a better method than a direct port.
 
 ## How the work was done
 
