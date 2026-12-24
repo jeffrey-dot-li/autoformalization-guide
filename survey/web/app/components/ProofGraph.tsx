@@ -86,6 +86,34 @@ function closure(g: SurveyGraph, id: string): Set<string> {
   return out;
 }
 
+// For each result that is in Lean (A, B or C), the nearest results it depends on that
+// are not (D or E). A class describes a result's own statement; this says what the step
+// still rests on. The search goes through formalized results and stops at the first
+// unformalized one on each path.
+const formalized = (s: Status) => s === "A" || s === "B" || s === "C";
+function restsOn(g: SurveyGraph, byId: Map<string, GraphNode>): Map<string, GraphNode[]> {
+  const deps = new Map<string, string[]>();
+  for (const e of g.edges) deps.set(e.from, [...(deps.get(e.from) ?? []), e.to]);
+  const out = new Map<string, GraphNode[]>();
+  for (const n of g.nodes) {
+    if (!formalized(n.status)) continue;
+    const seen = new Set<string>([n.id]);
+    const found: GraphNode[] = [];
+    const stack = [...(deps.get(n.id) ?? [])];
+    while (stack.length) {
+      const id = stack.pop()!;
+      if (seen.has(id)) continue;
+      seen.add(id);
+      const d = byId.get(id);
+      if (!d) continue;
+      if (formalized(d.status)) stack.push(...(deps.get(id) ?? []));
+      else found.push(d);
+    }
+    if (found.length) out.set(n.id, found);
+  }
+  return out;
+}
+
 const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + "…" : s);
 
 export default function ProofGraph({ graph }: { graph: SurveyGraph }) {
@@ -184,6 +212,7 @@ export default function ProofGraph({ graph }: { graph: SurveyGraph }) {
   }, [sel]);
   const reach = useMemo(() => (sel ? closure(graph, sel) : null), [graph, sel]);
   const byId = useMemo(() => new Map(graph.nodes.map((n) => [n.id, n])), [graph]);
+  const blocked = useMemo(() => restsOn(graph, byId), [graph, byId]);
   const counts = (["A", "B", "C", "D", "E"] as Status[]).map((s) => [s, graph.nodes.filter((n) => n.status === s).length] as const);
   const node = sel ? byId.get(sel) : undefined;
   // Hover card: the node under the pointer and where to draw the card, in pixels from
@@ -208,10 +237,16 @@ export default function ProofGraph({ graph }: { graph: SurveyGraph }) {
               <span className={`badge ${s.toLowerCase()}`}>{s}</span> {STATUS[s]} ({c})
             </span>
           ))}
+          {blocked.size > 0 && (
+            <span>
+              <span className="badge rests" aria-hidden="true" /> In Lean, but rests on results that are not ({blocked.size})
+            </span>
+          )}
         </div>
       </div>
       <p className="hint">
-        The letters say whether a result is already in Lean. Each result also says whether its statement can be written in Lean:{" "}
+        The letters say whether a result&apos;s own statement is already in Lean, not whether everything it depends on is. A
+        result with a dashed outline is in Lean but rests on results that are not, so using it still needs those. Each result also says whether its statement can be written in Lean:{" "}
         <em>can be stated today</em>, <em>needs a few definitions first</em>, or <em>needs a whole theory built first</em>. You can
         save work by assuming a cited result only if its statement can be written, so assuming one of the last kind saves little.
       </p>
@@ -269,7 +304,15 @@ export default function ProofGraph({ graph }: { graph: SurveyGraph }) {
                 onPointerMove={track(n.id)}
                 onPointerLeave={() => setHover(null)}
               >
-                <rect width={W} height={H} rx={7} fill="var(--panel)" stroke={sel === n.id ? "var(--fg)" : "var(--rule)"} strokeWidth={sel === n.id ? 2 : 1} />
+                <rect
+                  width={W}
+                  height={H}
+                  rx={7}
+                  fill="var(--panel)"
+                  stroke={sel === n.id ? "var(--fg)" : blocked.has(n.id) ? "var(--muted)" : "var(--rule)"}
+                  strokeWidth={sel === n.id ? 2 : blocked.has(n.id) ? 1.5 : 1}
+                  strokeDasharray={blocked.has(n.id) ? "5 3" : undefined}
+                />
                 <rect width={6} height={H} rx={3} fill={`var(--class-${n.status.toLowerCase()})`} />
                 <text x={14} y={21} className="graph-label">
                   {clip(n.label, 26)}
@@ -291,12 +334,12 @@ export default function ProofGraph({ graph }: { graph: SurveyGraph }) {
           </g>
         </svg>
       </div>
-      {hovered && hover && <HoverCard node={hovered} x={hover.x} y={hover.y} frame={wrapRef.current} />}
+      {hovered && hover && <HoverCard node={hovered} restsOn={blocked.get(hovered.id)} x={hover.x} y={hover.y} frame={wrapRef.current} />}
       </div>
 
       <div ref={detailsRef} className="graph-details-slot">
         {node ? (
-          <NodeDetails node={node} graph={graph} byId={byId} onSelect={setSel} onClose={() => setSel(null)} />
+          <NodeDetails node={node} graph={graph} byId={byId} restsOn={blocked.get(node.id)} onSelect={setSel} onClose={() => setSel(null)} />
         ) : (
           <p className="graph-placeholder">Click a node to see its statement and where it is in Lean.</p>
         )}
@@ -306,7 +349,7 @@ export default function ProofGraph({ graph }: { graph: SurveyGraph }) {
 }
 
 // A summary of a node next to the pointer: what it says, its class, where it is.
-function HoverCard({ node, x, y, frame }: { node: GraphNode; x: number; y: number; frame: HTMLDivElement | null }) {
+function HoverCard({ node, restsOn, x, y, frame }: { node: GraphNode; restsOn?: GraphNode[]; x: number; y: number; frame: HTMLDivElement | null }) {
   const width = 340;
   const fw = frame?.clientWidth ?? 800;
   const fh = frame?.clientHeight ?? 600;
@@ -325,6 +368,7 @@ function HoverCard({ node, x, y, frame }: { node: GraphNode; x: number; y: numbe
         {node.provedInPaper ? " · proved in the paper" : " · cited or assumed"}
       </div>
       {node.statable && <div className="graph-meta">{statability(node.statable)}</div>}
+      {restsOn && <div className="graph-meta graph-rests">Rests on {restsOn.length === 1 ? "a result" : `${restsOn.length} results`} not in Lean: {restsOn.map((x) => x.label).join(", ")}</div>}
       {node.statement && (
         <div className="prose">
           <Markdown>{clip(node.statement, 400)}</Markdown>
@@ -361,12 +405,14 @@ function NodeDetails({
   node,
   graph,
   byId,
+  restsOn,
   onSelect,
   onClose,
 }: {
   node: GraphNode;
   graph: SurveyGraph;
   byId: Map<string, GraphNode>;
+  restsOn?: GraphNode[];
   onSelect: (id: string) => void;
   onClose: () => void;
 }) {
@@ -423,6 +469,12 @@ function NodeDetails({
       )}
       {(node.status === "A" || node.status === "B" || node.status === "C") && linked.length === 0 && (
         <p className="graph-note">The report gives no link for this; see the prior-art table below.</p>
+      )}
+      {restsOn && (
+        <p className="graph-meta graph-rests">
+          This statement is in Lean, but in the paper it rests on {restsOn.length === 1 ? "a result" : "results"} that {restsOn.length === 1 ? "is" : "are"} not:{" "}
+          {nodeList(restsOn)}. Using it for the paper still needs {restsOn.length === 1 ? "that result" : "those"}.
+        </p>
       )}
       {node.note && <p className="graph-note">{node.note}</p>}
       {unlinked.length > 0 && (

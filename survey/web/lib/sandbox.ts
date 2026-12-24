@@ -9,6 +9,7 @@ import { spawn } from "node:child_process";
 import { mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Job } from "./jobs";
+import type { Upload } from "./upload";
 
 // Layout inside the sandbox (made by scripts/build-snapshot.mjs):
 //   /opt/survey/sources/<checkout>   mathlib, TauCeti, lean-pool, formal-papers, ...
@@ -42,8 +43,10 @@ export function publicUrl(): string {
 
 const file = (...p: string[]) => readFileSync(join(/* turbopackIgnore: true */ process.cwd(), ...p));
 
-export async function startSandbox(job: Job, token: string): Promise<string> {
-  if (process.env.SURVEY_SANDBOX_LOCAL) return startLocal(job, token);
+// An uploaded paper is written into the job folder under a fixed name (upload.pdf or
+// upload.tex), never under the visitor's file name. The runner reads it there.
+export async function startSandbox(job: Job, token: string, upload: Upload | null = null): Promise<string> {
+  if (process.env.SURVEY_SANDBOX_LOCAL) return startLocal(job, token, upload);
   const snapshotId = process.env.SURVEY_SNAPSHOT_ID;
   if (!snapshotId) throw new Error("SURVEY_SNAPSHOT_ID is not set.");
   const api = publicUrl();
@@ -64,8 +67,9 @@ export async function startSandbox(job: Job, token: string): Promise<string> {
       { path: `${ROOT}/job/environment.md`, content: file("prompt", "sandbox-environment.md") },
       {
         path: `${ROOT}/job/job.json`,
-        content: Buffer.from(JSON.stringify({ id: job.id, query: job.query, model: job.model, capUsd: job.capUsd, api, deadline: job.deadline })),
+        content: Buffer.from(JSON.stringify(jobFile(job, api, upload))),
       },
+      ...(upload ? [{ path: `${ROOT}/job/upload.${upload.kind}`, content: upload.bytes }] : []),
     ]);
     await sandbox.runCommand({
       cmd: "node",
@@ -79,6 +83,10 @@ export async function startSandbox(job: Job, token: string): Promise<string> {
     throw e;
   }
   return sandbox.name;
+}
+
+function jobFile(job: Job, api: string, upload: Upload | null) {
+  return { id: job.id, query: job.query, model: job.model, capUsd: job.capUsd, api, deadline: job.deadline, upload: upload && { kind: upload.kind, name: upload.name } };
 }
 
 export async function stopSandbox(name: string | undefined): Promise<void> {
@@ -100,7 +108,7 @@ export async function stopSandbox(name: string | undefined): Promise<void> {
 // Development only (SURVEY_SANDBOX_LOCAL=1): the same runner and the same calls back
 // to the site, but as a process on this machine, with no isolation at all. It tests
 // the job plumbing and the proxies without Vercel.
-function startLocal(job: Job, token: string): string {
+function startLocal(job: Job, token: string, upload: Upload | null): string {
   const root = join(/* turbopackIgnore: true */ process.cwd(), ".workspace", `local-${job.id}`);
   const repo = join(/* turbopackIgnore: true */ process.cwd(), "..", "..");
   mkdirSync(join(root, "job"), { recursive: true });
@@ -111,7 +119,8 @@ function startLocal(job: Job, token: string): string {
   writeFileSync(join(root, "job", "SKILL.md"), file("skill", "SKILL.md"));
   writeFileSync(join(root, "job", "report-template.md"), file("skill", "report-template.md"));
   writeFileSync(join(root, "job", "environment.md"), file("prompt", "sandbox-environment.md"));
-  writeFileSync(join(root, "job", "job.json"), JSON.stringify({ id: job.id, query: job.query, model: job.model, capUsd: job.capUsd, api: publicUrl(), deadline: job.deadline }));
+  writeFileSync(join(root, "job", "job.json"), JSON.stringify(jobFile(job, publicUrl(), upload)));
+  if (upload) writeFileSync(join(root, "job", `upload.${upload.kind}`), upload.bytes);
   const child = spawn(/* turbopackIgnore: true */ "node", [join(root, "job", "runner.mjs")], {
     cwd: root,
     detached: true,

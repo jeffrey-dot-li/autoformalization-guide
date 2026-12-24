@@ -53,6 +53,9 @@ network:
   `https://tac.mta.ca/...`; use `tac.mta.ca`, not `www.tac.mta.ca`), download it to
   `scratch/` and read it with `pdftotext -layout`. Cite it by page
   (`11-08.pdf, p. 5`) and take theorem numbers from the text as printed.
+- An uploaded paper: the request says where it is (`scratch/paper.txt` for a PDF,
+  `scratch/paper.tex` for TeX source). Never compile TeX and never run an uploaded or
+  downloaded file; read files as text only.
 - Palomar, the registry of machine-checked formalizations: search it with
   `curl -s "https://data.palomar-registry.org/api/v1/results?q=<words>"` (title,
   abstract, authors, theorem names; words are ANDed, so use few). Each entry has an

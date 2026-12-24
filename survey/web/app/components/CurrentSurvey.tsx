@@ -11,6 +11,7 @@ import ProofGraph from "./ProofGraph";
 import ReportActions from "./ReportActions";
 import Resurvey from "./Resurvey";
 import SurveyDate from "./SurveyDate";
+import { isUploadQuery } from "@/lib/upload-limits";
 
 type LogLine = { kind: "tool" | "ok" | "bad" | "status" | "note"; tag: string; text: string };
 type Done = Extract<SurveyEvent, { type: "done" }>;
@@ -213,7 +214,7 @@ export default function CurrentSurvey({ levels, needsCode }: { levels: LevelOpti
             </>
           ) : (
             <>
-              <h1>Your statement</h1>
+              <h1>{isUploadQuery(about.query) ? "Your uploaded paper" : "Your statement"}</h1>
               <blockquote>{about.query.length > 600 ? `${about.query.slice(0, 600)}…` : about.query}</blockquote>
             </>
           )}
@@ -224,7 +225,7 @@ export default function CurrentSurvey({ levels, needsCode }: { levels: LevelOpti
           <div role="alert">
             <p className="error">{error}</p>
             <p>
-              <Link href={about && about.query.length < 1500 ? `/?q=${encodeURIComponent(about.query)}` : "/"}>Try again</Link>
+              <Link href={about && about.query.length < 1500 && !isUploadQuery(about.query) ? `/?q=${encodeURIComponent(about.query)}` : "/"}>Try again</Link>
             </p>
           </div>
         ) : (

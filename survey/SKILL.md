@@ -100,6 +100,19 @@ is a lead and not a dependency.
 - **D**: in another proof assistant only.
 - **E**: not found.
 
+The evidence for A, B or C must prove the row's own statement: the same objects and
+the same formula, or a generalization that specializes to it. A result about a
+different object, or with a different formula, is a lead and not evidence, however
+close it looks (a stationary mean for another queue does not prove this queue's mean).
+Mention it in the note, and classify the row by what does prove it. Before citing a
+specialized library for a step that is a general calculation (a series sum, an
+inequality, an algebraic identity), look for the general lemma in Mathlib: if it is
+there, the row is A.
+
+The class describes the row's own statement, not what it rests on. A row can be A while
+a result it depends on is E. When that happens, say so in the row's note ("in the paper
+this rests on <label>, which is E"), so that the reader does not take the step as done.
+
 A result in several places gets the best class, and the evidence lists the others.
 A statement in Formal Conjectures never raises the class, since it has no proof: a row
 found only there is E, with the Formal Conjectures statement cited under step 5.
@@ -150,7 +163,9 @@ step-by-step instructions, and do not present an idea that you have not checked 
 
 Re-open every cited path, line number, URL and pull request. Remove a claim that does
 not check out, or mark it "unverified". Do this yourself; do not rely on the claim
-having been checked earlier.
+having been checked earlier. For every row classed A, B or C, read the cited
+declaration's statement next to the row's statement and check that it proves that
+statement and not a neighbouring one. If it does not, lower the class.
 
 ## What the researcher decides
 

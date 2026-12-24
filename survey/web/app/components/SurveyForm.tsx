@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { LevelOption } from "@/lib/models";
+import { UPLOAD_ACCEPT, UPLOAD_LIMITS, uploadKind } from "@/lib/upload-limits";
 import { useStartSurvey } from "./useStartSurvey";
 
 const EXAMPLES = [
@@ -12,7 +13,27 @@ const EXAMPLES = [
 // Starts a survey and goes to /survey, which shows it.
 export default function SurveyForm({ needsCode, demo, levels }: { needsCode: boolean; demo: boolean; levels: LevelOption[] }) {
   const [query, setQuery] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const [fileError, setFileError] = useState<string | null>(null);
+  const picker = useRef<HTMLInputElement>(null);
   const { start, starting, fields, alert } = useStartSurvey(levels, needsCode);
+
+  function pick(f: File | undefined) {
+    setFileError(null);
+    setFile(null);
+    if (!f) return;
+    const kind = uploadKind(f.name);
+    if (!kind) setFileError("Choose a .pdf or a .tex file.");
+    else if (f.size > UPLOAD_LIMITS[kind].bytes) setFileError(`A .${kind} file can be ${UPLOAD_LIMITS[kind].label} at most.`);
+    else return setFile(f);
+    if (picker.current) picker.current.value = "";
+  }
+
+  function clearFile() {
+    setFile(null);
+    setFileError(null);
+    if (picker.current) picker.current.value = "";
+  }
 
   useEffect(() => {
     // /?q=2212.13320 fills the form (it does not start a run), so a link can be shared.
@@ -24,18 +45,39 @@ export default function SurveyForm({ needsCode, demo, levels }: { needsCode: boo
     <>
       <form className="survey" onSubmit={(e) => {
           e.preventDefault();
-          start(query);
+          start(query, false, file);
         }}>
         <textarea
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="An arXiv link or identifier, or paste a theorem statement or an abstract"
+          placeholder={file ? "Optional: what to focus on, or the paper's title and authors" : "An arXiv link or identifier, or paste a theorem statement or an abstract"}
           aria-label="Paper or statement"
-          required
+          required={!file}
         />
+        <div className="row upload">
+          <label className="file-pick">
+            <input ref={picker} type="file" accept={UPLOAD_ACCEPT} disabled={starting} onChange={(e) => pick(e.target.files?.[0])} />
+            <span aria-hidden="true">⇪</span>
+            <span>{file ? "Choose another file" : "Upload a paper"}</span>
+          </label>
+          {!file && <span className="hint">PDF up to {UPLOAD_LIMITS.pdf.label} or TeX source up to {UPLOAD_LIMITS.tex.label}</span>}
+          {file && (
+            <span className="file-name">
+              {file.name}{" "}
+              <button type="button" className="link" onClick={clearFile} disabled={starting}>
+                Remove
+              </button>
+            </span>
+          )}
+        </div>
+        {fileError && (
+          <p className="error" role="alert">
+            {fileError}
+          </p>
+        )}
         <div className="row">
           {fields}
-          <button className="primary" type="submit" disabled={starting || query.trim().length < 4}>
+          <button className="primary" type="submit" disabled={starting || (!file && query.trim().length < 4)}>
             {starting ? "Starting…" : "Survey"}
           </button>
         </div>
@@ -49,7 +91,7 @@ export default function SurveyForm({ needsCode, demo, levels }: { needsCode: boo
               </button>
             </span>
           ))}
-          . A light survey takes about five minutes.{demo && " The site is in demo mode and replays an example."}
+          . For a paper in several .tex files, upload the main one. A light survey takes about five minutes.{demo && " The site is in demo mode and replays an example."}
         </p>
       </form>
       {alert}

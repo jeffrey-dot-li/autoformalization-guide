@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { LevelOption } from "@/lib/models";
+import { isUploadQuery } from "@/lib/upload-limits";
 import { useStartSurvey } from "./useStartSurvey";
 
 // Runs the survey of the same paper again, against the libraries as they are now. The
@@ -9,6 +10,8 @@ import { useStartSurvey } from "./useStartSurvey";
 export default function Resurvey({ query, level, levels, needsCode }: { query: string; level?: string; levels: LevelOption[]; needsCode: boolean }) {
   const [open, setOpen] = useState(false);
   const { start, starting, fields, alert } = useStartSurvey(levels, needsCode, level);
+  // The uploaded file is not kept, so its survey cannot be run again from here.
+  if (isUploadQuery(query)) return null;
   if (!open) {
     return (
       <button className="primary" type="button" onClick={() => setOpen(true)}>

@@ -7,11 +7,12 @@
 //
 // SURVEY_ROOT (default /opt/survey) lets it be tried outside a sandbox.
 
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import type { SurveyEvent } from "../lib/events";
 import { linksTo, prepareWorkspace, runPi } from "../lib/agent-pi";
-import { arxivId } from "../lib/query";
+import { paperId } from "../lib/arxiv";
 import { paperNumbering } from "./numbering";
 import { refreshSources, sourceVersions } from "./refresh";
 
@@ -24,6 +25,7 @@ const job = JSON.parse(readFileSync(join(JOB, "job.json"), "utf8")) as {
   capUsd: number;
   api: string;
   deadline: number;
+  upload?: { kind: "pdf" | "tex"; name: string } | null;
 };
 const token = process.env.SURVEY_JOB_TOKEN ?? "";
 
@@ -119,7 +121,7 @@ if (ROOT === "/opt/survey") {
 const sources = await sourceVersions(SOURCES);
 
 const cwd = prepareWorkspace(ROOT, linksTo(join(ROOT, "sources")));
-const paper = job.query.length < 120 ? arxivId(job.query) : null;
+const paper = paperId(job.query);
 const numbering = paper ? await paperNumbering(paper) : null;
 if (numbering) writeFileSync(join(cwd, "scratch", "numbering.txt"), numbering.join("\n") + "\n");
 const env: NodeJS.ProcessEnv = {
@@ -130,9 +132,11 @@ const env: NodeJS.ProcessEnv = {
   SURVEY_API: job.api,
 };
 
+const query = job.upload ? `${job.query}\n\n${attachUpload(job.upload.kind, cwd)}` : job.query;
+
 try {
   const r = await runPi({
-    query: job.query,
+    query,
     emit: (e) => queue.push(e),
     model: job.model,
     capUsd: job.capUsd,
@@ -151,3 +155,36 @@ try {
   await post(`/api/jobs/${job.id}/finish`, { error: (e as Error).message });
 }
 process.exit(0);
+
+// An uploaded paper: copied, read-only, to scratch/paper.pdf or scratch/paper.tex. A PDF
+// is turned into text here, before the agent starts, by pdftotext under limits on CPU
+// time, memory, output size and pages, so that a malformed or hostile PDF can only make
+// the extraction fail. TeX is never compiled. Returns the note for the agent's request.
+function attachUpload(kind: "pdf" | "tex", cwd: string): string {
+  const scratch = join(cwd, "scratch");
+  const src = join(JOB, `upload.${kind}`);
+  const dest = join(scratch, `paper.${kind}`);
+  copyFileSync(src, dest);
+  chmodSync(dest, 0o444);
+  if (kind === "tex") {
+    return [
+      "The paper was uploaded as TeX source: `scratch/paper.tex`. It is not on arXiv; do not look for it there unless the source names an arXiv identifier.",
+      "Read it as text and cite it as `paper.tex:<line>`. Do not run TeX, or any other program, on it.",
+    ].join(" ");
+  }
+  queue.push({ type: "status", message: "Extracting the text of the uploaded PDF." });
+  const txt = join(scratch, "paper.txt");
+  const args = ["-layout", "-enc", "UTF-8", "-l", "300", dest, txt];
+  const limited = spawnSync("prlimit", ["--version"]).status === 0;
+  const r = limited
+    ? spawnSync("prlimit", ["--cpu=60", "--as=1073741824", "--fsize=52428800", "--", "pdftotext", ...args], { timeout: 90_000, stdio: "ignore" })
+    : spawnSync("pdftotext", args, { timeout: 90_000, stdio: "ignore" });
+  const ok = r.status === 0 && existsSync(txt) && statSync(txt).size > 200;
+  if (ok) chmodSync(txt, 0o444);
+  return [
+    "The paper was uploaded as a PDF: `scratch/paper.pdf`. It is not on arXiv; do not look for it there unless the text names an arXiv identifier.",
+    ok
+      ? "Its text, extracted with `pdftotext -layout` (first 300 pages), is `scratch/paper.txt`; pages are separated by form feeds. Read that file, and do not run other programs on the PDF. Cite it by page (`paper.pdf, p. 5`) and take theorem numbers from the text as printed."
+      : "Its text could not be extracted (it may be scanned images, or damaged). Do not try other programs on it. Say so at the top of the report, and survey from the rest of the request if it says enough; otherwise write a short report that explains the problem.",
+  ].join(" ");
+}

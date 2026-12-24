@@ -1,6 +1,8 @@
 import { after, type NextRequest } from "next/server";
 import type { StoredReport, SurveyEvent } from "@/lib/events";
-import { cacheKey } from "@/lib/query";
+import { cacheKey, cacheKeyForUpload } from "@/lib/query";
+import { formatSize, readUpload, type Upload } from "@/lib/upload";
+import { UPLOAD_PREFIX } from "@/lib/upload-limits";
 import * as store from "@/lib/store";
 import { checkAccessCode, config, spentToday, takeRun } from "@/lib/limits";
 import { provider, runSurvey } from "@/lib/agent";
@@ -20,22 +22,42 @@ const json = (status: number, message: string) => Response.json({ error: message
 // Starts a survey and returns { job }, to poll at GET /api/jobs/<job>. If the paper was
 // surveyed recently, the job is already done and holds that report.
 export async function POST(req: NextRequest) {
+  // JSON, or multipart/form-data when a paper is uploaded (field "file").
   let body: { query?: unknown; code?: unknown; fresh?: unknown; level?: unknown };
+  let file: File | null = null;
+  const multipart = (req.headers.get("content-type") ?? "").startsWith("multipart/form-data");
   try {
-    body = await req.json();
+    if (multipart) {
+      const form = await req.formData();
+      const f = form.get("file");
+      if (f !== null && typeof f !== "string") file = f;
+      if (form.getAll("file").length > 1) return json(400, "Upload one file at a time.");
+      body = { query: form.get("query"), code: form.get("code"), level: form.get("level"), fresh: form.get("fresh") === "true" };
+    } else {
+      body = await req.json();
+    }
   } catch {
-    return json(400, "Request body must be JSON.");
+    return json(400, multipart ? "The upload could not be read. Files can be 4 MB at most." : "Request body must be JSON.");
   }
-  const query = typeof body.query === "string" ? body.query.trim() : "";
-  if (query.length < 4) return json(400, "Enter an arXiv identifier, a link, or a statement.");
-  if (query.length > 20_000) return json(400, "The input is too long (20,000 characters at most).");
+  const text = typeof body.query === "string" ? body.query.trim() : "";
+  if (text.length > 20_000) return json(400, "The input is too long (20,000 characters at most).");
+  let upload: Upload | null = null;
+  if (file) {
+    const r = await readUpload(file);
+    if (typeof r === "string") return json(400, r);
+    upload = r;
+  } else if (text.length < 4) return json(400, "Enter an arXiv identifier, a link, or a statement, or upload a paper.");
+  // The page shows the query; for an upload its first line names the file.
+  const query = upload ? `${UPLOAD_PREFIX}${upload.name} (${formatSize(upload.bytes.length)})${text ? `\n\n${text}` : ""}` : text;
   if (!checkAccessCode(body.code)) return json(401, "The access code is not correct.");
 
   // Reports are cached per investigation level, so that a light report is never served
   // for a heavy request.
   const level = pickLevel(body.level);
-  const key = `${cacheKey(query)}--${level.id}`;
+  // An upload is keyed by the file's hash and the text that came with it.
+  const key = `${upload ? cacheKeyForUpload(upload.sha256, text) : cacheKey(query)}--${level.id}`;
   const backend = provider();
+  if (upload && backend !== "sandbox") return json(400, "Uploads work only when surveys run in a sandbox.");
 
   if (backend !== "demo" && body.fresh !== true) {
     const cached = await store.get(`report:${key}`);
@@ -57,7 +79,7 @@ export async function POST(req: NextRequest) {
     // After the response, so that the visitor sees the survey's page at once.
     after(async () => {
       try {
-        job.sandbox = await startSandbox(job, token);
+        job.sandbox = await startSandbox(job, token, upload);
         await saveJob(job);
       } catch (e) {
         console.error("sandbox start failed:", e);

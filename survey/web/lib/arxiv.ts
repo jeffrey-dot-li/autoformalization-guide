@@ -1,8 +1,10 @@
 import { arxivId } from "./query";
+import { isUploadQuery } from "./upload-limits";
 
 // The arXiv paper that a request names; null for a pasted statement, even one that
-// mentions a paper.
-export const paperId = (query: string): string | null => (query.trim().length < 120 ? arxivId(query) : null);
+// mentions a paper, and for an uploaded file, even one named after an arXiv number.
+export const paperId = (query: string): string | null =>
+  query.trim().length < 120 && !isUploadQuery(query) ? arxivId(query) : null;
 
 // The title of the arXiv paper that a request names, for page headings. Null if it
 // names none, or if arXiv does not answer quickly: a heading is not worth waiting for.

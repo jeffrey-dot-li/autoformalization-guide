@@ -15,7 +15,7 @@ export default async function Home() {
       <section className="hero">
         <h1>How much of your paper is already formalized?</h1>
         <p>
-          Paste an arXiv link or a theorem. An agent reads the source, searches Mathlib,
+          Paste an arXiv link or a theorem, or upload the PDF or TeX source. An agent reads the source, searches Mathlib,
           Lean Pool, Tau Ceti, Formal Papers, the Palomar registry and open Mathlib pull
           requests, and tells you what exists in
           Lean, what does not, and roughly how much work the rest would be. No account,

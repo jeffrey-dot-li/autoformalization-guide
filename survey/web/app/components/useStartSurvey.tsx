@@ -27,8 +27,9 @@ export function useStartSurvey(levels: LevelOption[], needsCode: boolean, initia
     } catch {}
   }, []);
 
-  // `fresh`: run even if the same paper was surveyed recently.
-  async function start(query: string, fresh = false): Promise<void> {
+  // `fresh`: run even if the same paper was surveyed recently. `file`: an uploaded paper
+  // (.pdf or .tex), sent as multipart/form-data.
+  async function start(query: string, fresh = false, file: File | null = null): Promise<void> {
     setError(null);
     setStarting(true);
     try {
@@ -36,12 +37,24 @@ export function useStartSurvey(levels: LevelOption[], needsCode: boolean, initia
       localStorage.setItem(LEVEL_KEY, level);
     } catch {}
     try {
-      const res = await fetch("/api/survey", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ query, code, level, fresh }),
-      });
+      let res: Response;
+      if (file) {
+        const form = new FormData();
+        form.set("query", query);
+        form.set("code", code);
+        form.set("level", level);
+        form.set("fresh", String(fresh));
+        form.set("file", file);
+        res = await fetch("/api/survey", { method: "POST", body: form });
+      } else {
+        res = await fetch("/api/survey", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ query, code, level, fresh }),
+        });
+      }
       const body = await res.json().catch(() => ({}));
+      if (res.status === 413) throw new Error("The file is too large to upload (4 MB at most).");
       if (!res.ok) throw new Error(body.error ?? `The server returned ${res.status}.`);
       // The button stays in its "Starting" state until the new page is shown.
       rememberSurvey(body.job);

@@ -19,3 +19,9 @@ export function cacheKey(query: string): string {
   const norm = query.trim().replace(/\s+/g, " ").toLowerCase();
   return "q-" + createHash("sha256").update(norm).digest("hex").slice(0, 16);
 }
+
+// Cache key for an uploaded paper: the file's hash and the text sent with it.
+export function cacheKeyForUpload(sha256: string, text: string): string {
+  const norm = text.trim().replace(/\s+/g, " ").toLowerCase();
+  return "file-" + createHash("sha256").update(`${sha256}\0${norm}`).digest("hex").slice(0, 16);
+}

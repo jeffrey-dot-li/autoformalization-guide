@@ -84,6 +84,18 @@ button.primary {
   font: 600 1rem var(--sans); cursor: pointer;
 }
 button.primary:disabled { opacity: 0.55; cursor: default; }
+form.survey .upload { font: 0.9rem var(--sans); }
+form.survey .file-pick {
+  position: relative; display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.55rem 1rem; border: 1px solid var(--accent); border-radius: 8px;
+  background: var(--panel); color: var(--accent); font: 600 0.95rem var(--sans); cursor: pointer;
+}
+form.survey .file-pick:hover { background: var(--accent); color: var(--accent-fg); }
+form.survey .file-pick input { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; opacity: 0; cursor: pointer; }
+form.survey .upload .hint { margin: 0; }
+form.survey .file-pick:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+form.survey .file-name { color: var(--fg); overflow-wrap: anywhere; }
+form.survey .file-name button.link { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; cursor: pointer; text-decoration: underline; }
 .hint { font: 0.85rem/1.5 var(--sans); color: var(--muted); }
 .hint button.link { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; cursor: pointer; text-decoration: underline; }
 
@@ -179,6 +191,8 @@ section.graph .hint button.link { background: none; border: 0; padding: 0; color
 .graph-details-slot { scroll-margin-bottom: 1rem; }
 .graph-details h3 { margin: 0 0 0.25rem; font-size: 1.05rem; }
 .graph-details .prose p { margin: 0.4rem 0; }
+.badge.rests { display: inline-block; width: 1.1rem; height: 0.8rem; vertical-align: -0.1rem; border: 1.5px dashed var(--muted); border-radius: 3px; background: var(--panel); }
+.graph-rests { color: var(--fg); }
 .graph-meta { margin: 0.3rem 0; font: 0.85rem/1.5 var(--sans); color: var(--muted); }
 .graph-meta button.link { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; cursor: pointer; text-decoration: underline; }
 .graph-evidence { margin: 0.4rem 0; padding-left: 1.1rem; font: 0.88rem/1.5 var(--sans); }
