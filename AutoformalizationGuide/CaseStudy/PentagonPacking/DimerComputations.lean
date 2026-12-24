@@ -45,7 +45,8 @@ def PTriangle.OuterContact (T : PTriangle) (i : Fin 3) : Prop :=
 
 /-- The centre of the shared pentagon `C` on the curve `Γ` (stage 5). The four pentagons of the
 ice-ray dimer are translated along their edges of contact, with parameter `t`. The other shared
-pentagon `A` is centred at the origin. The ice-ray dimer is the point `t = 0`. -/
+pentagon `A` is centred at the origin. The ice-ray dimer is the point `t = 0`. See
+`figures/gamma-curve.png`. -/
 noncomputable def gammaC (t : ℝ) : ℂ := ⟨1 + kappa, t⟩
 
 /-- The centre of the outer pentagon `B` above `AC` on the curve `Γ`. -/

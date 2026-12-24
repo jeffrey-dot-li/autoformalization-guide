@@ -46,7 +46,7 @@ noncomputable def iceRayPentagon (b : Bool) (m n : ℤ) : Placed where
   center := iceRayCenter b m n
   rot := if b then ⟨I, by simp [Submonoid.unitSphere]⟩ else ⟨-I, by simp [Submonoid.unitSphere]⟩
 
-/-- The pentagonal ice-ray. -/
+/-- The pentagonal ice-ray. See `figures/ice-ray.png`. -/
 def iceRay : Set (Set ℂ) := {P | ∃ b m n, P = (iceRayPentagon b m n).toSet}
 
 /-- The second sentence of Theorem 1.1: every periodic packing with the density of the ice-ray is

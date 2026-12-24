@@ -15,6 +15,7 @@ public import AutoformalizationGuide.CaseStudy.PentagonPacking.Clusters
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.ComputerResults
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.Constants
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.Contact
+public import AutoformalizationGuide.CaseStudy.PentagonPacking.ContactCoordinates
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.CornerAngles
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.Counting
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.Delaunay

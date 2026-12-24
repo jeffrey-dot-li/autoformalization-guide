@@ -130,15 +130,58 @@ Put downloads in the session scratchpad, not in the repository. The prior-art su
      total. The largest is `pent3`, with 8.7 hours.
    - These five still need the contact coordinates of the paper's Appendix A in Lean, and the first
      two and `near_gamma` need the classification of triangles in triple contact.
-   - Proposed next step, not yet decided: count the boxes that each of the five needs, before writing
-     any Lean.
+   - Box count for these five (2026-12-22). We ran the authors' OCaml searches at commit
+     `67d9aef6ef33`, with CRlibm replaced by floating point rounded outward by 2 ulps. This is enough
+     for counting and is not a proof. All searches finished. The number of final boxes, which is the
+     size of a certificate that follows the authors' subdivision:
+
+     | Statement | Final boxes |
+     | --- | --- |
+     | `acrit_lt_of_short` | 278 |
+     | `isosceles` | 4,263 |
+     | `aZero_lt` | 9,009 |
+     | `squeeze` | 99,634 (8,664 for the area, 90,970 for the signs) |
+     | `near_gamma` | about 1.83 million (all but 986 outside the neighbourhood of the ice-ray) |
+
+   - One box takes about 500 to 1,200 interval operations, and more for the sines, cosines and
+     roots. For the first three statements and the area part of `squeeze`, rounding every result to
+     20 binary digits changes the number of boxes by less than 12%. With 16 digits `aZero_lt` fails.
+   - In a small test, `decide +kernel` took about 0.25 ms for one operation on intervals with 20
+     binary digits, without extra axioms. With the authors' formulas this gives about 20 minutes for
+     `aZero_lt` and about 70 hours for `near_gamma`, before the cost of the sines, cosines and roots.
+     So `near_gamma` needs a better method than a direct port.
+
+## Contact coordinates (finished 2026-12-23)
+
+On 2026-12-22 the user agreed to start with `acrit_lt_of_short`, and first with the coordinates of
+two touching pentagons (Appendix A.1). The user reviewed the statements, and they are proved in
+`ContactCoordinates.lean`. The next step is the classification of triple contacts (Section 3).
+
+- `exists_sep_along_edge` assumes that the pentagons touch. The first draft did not. With this
+  assumption one can turn the separating line until it lies along an edge.
+- The coordinates are not unique if the pentagons share a segment or meet in a common vertex. This
+  is no problem for a computation, which only has to cover all configurations.
+- The difference to the paper in the next item is one of convention. The paper describes
+  configurations up to congruence, so it is not an error, and we do not give a counterexample
+  (decision of the user).
+
+- The extended coordinates of the paper identify a pair with its mirror image: for `α ≥ 2π/5` the
+  coordinates `(2σ - x, α - 2π/5)` give the reflected pair. We use `(x, 4π/5 - α)`. The distances
+  are the same. The formulas of the paper for the angles `θ`, `θ'` have to be checked for this
+  before they are used.
+- Numerical tests: 20,000 random coordinates give pentagons that touch without overlap, at the
+  distance given by `contactDist` and by the OCaml formula. 20,000 random touching pairs all have
+  coordinates. The corrected rule at `α = 2π/5` held in 5,000 of 5,000 cases.
+- Figures of the configurations are in `figures/` (2026-12-23, requested by the user). `README.md`
+  lists them. After a change of a definition, run `figures/figures.py` again.
+- Not formalized yet: the angles `θ`, `θ'` and the five types of triple contact.
 
 ## Possible next steps
 
 - Reduce `pseudo_area3` further. The paper moves the outer pentagon of `T₂` and one pentagon of
   `T₀`. One first has to find the inequality for the larger class and test it numerically.
-- Formalize the contact coordinates of Section 3. This would connect `Calculations` to the
-  domains in the OCaml code.
+- Formalize the five types of triple contact (Section 3) and their coordinates (Appendix A). This
+  would connect `Calculations` to the domains in the OCaml code.
 
 ## How the work was done
 

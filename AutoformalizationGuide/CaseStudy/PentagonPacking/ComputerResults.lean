@@ -90,13 +90,14 @@ def Large (T : PTriangle) (i : Fin 3) : Prop := LargeAngle (T.P (i + 2)) (T.P (i
 
 /-- A pseudo-dimer `(T₁, T₀)`: two nonobtuse triangles of total area at most `2 a_crit`, where
 `T₁` is subcritical and attaches to `T₀`, but `T₀` has another edge at least as long as the
-common one. -/
+common one. See `figures/triangle-pairs.png`. -/
 def IsPseudoDimer (T₁ : PTriangle) (i : Fin 3) (T₀ : PTriangle) (j : Fin 3) : Prop :=
   ¬ T₀.IsObtuse ∧ ¬ T₁.IsObtuse ∧ T₁.Attaches i T₀ j ∧ T₁.area ≤ acrit ∧
     (∃ k, k ≠ j ∧ T₀.len j ≤ T₀.len k) ∧ T₁.area + T₀.area ≤ 2 * acrit
 
 /-- A dimer pair `(T₁, T₀)`: two nonobtuse triangles of total area at most `2 a_crit`, each
-attached to the other, with `T₁` subcritical. -/
+attached to the other, with `T₁` subcritical. See `figures/triangle-pairs.png`, and
+`figures/ice-ray-dimers.png` for the dimer pairs of the ice-ray. -/
 def IsDimerPair (T₁ : PTriangle) (i : Fin 3) (T₀ : PTriangle) (j : Fin 3) : Prop :=
   ¬ T₀.IsObtuse ∧ ¬ T₁.IsObtuse ∧ T₁.Attaches i T₀ j ∧ T₀.Attaches j T₁ i ∧
     T₁.area ≤ acrit ∧ T₁.area + T₀.area ≤ 2 * acrit

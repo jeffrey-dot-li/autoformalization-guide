@@ -24,7 +24,8 @@ namespace PentagonPacking
 
 open Complex Set Metric Filter Topology PTriangle
 
-/-- All three pairs of pentagons of `T` touch (triple contact, `3C`). -/
+/-- All three pairs of pentagons of `T` touch (triple contact, `3C`). The figure
+`figures/triple-contact.png` shows the five types of the paper. -/
 def PTriangle.TripleContact (T : PTriangle) : Prop := ∀ i, T.OuterContact i
 
 /-! ### Triangles from three pentagons -/

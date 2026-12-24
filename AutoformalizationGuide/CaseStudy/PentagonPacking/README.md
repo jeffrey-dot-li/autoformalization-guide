@@ -53,9 +53,10 @@ clusters. `O2C` means that the outer pentagon of a triangle touches the other tw
 
 Some of these fields still contain more than an interval computation:
 
-- We did not formalize the contact classification and the coordinates of Section 3 and Appendix A.
-  So there is no proof in Lean that the domains in the authors' OCaml code cover the
-  configurations in `Calculations`.
+- We formalized the coordinates of two pentagons in contact (Appendix A.1), but not the
+  classification of triple contacts in Section 3 and their coordinates in Appendix A. So there is
+  no proof in Lean that the domains in the authors' OCaml code cover the configurations in
+  `Calculations`.
 - `pseudo_area3`: the paper also moves the pentagons of `T₀` into contact. This motion leaves
   the class of pseudo-dimers, and the paper does not state the inequality for the larger class.
 - `pseudo_area`: when all pentagons touch, the paper combines several computations with the
@@ -79,6 +80,7 @@ Some of these fields still contain more than an interval computation:
 | Lemma 2.12 (no hypothesis on calculations) | `upperDensity_le_of_mainInequality` | `Counting.lean`, `Window.lean`, `MainTheorem.lean` |
 | Lemmas 4.2, 4.6 and the area bounds of §4 that are used | | `Heron.lean`, `Dimers.lean`, `DimerMinimum.lean` |
 | Lemma 4.8 | `LockedBy.face_le` | `ShortTriangle.lean` |
+| Appendix A.1, coordinates of two pentagons in contact | `nonOverlap_and_touch_iff`, `ContactAt.dist_eq` | `ContactCoordinates.lean` |
 | reduction of Lemma 4.9 | `Short.exists_triple_contact` | `ShortTriangle.lean` |
 | reduction of Lemma 4.11 | `Apex.exists_triple_contact` | `AcuteTriangle.lean` |
 | reductions of §5 (Appendix B) | `Calculations.computerResults` | `CentralTriangle.lean`, `Reduction.lean`, `PseudoDimerArea.lean`, `ThreeTriangles.lean`, `ReductionTheorem.lean` |
@@ -114,6 +116,23 @@ Corollary 2.16 is not stated separately.
   that the packing is saturated. That the dimers fit together in only one way follows from an
   invariant of the outer edges (`edgeInv_injective`).
 - **Theorem 9.8, Case 1.** A deformation is replaced by algebra (`quad_right`).
+
+## Figures
+
+The figures are in `figures/`, and the docstrings refer to them. `figures/figures.py` draws them with
+the formulas of the Lean definitions. It checks numerically that the pentagons do not overlap and
+that the contacts shown hold.
+
+| Figure | Shows | Lean |
+| --- | --- | --- |
+| `ice-ray.png` | the ice-ray with its lattice vectors | `iceRay` |
+| `ice-ray-dimers.png` | the Delaunay triangles of the ice-ray, in dimer pairs | `IsDimerPair` |
+| `gamma-curve.png` | three points of the curve `Γ` | `gammaB`, `gammaC`, `gammaD` |
+| `triangle-pairs.png` | a dimer pair, a pseudo-dimer, an obtuse triangle of small area | `IsDimerPair`, `IsPseudoDimer`, `IsObtuse` |
+| `separation.png` | separating lines | `Sep`, `LockedBy` |
+| `triple-contact.png` | the five types of triple contact | `TripleContact` |
+| `contact-coordinates.png` | the coordinates `(x, α)` | `PointsInto` |
+| `extended-coordinates.png` | the change of the pointer at `α = 2π/5` | `ContactAt` |
 
 ## Conventions
 

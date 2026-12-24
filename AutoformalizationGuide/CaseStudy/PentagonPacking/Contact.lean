@@ -157,7 +157,8 @@ open Placed
 
 /-! ### Separation -/
 
-/-- `n` is the unit normal of a line separating `P` from `Q`, directed from `P` to `Q`. -/
+/-- `n` is the unit normal of a line separating `P` from `Q`, directed from `P` to `Q`. See
+`figures/separation.png`. -/
 def Sep (n : ℂ) (P Q : Placed) : Prop :=
   ‖n‖ = 1 ∧ ∀ i j, dot n (P.vert i) ≤ dot n (Q.vert j)
 
@@ -325,7 +326,8 @@ lemma isClosed_nonOverlap {X : Type*} [TopologicalSpace X] {c c' : X → ℂ} {r
 
 /-- `Q` is locked to `P`, with normal `n`: the line through an edge of `Q` separates the
 pentagons, and the midpoint of this edge belongs to `P`. So `P` has a vertex at the midpoint
-of the edge of `Q`, or the pentagons share a segment of positive length. -/
+of the edge of `Q`, or the pentagons share a segment of positive length. See
+`figures/separation.png`. -/
 def LockedBy (n : ℂ) (P Q : Placed) : Prop :=
   Sep n P Q ∧ (∀ j, dot n Q.center - kappa ≤ dot n (Q.vert j)) ∧
     Q.center - (kappa : ℂ) * n ∈ P.toSet
