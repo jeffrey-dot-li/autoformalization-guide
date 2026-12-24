@@ -1,6 +1,6 @@
 # Handoff: pentagon-packing formalization
 
-Updated 2026-12-23, after the calculation for Lemma 4.9 was proved. Read this, then `README.md` in
+Updated 2026-12-23, after the calculations for Lemmas 4.9 and 4.11 were proved. Read this, then `README.md` in
 this directory, which lists what is assumed and what is proved.
 
 ## Goal
@@ -213,14 +213,11 @@ this is open until there are measurements.
 
 The user reviewed the definitions and statements and approved them. They are proved in
 `IntervalArithmetic.lean` and `ShortTripleContact.lean`. The field `acrit_lt_of_short` was removed from
-`Calculations`, which now has 12 fields, and `Reduction.lean` uses the theorem.
+`Calculations`, and `Reduction.lean` uses the theorem.
 
-- One approved statement changed: `sinPoint_mem` no longer assumes a lower bound for the angle,
-  because the proof does not need it.
 - The Taylor bounds for the sine hold for all `x ≥ 0` (`alternating`), by induction with derivatives.
-- `ShortTripleContact.lean` takes about 16 s to build. Most of this is the computation.
-- `IntervalArithmetic.lean` does not depend on Lemma 4.9 and can be used for `aZero_lt`. That statement
-  is about an area, so it needs a bound for `heron` or its square, which is not there yet.
+- `ShortTripleContact.lean` took about 16 s to build. With the faster interval operations of the
+  next section it takes 3 s.
 
 - An equilateral triangle with edges `1.72` has an area of about `1.281`, less than `a_crit`. So
   `acrit_lt_of_short` holds only because no triple contact has all edges at most `1.72`. We state
@@ -235,11 +232,36 @@ The user reviewed the definitions and statements and approved them. They are pro
 - Numerical test of the intervals for the lengths and distances: about 49,500 random points in random
   boxes, all contained.
 
+## Interval computation for Lemma 4.11 (finished 2026-12-23)
+
+On 2026-12-23 the user approved the draft of `aZero_lt` and the change of the interval operations
+described below. The statements are proved in `NonobtuseTripleContact.lean`. The field `aZero_lt` was
+removed from `Calculations`, which now has 11 fields.
+
+- The square of four times the area is `heronSq` of the squared edges, and it is monotone on nonobtuse
+  triangles. So the lower ends of the three intervals give a bound, without a square root.
+- The search succeeds for all five types: pinwheel 6,237 boxes, `lj` 4,779, `tj` 1,839, pin-`T` 95,
+  `Δ` 21, with depth at most 35. This counts all boxes, not only the final ones.
+- Control: with `1.2372` in place of `1.237` it fails for pinwheel, `lj` and `tj`, as it should, because
+  the least area is about `1.23719`.
+- With the first definitions of the interval operations the kernel needed about 50 ms for a box, and
+  `tj` alone exceeded 6 GB. One sine took 4.7 ms and one product 0.6 ms. The cost was in the
+  operations and comparisons of `ℤ`, not in the method.
+- Now `intLe`, `divDown`, `divUp` and `mul` match on the signs, and the sine is computed in `ℕ`
+  (`taylorNat`). Powers such as `172 ^ 2` in `ℤ` are also slow in the kernel, so the tests contain the
+  numbers. The statements about the operations did not change. `Iv.taylor` was replaced by
+  `taylorNat`, and `sinAcute_mem` now assumes that the angle is at most `π/2`.
+- One lemma has a limit for the work of the kernel (200,000 heartbeats), and the whole search for the
+  pinwheel exceeds it. The archive does not allow `set_option`. So the searches for the pinwheel and
+  `lj` are divided into nine lemmas (`search_of_halves`). This also keeps the memory below 4 GB.
+- `NonobtuseTripleContact.lean` takes about 90 s to build, almost all of it for the computation. A
+  scratch version with all operations in this style was about twice as fast.
+
 ## Possible next steps
 
 - Reduce `pseudo_area3` further. The paper moves the outer pentagon of `T₂` and one pentagon of
   `T₀`. One first has to find the inequality for the larger class and test it numerically.
-- Prove `aZero_lt` with the same intervals and the same five types.
+- Draft `isosceles` with the same intervals. It needs coordinates of its own.
 
 ## How the work was done
 

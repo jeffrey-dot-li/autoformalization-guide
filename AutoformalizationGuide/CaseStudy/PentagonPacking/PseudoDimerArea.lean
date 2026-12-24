@@ -59,9 +59,9 @@ lemma isPseudoDimer (h : PseudoPair A B C D) :
 lemma len_le (h : PseudoPair A B C D) : dot (C.center - A.center) (C.center - A.center) ≤ 4.41 :=
   h.out₁.len_le (by rw [one_mul]; exact h.sub)
 
-lemma small (H : Calculations) (h : PseudoPair A B C D) : Apex.Small 1 C D A := by
+lemma small (h : PseudoPair A B C D) : Apex.Small 1 C D A := by
   obtain ⟨-, o1, a, h1, -, h2⟩ := h.isPseudoDimer
-  exact H.small o1 a h1 (by unfold epsM; linarith)
+  exact PTriangle.Attaches.small o1 a h1 (by unfold epsM; linarith)
 
 /-- The other triangle has another edge which is longer than the shared edge. -/
 lemma strict (H : Calculations) (h : PseudoPair A B C D) :
@@ -89,9 +89,9 @@ def IsMin (A B C D : Placed) : Prop :=
     cross A.center C.center B.center + cross C.center A.center D.center ≤
       cross A.center C'.center B'.center + cross C'.center A.center D'.center
 
-lemma area₀_lt (H : Calculations) (h : PseudoPair A B C D) :
+lemma area₀_lt (h : PseudoPair A B C D) :
     cross C.center A.center D.center ≤ 2 * (acrit + epsN) := by
-  have h1 := H.aZero_lt' _ h.out₁.toPTriangle_nonobtuse
+  have h1 := PTriangle.aZero_lt_area _ h.out₁.toPTriangle_nonobtuse
   rw [Outer.toPTriangle_area] at h1
   have := h.total
   unfold epsM at this
@@ -116,7 +116,7 @@ lemma outer_touch (H : Calculations) (h : PseudoPair A B C D) (hm : IsMin A B C 
       rw [one_mul, one_mul] at b
       exact key B' a b
   · -- The bound `U = 100` for the edges has no effect.
-    have hS := h.small H
+    have hS := h.small
     have hk := kappa_bounds
     have hM : (2 * kappa * 1.72) ^ 2 < 8 := by nlinarith
     have l1 := h.apex₀.dot_le' hS.area_lt.le
@@ -167,10 +167,10 @@ lemma shared_touch (H : Calculations) (h : PseudoPair A B C D) (hm : IsMin A B C
     have : dist C.center B.center < dist A.center C.center := hI 1 (by decide)
     rw [dist_comm A.center, dist_comm C.center] at this; exact conv this
   -- The two squeezing motions, with `A` at rest.
-  have hS := h.small H
+  have hS := h.small
   obtain ⟨p1, p2, p3⟩ := h.out₁.apex.acute (by rw [one_mul]; linarith [h.sub, acrit_bounds.2])
   obtain ⟨w, hw⟩ := h.out₁.apex.exists_squeeze K (by linarith [h.sub, epsN_nonneg]) t1 t2 p1 p2 p3
-  obtain ⟨w', hw'⟩ := h.apex₀.exists_squeeze' K (h.area₀_lt H) t3 t4 (hS.acuteA h.apex₀)
+  obtain ⟨w', hw'⟩ := h.apex₀.exists_squeeze' K h.area₀_lt t3 t4 (hS.acuteA h.apex₀)
     (hS.acuteB h.apex₀) (hS.acuteC h.apex₀)
   have e : A.center - C.center = -(C.center - A.center) := by ring
   rw [e] at hw'

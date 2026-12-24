@@ -33,6 +33,7 @@ public import AutoformalizationGuide.CaseStudy.PentagonPacking.IntervalArithmeti
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.LocalToGlobal
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.MainTheorem
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.NonobtuseClusters
+public import AutoformalizationGuide.CaseStudy.PentagonPacking.NonobtuseTripleContact
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.ObtuseArea
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.Orientation
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.OuterPentagon

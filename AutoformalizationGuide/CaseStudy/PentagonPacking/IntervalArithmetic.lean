@@ -36,6 +36,45 @@ lemma scale_cast : (scale : ℝ) = 1048576 := by norm_num [scale]
 
 lemma scale_pos : (0 : ℝ) < scale := by rw [scale_cast]; norm_num
 
+/-! ### Comparison of integers
+
+The kernel computes fast with natural numbers, but it is slow when it decides an inequality of
+integers. So we compare integers by their signs and absolute values. -/
+
+/-- The integer `a` is at most `b`. -/
+def intLe : ℤ → ℤ → Bool
+  | .ofNat m, .ofNat n => Nat.ble m n
+  | .negSucc _, .ofNat _ => true
+  | .ofNat _, .negSucc _ => false
+  | .negSucc m, .negSucc n => Nat.ble n m
+
+/-- The integer `a` is less than `b`. -/
+def intLt (a b : ℤ) : Bool := !intLe b a
+
+/-- The minimum. -/
+def intMin (a b : ℤ) : ℤ := bif intLe a b then a else b
+
+/-- The maximum. -/
+def intMax (a b : ℤ) : ℤ := bif intLe a b then b else a
+
+lemma intLe_iff {a b : ℤ} : intLe a b = true ↔ a ≤ b := by
+  cases a <;> cases b <;> simp only [intLe, Nat.ble_eq, Int.ofNat_eq_natCast] <;> grind
+
+lemma intLt_iff {a b : ℤ} : intLt a b = true ↔ a < b := by
+  rw [intLt, Bool.not_eq_true', ← Bool.not_eq_true, intLe_iff, not_le]
+
+lemma bif_intLe {γ : Type*} (a b : ℤ) (x y : γ) :
+    (bif intLe a b then x else y) = if a ≤ b then x else y := by
+  simp only [cond_eq_ite, intLe_iff]
+
+lemma bif_intLt {γ : Type*} (a b : ℤ) (x y : γ) :
+    (bif intLt a b then x else y) = if a < b then x else y := by
+  simp only [cond_eq_ite, intLt_iff]
+
+lemma intMin_eq (a b : ℤ) : intMin a b = min a b := by rw [intMin, bif_intLe, min_def]
+
+lemma intMax_eq (a b : ℤ) : intMax a b = max a b := by rw [intMax, bif_intLe, max_def]
+
 /-! ### Intervals of real numbers -/
 
 /-- The interval from `lo/2^20` to `hi/2^20`. -/
@@ -48,25 +87,55 @@ namespace Iv
 /-- The real number `r` belongs to the interval. -/
 def Mem (I : Iv) (r : ℝ) : Prop := (I.lo : ℝ) ≤ r * scale ∧ r * scale ≤ I.hi
 
-/-- The quotient, rounded down. For `b > 0` the division of integers rounds down. -/
-def divDown (a b : ℤ) : ℤ := a / b
+/-- The quotient, rounded down, for `b > 0`. -/
+def divDown : ℤ → ℤ → ℤ
+  | .ofNat m, .ofNat n => .ofNat (m / n)
+  | .negSucc m, .ofNat n => .negSucc (m / n)
+  | _, .negSucc _ => 0
 
-/-- The quotient, rounded up. -/
-def divUp (a b : ℤ) : ℤ := -(-a / b)
+/-- The quotient, rounded up, for `b > 0`. -/
+def divUp : ℤ → ℤ → ℤ
+  | .ofNat m, .ofNat n => .ofNat ((m + (n - 1)) / n)
+  | .negSucc m, .ofNat n => .negOfNat ((m + 1) / n)
+  | _, .negSucc _ => 0
+
+lemma divDown_mul_le {a b : ℤ} (hb : 0 < b) : divDown a b * b ≤ a := by
+  obtain ⟨n, rfl⟩ := Int.eq_succ_of_zero_lt hb
+  have e : divDown a (n.succ : ℤ) = a / (n.succ : ℤ) := by cases a <;> rfl
+  have h := Int.ediv_mul_le a (b := (n.succ : ℤ)) (by omega)
+  rw [← e] at h
+  exact h
+
+lemma le_divUp_mul {a b : ℤ} (hb : 0 < b) : a ≤ divUp a b * b := by
+  obtain ⟨n, rfl⟩ := Int.eq_succ_of_zero_lt hb
+  cases a with
+  | ofNat m =>
+    change (m : ℤ) ≤ (((m + n) / (n + 1) : ℕ) : ℤ) * ((n + 1 : ℕ) : ℤ)
+    have h1 := Nat.div_add_mod' (m + n) (n + 1)
+    have h2 : (m + n) % (n + 1) < n + 1 := Nat.mod_lt (m + n) n.succ_pos
+    have h3 : m ≤ (m + n) / (n + 1) * (n + 1) := by omega
+    exact_mod_cast h3
+  | negSucc m =>
+    change Int.negSucc m ≤ Int.negOfNat ((m + 1) / (n + 1)) * ((n + 1 : ℕ) : ℤ)
+    have h1 : (((m + 1) / (n + 1) * (n + 1) : ℕ) : ℤ) ≤ ((m + 1 : ℕ) : ℤ) := by
+      exact_mod_cast Nat.div_mul_le_self (m + 1) (n + 1)
+    rw [Int.negSucc_eq, Int.negOfNat_eq, Int.ofNat_eq_natCast, neg_mul]
+    push_cast at h1 ⊢
+    linarith
 
 lemma divDown_le {a b : ℤ} (hb : 0 < b) {r : ℝ} (h : (a : ℝ) ≤ r * b) : (divDown a b : ℝ) ≤ r := by
-  have h1 : ((a / b * b : ℤ) : ℝ) ≤ a := by exact_mod_cast Int.ediv_mul_le a hb.ne'
+  have h1 : ((divDown a b * b : ℤ) : ℝ) ≤ a := by exact_mod_cast divDown_mul_le hb
   have hb' : (0 : ℝ) < b := by exact_mod_cast hb
   refine le_of_mul_le_mul_right ?_ hb'
   push_cast at h1
   exact h1.trans h
 
 lemma le_divUp {a b : ℤ} (hb : 0 < b) {r : ℝ} (h : r * b ≤ a) : r ≤ (divUp a b : ℝ) := by
-  have h1 := divDown_le (a := -a) hb (r := -r) (by push_cast; linarith)
-  unfold divUp
-  unfold divDown at h1
-  push_cast
-  linarith
+  have h1 : (a : ℝ) ≤ ((divUp a b * b : ℤ) : ℝ) := by exact_mod_cast le_divUp_mul hb
+  have hb' : (0 : ℝ) < b := by exact_mod_cast hb
+  refine le_of_mul_le_mul_right ?_ hb'
+  push_cast at h1
+  exact h.trans h1
 
 /-- The number `1`. -/
 def one : Iv := ⟨scale, scale⟩
@@ -77,13 +146,20 @@ def add (I J : Iv) : Iv := ⟨I.lo + J.lo, I.hi + J.hi⟩
 /-- The difference. -/
 def sub (I J : Iv) : Iv := ⟨I.lo - J.hi, I.hi - J.lo⟩
 
-/-- The product. -/
-def mul (I J : Iv) : Iv :=
+/-- The product of any two intervals. -/
+def mulAny (I J : Iv) : Iv :=
   let p := I.lo * J.lo
   let q := I.lo * J.hi
   let r := I.hi * J.lo
   let s := I.hi * J.hi
-  ⟨divDown (min (min p q) (min r s)) scale, divUp (max (max p q) (max r s)) scale⟩
+  ⟨divDown (intMin (intMin p q) (intMin r s)) scale,
+    divUp (intMax (intMax p q) (intMax r s)) scale⟩
+
+/-- The product. If no endpoint is negative, then two multiplications are enough. -/
+def mul : Iv → Iv → Iv
+  | ⟨.ofNat a, .ofNat b⟩, ⟨.ofNat c, .ofNat d⟩ =>
+    ⟨divDown (.ofNat (a * c)) scale, divUp (.ofNat (b * d)) scale⟩
+  | I, J => mulAny I J
 
 instance : Add Iv := ⟨add⟩
 instance : Sub Iv := ⟨sub⟩
@@ -91,15 +167,15 @@ instance : Mul Iv := ⟨mul⟩
 
 /-- The square. This is a smaller interval than `I * I` if `I` contains `0`. -/
 def sq (I : Iv) : Iv :=
-  if 0 ≤ I.lo then ⟨divDown (I.lo * I.lo) scale, divUp (I.hi * I.hi) scale⟩
-  else if I.hi ≤ 0 then ⟨divDown (I.hi * I.hi) scale, divUp (I.lo * I.lo) scale⟩
-  else ⟨0, divUp (max (I.lo * I.lo) (I.hi * I.hi)) scale⟩
+  bif intLe 0 I.lo then ⟨divDown (I.lo * I.lo) scale, divUp (I.hi * I.hi) scale⟩
+  else bif intLe I.hi 0 then ⟨divDown (I.hi * I.hi) scale, divUp (I.lo * I.lo) scale⟩
+  else ⟨0, divUp (intMax (I.lo * I.lo) (I.hi * I.hi)) scale⟩
 
 /-- The quotient. There is no result unless the denominator is positive. -/
 def div? (I J : Iv) : Option Iv :=
-  if 0 < J.lo then
-    some ⟨divDown (I.lo * scale) (if 0 ≤ I.lo then J.hi else J.lo),
-      divUp (I.hi * scale) (if 0 ≤ I.hi then J.lo else J.hi)⟩
+  bif intLt 0 J.lo then
+    some ⟨divDown (I.lo * scale) (bif intLe 0 I.lo then J.hi else J.lo),
+      divUp (I.hi * scale) (bif intLe 0 I.hi then J.lo else J.hi)⟩
   else none
 
 /-- The quotient by a positive integer. -/
@@ -148,20 +224,41 @@ lemma mul_bounds {a b c d x y : ℝ} (ha : a ≤ x) (hb : x ≤ b) (hc : c ≤ y
   · exact ⟨((min_le_right _ _).trans (low b)).trans (mul_le_mul_of_nonpos_right hb hy),
       (mul_le_mul_of_nonpos_right ha hy).trans ((high a).trans (le_max_left _ _))⟩
 
-lemma Mem.mul (hI : I.Mem r) (hJ : J.Mem t) : (I * J).Mem (r * t) := by
+lemma Mem.mulAny (hI : I.Mem r) (hJ : J.Mem t) : (I.mulAny J).Mem (r * t) := by
   have h := mul_bounds hI.1 hI.2 hJ.1 hJ.2
   have e : r * t * scale * scale = r * scale * (t * scale) := by ring
+  simp only [Iv.mulAny, intMin_eq, intMax_eq]
   constructor
   · refine divDown_le scale_pos' ?_
     rw [e]; push_cast; exact h.1
   · refine le_divUp scale_pos' ?_
     rw [e]; push_cast; exact h.2
 
+lemma Mem.mul (hI : I.Mem r) (hJ : J.Mem t) : (I * J).Mem (r * t) := by
+  change (Iv.mul I J).Mem _
+  unfold Iv.mul
+  split
+  · rename_i a b c d
+    obtain ⟨h1, h2⟩ := hI
+    obtain ⟨h3, h4⟩ := hJ
+    simp only [Int.ofNat_eq_natCast, Int.cast_natCast] at h1 h2 h3 h4
+    have e : r * t * scale * scale = r * scale * (t * scale) := by ring
+    have ha : (0 : ℝ) ≤ a := a.cast_nonneg
+    have hc : (0 : ℝ) ≤ c := c.cast_nonneg
+    constructor
+    · refine divDown_le (a := .ofNat (a * c)) (b := scale) scale_pos' ?_
+      rw [e, Int.ofNat_eq_natCast, Int.cast_natCast, Nat.cast_mul]
+      exact mul_le_mul h1 h3 hc (ha.trans h1)
+    · refine le_divUp (a := .ofNat (b * d)) (b := scale) scale_pos' ?_
+      rw [e, Int.ofNat_eq_natCast, Int.cast_natCast, Nat.cast_mul]
+      exact mul_le_mul h2 h4 (hc.trans h3) ((ha.trans h1).trans h2)
+  · exact hI.mulAny hJ
+
 lemma Mem.sq (hI : I.Mem r) : I.sq.Mem (r ^ 2) := by
   obtain ⟨a, b⟩ := hI
   have e : r ^ 2 * scale * scale = r * scale * (r * scale) := by ring
   have hs := scale_pos
-  unfold Iv.sq
+  simp only [Iv.sq, bif_intLe, intMax_eq]
   split_ifs with h1 h2
   · have h1' : (0 : ℝ) ≤ I.lo := by exact_mod_cast h1
     constructor
@@ -188,7 +285,7 @@ lemma Mem.div (h : I.div? J = some K) (hI : I.Mem r) (hJ : J.Mem t) : K.Mem (r /
   obtain ⟨a, b⟩ := hI
   obtain ⟨c, d⟩ := hJ
   have hs := scale_pos
-  unfold Iv.div? at h
+  simp only [Iv.div?, bif_intLe, bif_intLt] at h
   by_cases h0 : 0 < J.lo
   swap
   · rw [ite_eq_right h0] at h; cases h
@@ -381,25 +478,98 @@ lemma taylorLo_le_sin {x : ℝ} (hx : 0 ≤ x) : taylorLo x ≤ Real.sin x := by
   norm_num at h
   exact h
 
-/-- The interval from the lower bound `taylorLo` to the upper bound `taylorHi`. -/
-def Iv.taylor (x : Iv) : Iv :=
-  let y := x.sq
-  let f (I : Iv) (n : ℤ) : Iv := Iv.one - (y * I).divNat n
-  ⟨(x * f (f (f (f (f Iv.one 110) 72) 42) 20) 6).lo, (x * f (f (f (f Iv.one 72) 42) 20) 6).hi⟩
+/-! We evaluate the Taylor polynomials with natural numbers, which is much faster in the kernel than
+intervals of integers. The pair `p` stands for the interval from `p.1/2^20` to `p.2/2^20`. -/
 
-lemma Iv.Mem.taylor {I : Iv} {x : ℝ} (hx : 0 ≤ x) (h : I.Mem x) : I.taylor.Mem (Real.sin x) := by
-  have g {K : Iv} {k : ℝ} (hk : K.Mem k) (n : ℤ) (hn : 0 < n) :
-      (Iv.one - (I.sq * K).divNat n).Mem (1 - x ^ 2 * k / n) :=
-    Iv.mem_one.sub ((h.sq.mul hk).divNat hn)
-  have h1 := h.mul (g (g (g (g (g Iv.mem_one 110 (by norm_num)) 72 (by norm_num)) 42 (by norm_num))
-    20 (by norm_num)) 6 (by norm_num))
-  have h2 := h.mul (g (g (g (g Iv.mem_one 72 (by norm_num)) 42 (by norm_num)) 20 (by norm_num)) 6
-    (by norm_num))
-  refine ⟨h1.1.trans (mul_le_mul_of_nonneg_right ?_ scale_pos.le),
-    le_trans (mul_le_mul_of_nonneg_right ?_ scale_pos.le) h2.2⟩
-  · refine le_trans (le_of_eq ?_) (taylorLo_le_sin hx)
+/-- The quotient of natural numbers, rounded up. -/
+def ceilDiv (a b : ℕ) : ℕ := (a + (b - 1)) / b
+
+lemma div_le_ceilDiv {a b : ℕ} (hb : 0 < b) : (a : ℝ) / b ≤ ceilDiv a b := by
+  have h1 := Nat.div_add_mod' (a + (b - 1)) b
+  have h2 := Nat.mod_lt (a + (b - 1)) hb
+  have h3 : a ≤ ceilDiv a b * b := by unfold ceilDiv; omega
+  rw [div_le_iff₀ (by exact_mod_cast hb)]
+  exact_mod_cast h3
+
+/-- An interval for `1 - y v / n`, where `y` is between `yl` and `yh`, and `v` belongs to `p`. -/
+def taylorStep (yl yh n : ℕ) (p : ℕ × ℕ) : ℕ × ℕ :=
+  (1048576 - ceilDiv (yh * p.2) (1048576 * n), 1048576 - yl * p.1 / (1048576 * n))
+
+/-- The number `v` is between `0` and `1` and belongs to the interval `p`. -/
+def UnitMem (p : ℕ × ℕ) (v : ℝ) : Prop :=
+  (p.1 : ℝ) ≤ v * 1048576 ∧ v * 1048576 ≤ p.2 ∧ 0 ≤ v ∧ v ≤ 1
+
+lemma UnitMem.step {yl yh n : ℕ} {p : ℕ × ℕ} {y v : ℝ} (h : UnitMem p v)
+    (h1 : (yl : ℝ) ≤ y * 1048576) (h2 : y * 1048576 ≤ yh) (h0 : 0 ≤ y) (hn : 0 < n) (hy : y ≤ n) :
+    UnitMem (taylorStep yl yh n p) (1 - y * v / n) := by
+  obtain ⟨a, b, c, d⟩ := h
+  have hn' : (0 : ℝ) < n := by exact_mod_cast hn
+  have hN : 0 < 1048576 * n := by positivity
+  have hN' : (0 : ℝ) < 1048576 * n := by positivity
+  have e : y * v / n * 1048576 = y * 1048576 * (v * 1048576) / (1048576 * n) := by field_simp
+  have v0 : 0 ≤ y * v / n := by positivity
+  have v1 : y * v / n ≤ 1 := by
+    rw [div_le_one hn']; exact (mul_le_of_le_one_right h0 d).trans hy
+  have up : y * v / n * 1048576 ≤ ceilDiv (yh * p.2) (1048576 * n) := by
+    refine le_trans ?_ (div_le_ceilDiv hN)
+    rw [e]; push_cast
+    exact div_le_div_of_nonneg_right (mul_le_mul h2 b (by positivity) (by positivity)) hN'.le
+  have low : ((yl * p.1 / (1048576 * n) : ℕ) : ℝ) ≤ y * v / n * 1048576 := by
+    refine Nat.cast_div_le.trans ?_
+    rw [e]; push_cast
+    exact div_le_div_of_nonneg_right (mul_le_mul h1 a (by positivity) (by positivity)) hN'.le
+  refine ⟨?_, ?_, by linarith, by linarith⟩
+  · dsimp only [taylorStep]
+    rcases le_total (ceilDiv (yh * p.2) (1048576 * n)) 1048576 with h | h
+    · rw [Nat.cast_sub h]; push_cast; linarith
+    · rw [Nat.sub_eq_zero_of_le h, Nat.cast_zero]
+      exact mul_nonneg (by linarith) (by norm_num)
+  · dsimp only [taylorStep]
+    have h : (1048576 : ℝ) ≤ ((1048576 - yl * p.1 / (1048576 * n) : ℕ) : ℝ) +
+        ((yl * p.1 / (1048576 * n) : ℕ) : ℝ) := by exact_mod_cast le_tsub_add
+    linarith
+
+/-- An interval for `sin x`, where `x` is between `xl` and `xh`. The lower end comes from `taylorLo`
+and the upper end from `taylorHi`. -/
+def taylorNat (xl xh : ℕ) : ℕ × ℕ :=
+  let f := taylorStep (xl * xl / 1048576) (ceilDiv (xh * xh) 1048576)
+  (xl * (f 6 (f 20 (f 42 (f 72 (f 110 (1048576, 1048576)))))).1 / 1048576,
+    ceilDiv (xh * (f 6 (f 20 (f 42 (f 72 (1048576, 1048576))))).2) 1048576)
+
+lemma taylorNat_mem {xl xh : ℕ} {x : ℝ} (h0 : 0 ≤ x) (hx : x ^ 2 ≤ 6)
+    (h1 : (xl : ℝ) ≤ x * 1048576) (h2 : x * 1048576 ≤ xh) :
+    ((taylorNat xl xh).1 : ℝ) ≤ Real.sin x * 1048576 ∧
+      Real.sin x * 1048576 ≤ (taylorNat xl xh).2 := by
+  have y1 : ((xl * xl / 1048576 : ℕ) : ℝ) ≤ x ^ 2 * 1048576 := by
+    refine Nat.cast_div_le.trans ?_
+    push_cast
+    rw [div_le_iff₀ (by norm_num)]
+    nlinarith [mul_self_le_mul_self xl.cast_nonneg h1]
+  have y2 : x ^ 2 * 1048576 ≤ (ceilDiv (xh * xh) 1048576 : ℕ) := by
+    refine le_trans ?_ (div_le_ceilDiv (by norm_num))
+    push_cast
+    rw [le_div_iff₀ (by norm_num)]
+    nlinarith [mul_self_le_mul_self (by positivity) h2]
+  have one : UnitMem (1048576, 1048576) 1 := by unfold UnitMem; norm_num
+  have g {p : ℕ × ℕ} {v : ℝ} (h : UnitMem p v) (n : ℕ) (hn : 6 ≤ n) :=
+    h.step (n := n) y1 y2 (sq_nonneg x) (by omega) (hx.trans (by exact_mod_cast hn))
+  have hL := g (g (g (g (g one 110 (by norm_num)) 72 (by norm_num)) 42 (by norm_num)) 20
+    (by norm_num)) 6 le_rfl
+  have hH := g (g (g (g one 72 (by norm_num)) 42 (by norm_num)) 20 (by norm_num)) 6 le_rfl
+  constructor
+  · refine Nat.cast_div_le.trans ?_
+    push_cast
+    rw [div_le_iff₀ (by norm_num)]
+    have h3 := mul_le_mul h1 hL.1 (Nat.cast_nonneg _) (by positivity)
+    refine h3.trans (le_trans (le_of_eq ?_) (mul_le_mul_of_nonneg_right
+      (mul_le_mul_of_nonneg_right (taylorLo_le_sin h0) (by norm_num)) (by norm_num)))
     unfold taylorLo; push_cast; ring
-  · refine (sin_le_taylorHi hx).trans (le_of_eq ?_)
+  · refine le_trans ?_ (div_le_ceilDiv (by norm_num))
+    push_cast
+    rw [le_div_iff₀ (by norm_num)]
+    have h3 := mul_le_mul h2 hH.2.1 (mul_nonneg hH.2.2.1 (by norm_num)) (Nat.cast_nonneg _)
+    refine ((mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right (sin_le_taylorHi h0)
+      (by norm_num)) (by norm_num)).trans (le_of_eq ?_)).trans h3
     unfold taylorHi; push_cast; ring
 
 /-- The angle of `t` units. -/
@@ -428,32 +598,55 @@ lemma two_mul_angle (t : ℤ) : angle (2 * t) = 2 * angle t := by
   unfold angle; push_cast; ring
 
 /-- An interval for the sine of the angle `t`, where `0 ≤ t` and the angle is at most `π/2`. -/
-def sinAcute (t : ℤ) : Iv :=
-  (⟨Iv.divDown (Iv.pi.lo * t) (5 * scale), Iv.divUp (Iv.pi.hi * t) (5 * scale)⟩ : Iv).taylor
+def sinAcute : ℤ → Iv
+  | .ofNat t =>
+    let p := taylorNat (3294198 * t / 5242880) (ceilDiv (3294199 * t) 5242880)
+    ⟨.ofNat p.1, .ofNat p.2⟩
+  | .negSucc _ => ⟨0, 0⟩
 
-lemma sinAcute_mem {t : ℤ} (ht : 0 ≤ t) : (sinAcute t).Mem (Real.sin (angle t)) := by
-  have ht' : (0 : ℝ) ≤ t := by exact_mod_cast ht
-  have hs := scale_pos
-  have h5 : 0 < 5 * scale := by decide
-  have e : angle t * scale * (5 * scale : ℤ) = Real.pi * scale * t := by
-    unfold angle; push_cast; field_simp
-  refine Iv.Mem.taylor (mul_nonneg ht' angle_unit_pos.le) ⟨Iv.divDown_le h5 ?_, Iv.le_divUp h5 ?_⟩
-  · rw [e]; push_cast; exact mul_le_mul_of_nonneg_right Iv.mem_pi.1 ht'
-  · rw [e]; push_cast; exact mul_le_mul_of_nonneg_right Iv.mem_pi.2 ht'
+lemma sinAcute_mem {t : ℤ} (ht : 0 ≤ t) (h : 2 * t ≤ 5 * scale) :
+    (sinAcute t).Mem (Real.sin (angle t)) := by
+  obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le ht
+  have hn : (0 : ℝ) ≤ n := n.cast_nonneg
+  have e : angle n * 1048576 = Real.pi * 1048576 * n / 5242880 := by
+    unfold angle; rw [scale_cast]; push_cast; ring
+  obtain ⟨p1, p2⟩ := Iv.mem_pi
+  rw [scale_cast] at p1 p2
+  have p1' : (3294198 : ℝ) ≤ Real.pi * 1048576 := by exact_mod_cast p1
+  have p2' : Real.pi * 1048576 ≤ (3294199 : ℝ) := by exact_mod_cast p2
+  have a0 : 0 ≤ angle n := mul_nonneg (by exact_mod_cast hn) angle_unit_pos.le
+  have a1 : angle n ≤ 1.6 := by
+    have h1 : (n : ℝ) ≤ 2621440 := by
+      have : (n : ℤ) ≤ 2621440 := by have hs : scale = 1048576 := rfl; omega
+      exact_mod_cast this
+    have h2 := mul_le_mul p2' h1 hn (by norm_num)
+    linarith
+  have key := taylorNat_mem (xl := 3294198 * n / 5242880) (xh := ceilDiv (3294199 * n) 5242880) a0
+    (by nlinarith) (by
+      refine Nat.cast_div_le.trans ?_
+      rw [e]; push_cast
+      exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right p1' hn) (by norm_num)) (by
+      refine le_trans ?_ (div_le_ceilDiv (by norm_num))
+      rw [e]; push_cast
+      exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right p2' hn) (by norm_num))
+  unfold Iv.Mem
+  rw [scale_cast]
+  exact key
 
 /-- An interval for the sine of the angle `t`, which is between `-π/2` and `π`. -/
 def sinPoint (t : ℤ) : Iv :=
-  if t < 0 then ⟨-(sinAcute (-t)).hi, -(sinAcute (-t)).lo⟩
-  else if 2 * t ≤ 5 * scale then sinAcute t else sinAcute (5 * scale - t)
+  bif intLt t 0 then ⟨-(sinAcute (-t)).hi, -(sinAcute (-t)).lo⟩
+  else bif intLe (2 * t) (5 * scale) then sinAcute t else sinAcute (5 * scale - t)
 
-lemma sinPoint_mem {t : ℤ} (h : t ≤ 5 * scale) : (sinPoint t).Mem (Real.sin (angle t)) := by
-  unfold sinPoint
+lemma sinPoint_mem {t : ℤ} (h0 : -(5 * scale) ≤ 2 * t) (h : t ≤ 5 * scale) :
+    (sinPoint t).Mem (Real.sin (angle t)) := by
+  simp only [sinPoint, bif_intLe, bif_intLt]
   split_ifs with h1 h2
-  · obtain ⟨a, b⟩ := sinAcute_mem (t := -t) (by omega)
+  · obtain ⟨a, b⟩ := sinAcute_mem (t := -t) (by omega) (by omega)
     rw [angle_neg, Real.sin_neg] at a b
     constructor <;> push_cast <;> linarith
-  · exact sinAcute_mem (by omega)
-  · have h3 := sinAcute_mem (t := 5 * scale - t) (by omega)
+  · exact sinAcute_mem (by omega) h2
+  · have h3 := sinAcute_mem (t := 5 * scale - t) (by omega) (by omega)
     rw [angle_sub, angle_mul_scale, show ((5 : ℤ) : ℝ) * (Real.pi / 5) = Real.pi by push_cast; ring,
       Real.sin_pi_sub] at h3
     exact h3
@@ -479,9 +672,9 @@ def rsub (c : ℤ) (A : Arc) : Arc := ⟨c - A.hi, c - A.lo⟩
 /-- An interval for the sines of the angles of `A`. The sine increases up to `π/2` and then
 decreases. -/
 def sin (A : Arc) : Iv :=
-  if 2 * A.hi ≤ 5 * scale then ⟨(sinPoint A.lo).lo, (sinPoint A.hi).hi⟩
-  else if 5 * scale ≤ 2 * A.lo then ⟨(sinPoint A.hi).lo, (sinPoint A.lo).hi⟩
-  else ⟨min (sinPoint A.lo).lo (sinPoint A.hi).lo, scale⟩
+  bif intLe (2 * A.hi) (5 * scale) then ⟨(sinPoint A.lo).lo, (sinPoint A.hi).hi⟩
+  else bif intLe (5 * scale) (2 * A.lo) then ⟨(sinPoint A.hi).lo, (sinPoint A.lo).hi⟩
+  else ⟨intMin (sinPoint A.lo).lo (sinPoint A.hi).lo, scale⟩
 
 variable {A : Arc} {t : ℝ}
 
@@ -498,8 +691,8 @@ lemma Mem.sin (h1 : -(5 * scale) ≤ 2 * A.lo) (h2 : A.hi ≤ 5 * scale) (h : A.
   have hle := h.le
   obtain ⟨ha, hb⟩ := h
   have hs := scale_pos.le
-  have pLo := sinPoint_mem (hle.trans h2)
-  have pHi := sinPoint_mem h2
+  have pLo := sinPoint_mem h1 (hle.trans h2)
+  have pHi := sinPoint_mem (by omega) h2
   have e5 : angle (5 * scale) = Real.pi := by rw [angle_mul_scale]; push_cast; ring
   have b1 : -(Real.pi / 2) ≤ angle A.lo := by
     have := angle_le_angle.2 h1
@@ -512,7 +705,7 @@ lemma Mem.sin (h1 : -(5 * scale) ≤ 2 * A.lo) (h2 : A.hi ≤ 5 * scale) (h : A.
       Real.sin v * scale ≤ Real.sin u * scale := by
     rw [← Real.sin_pi_sub u, ← Real.sin_pi_sub v]
     exact up (by linarith [Real.pi_pos]) (by linarith) (by linarith)
-  unfold Arc.sin
+  simp only [Arc.sin, bif_intLe, intMin_eq]
   split_ifs with h3 h4
   · have b3 : angle A.hi ≤ Real.pi / 2 := by
       have := angle_le_angle.2 h3

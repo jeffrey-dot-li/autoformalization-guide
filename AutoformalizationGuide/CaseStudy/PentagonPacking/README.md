@@ -32,13 +32,12 @@ withdrawn between the two. Printed numbers below come from `paper/label-map.json
 
 ## What is assumed
 
-`Calculations` (`Calculations.lean`, extending `DimerComputations`) has 12 fields. Each is an
+`Calculations` (`Calculations.lean`, extending `DimerComputations`) has 11 fields. Each is an
 inequality about at most six pentagons. None of them mentions packings, Delaunay triangulations or
 clusters. `O2C` means that the outer pentagon of a triangle touches the other two.
 
 | Field | Paper | Configurations |
 | --- | --- | --- |
-| `aZero_lt` | Lemma 4.11 | one triangle, all pentagons touch |
 | `pseudo_shared`, `pseudo_egressive` | Lemmas 5.1, 5.2 | `T₁` is `O2C`; `T₀` is `O2C`, or has contact and an extremal edge |
 | `pseudo_area` | Lemma 5.4 | both are `O2C`, and the shared pentagons touch or `T₁` has two longest edges |
 | `pseudo_area3` | Lemma 5.5 | `T₁` and `T₂` are `O2C` |
@@ -50,14 +49,14 @@ clusters. `O2C` means that the outer pentagon of a triangle touches the other tw
 | `squeeze` | Lemma 6.5 | one `O2C` triangle |
 | `near_gamma` | §6, stages 4 and 6 | dimer pairs in which all adjacent pentagons touch |
 
-The calculation for Lemma 4.9 was the thirteenth field until 2026-12-23. It is now proved in Lean,
-with interval arithmetic which the kernel evaluates.
+Until 2026-12-23 there were 13 fields. The calculations for Lemmas 4.9 and 4.11 are now proved in
+Lean, with interval arithmetic which the kernel evaluates.
 
 Some of these fields still contain more than an interval computation:
 
 - We formalized the five types of triple contact (Section 3) with their coordinates and domains
-  (Appendix A). They also apply to `aZero_lt`. For the other fields there is no proof in Lean that
-  the domains in the authors' OCaml code cover the configurations.
+  (Appendix A), and used them for Lemmas 4.9 and 4.11. For the remaining fields there is no proof in
+  Lean that the domains in the authors' OCaml code cover the configurations.
 - `pseudo_area3`: the paper also moves the pentagons of `T₀` into contact. This motion leaves
   the class of pseudo-dimers, and the paper does not state the inequality for the larger class.
 - `pseudo_area`: when all pentagons touch, the paper combines several computations with the
@@ -86,7 +85,9 @@ Some of these fields still contain more than an interval computation:
 | Lemma 4.9 (no hypothesis on calculations) | `PTriangle.acrit_lt_area_of_short` | `Reduction.lean` |
 | reduction of Lemma 4.9 to triple contact | `Short.exists_triple_contact` | `ShortTriangle.lean` |
 | Lemma 4.9 for triple contact, by computation: some edge is longer than 1.72 | `PTriangle.TripleContact.exists_len_gt`, `acrit_lt_of_short` | `IntervalArithmetic.lean`, `ShortTripleContact.lean` |
-| reduction of Lemma 4.11 | `Apex.exists_triple_contact` | `AcuteTriangle.lean` |
+| Lemma 4.11 (no hypothesis on calculations) | `PTriangle.aZero_lt_area` | `Reduction.lean` |
+| reduction of Lemma 4.11 to triple contact | `Apex.exists_triple_contact` | `AcuteTriangle.lean` |
+| Lemma 4.11 for triple contact, by computation | `aZero_lt` | `IntervalArithmetic.lean`, `NonobtuseTripleContact.lean` |
 | reductions of §5 (Appendix B) | `Calculations.computerResults` | `CentralTriangle.lean`, `Reduction.lean`, `PseudoDimerArea.lean`, `ThreeTriangles.lean`, `ReductionTheorem.lean` |
 | Theorem 6.1 | `isGammaPair_of_isDimerPair`, and `dimerTheorem` for the areas | `OuterPentagon.lean`, `DimerMinimum.lean`, `DimerTheorem.lean` |
 | §7, §8 | | `Dimers.lean` |

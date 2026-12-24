@@ -45,7 +45,7 @@ def angleSum : ContactType → ℤ
 /-- The angles `α + β` for which `γ` is between `0` and `2π/5`. With this restriction all sines
 below are those of angles between `0` and `π`. -/
 def sumArc (τ : ContactType) (A B : Arc) : Arc :=
-  ⟨max (A.lo + B.lo) (τ.angleSum - 2 * scale), min (A.hi + B.hi) τ.angleSum⟩
+  ⟨intMax (A.lo + B.lo) (τ.angleSum - 2 * scale), intMin (A.hi + B.hi) τ.angleSum⟩
 
 /-- Intervals for the three lengths, divided by `2σ`. The formulas are those of
 `ContactType.lengths` with `1` in place of `2σ`. There is no result if a denominator may be
@@ -109,10 +109,10 @@ def Box.Mem (b : Box) (α β x : ℝ) : Prop := b.A.Mem α ∧ b.B.Mem β ∧ b.
 def Box.full : Box := ⟨⟨0, 2 * scale⟩, ⟨0, 2 * scale⟩, ⟨0, scale⟩⟩
 
 /-- The interval has no common point with the interval from `0` to `1`. -/
-def outside (I : Iv) : Bool := I.hi < 0 || scale < I.lo
+def outside (I : Iv) : Bool := intLt I.hi 0 || intLt scale I.lo
 
 /-- The part of the interval between `0` and `1`. -/
-def clip (I : Iv) : Iv := ⟨max I.lo 0, min I.hi scale⟩
+def clip (I : Iv) : Iv := ⟨intMax I.lo 0, intMin I.hi scale⟩
 
 /-- An interval for the square of the distance `contactDist (2σy) α`, which is
 `(cos (α - π/5) + κ)² + (σ (2y - 1) - sin (α - π/5))²`. -/
@@ -122,13 +122,14 @@ def distSqIv (A : Arc) (Y : Iv) : Iv :=
   let s := (A.shift (-scale)).sin
   (c + Iv.kappa).sq + (Iv.sigma * (Y + Y - Iv.one) - s).sq
 
-/-- The contact has a distance greater than `1.72`. -/
-def far (A : Arc) (Y : Iv) : Bool := 172 ^ 2 * scale < 100 ^ 2 * (distSqIv A Y).lo
+/-- The contact has a distance greater than `1.72`, where `1.72² = 29584 / 10000`. We write numbers
+instead of powers, because the kernel evaluates powers of integers slowly. -/
+def far (A : Arc) (Y : Iv) : Bool := intLt (29584 * scale) (10000 * (distSqIv A Y).lo)
 
 /-- The box contains no triple contact of the type `τ` with edges of length at most `1.72`. -/
 def Box.excluded (τ : ContactType) (b : Box) : Bool :=
   let C := (τ.sumArc b.A b.B).rsub τ.angleSum
-  C.hi < C.lo ||
+  intLt C.hi C.lo ||
     match τ.lengthsIv b.A b.B b.Y with
     | none => false
     | some (u, v, w) => outside u || outside v || outside w ||
@@ -139,10 +140,10 @@ def Box.halves (b : Box) : Box × Box :=
   let a := b.A.hi - b.A.lo
   let c := b.B.hi - b.B.lo
   let y := b.Y.hi - b.Y.lo
-  if c ≤ a ∧ y ≤ a then
+  bif intLe c a && intLe y a then
     let m := (b.A.lo + b.A.hi) / 2
     ({ b with A := ⟨b.A.lo, m⟩ }, { b with A := ⟨m, b.A.hi⟩ })
-  else if y ≤ c then
+  else bif intLe y c then
     let m := (b.B.lo + b.B.hi) / 2
     ({ b with B := ⟨b.B.lo, m⟩ }, { b with B := ⟨m, b.B.hi⟩ })
   else
@@ -180,15 +181,24 @@ lemma angle_angleSum (τ : ContactType) (α β : ℝ) :
     angle τ.angleSum = α + β + τ.gamma α β := by
   cases τ <;> simp only [angleSum, gamma, angle_scale, angle_mul_scale] <;> push_cast <;> ring
 
+lemma le_sumArc_lo (τ : ContactType) (A B : Arc) :
+    τ.angleSum - 2 * scale ≤ (τ.sumArc A B).lo :=
+  (le_max_right _ _).trans_eq (intMax_eq _ _).symm
+
+lemma sumArc_hi_le (τ : ContactType) (A B : Arc) : (τ.sumArc A B).hi ≤ τ.angleSum :=
+  (intMin_eq _ _).trans_le (min_le_right _ _)
+
 lemma sumArc_mem (hA : A.Mem α) (hB : B.Mem β)
     (hγ : τ.gamma α β ∈ Icc 0 (2 * Real.pi / 5)) : (τ.sumArc A B).Mem (α + β) := by
   have e := angle_angleSum τ α β
   constructor
-  · change angle (max _ _) ≤ _
+  · change angle (intMax _ _) ≤ _
+    rw [intMax_eq]
     rcases max_choice (A.lo + B.lo) (τ.angleSum - 2 * scale) with h | h <;> rw [h]
     · rw [angle_add]; linarith [hA.1, hB.1]
     · rw [angle_sub, angle_two_scale]; linarith [hγ.2]
-  · change _ ≤ angle (min _ _)
+  · change _ ≤ angle (intMin _ _)
+    rw [intMin_eq]
     rcases min_choice (A.hi + B.hi) τ.angleSum with h | h <;> rw [h]
     · rw [angle_add]; linarith [hA.2, hB.2]
     · linarith [hγ.1]
@@ -240,8 +250,8 @@ lemma lengthsIv_mem {u v w : Iv} (hb : b.Valid) (h : τ.lengthsIv b.A b.B b.Y = 
   obtain ⟨y, rfl⟩ : ∃ y, x = 2 * sigma * y := ⟨x / (2 * sigma), (mul_div_cancel₀ x hσ).symm⟩
   rw [mul_div_cancel_left₀ y hσ] at hY
   have hS := sumArc_mem hA hB hγ
-  have s0 : τ.angleSum - 2 * scale ≤ (τ.sumArc b.A b.B).lo := le_max_right _ _
-  have s1 : (τ.sumArc b.A b.B).hi ≤ τ.angleSum := min_le_right _ _
+  have s0 := le_sumArc_lo τ b.A b.B
+  have s1 := sumArc_hi_le τ b.A b.B
   have e2 := angle_two_scale
   have e4 := two_mul_angle (2 * scale)
   have e6 : angle (3 * (2 * scale)) = 6 * Real.pi / 5 := by
@@ -303,12 +313,12 @@ lemma outside_sound {I : Iv} {r : ℝ} (hI : I.Mem r) (h0 : 0 ≤ r) (h1 : r ≤
   have b : (I.lo : ℝ) ≤ scale := hI.1.trans (mul_le_of_le_one_left hs.le h1)
   have a' : 0 ≤ I.hi := by exact_mod_cast a
   have b' : I.lo ≤ scale := by exact_mod_cast b
-  simp only [outside, Bool.or_eq_false_iff, decide_eq_false_iff_not, not_lt]
+  rw [← Bool.not_eq_true, outside, Bool.or_eq_true, intLt_iff, intLt_iff, not_or, not_lt, not_lt]
   exact ⟨a', b'⟩
 
 lemma clip_mem {I : Iv} {r : ℝ} (hI : I.Mem r) (h0 : 0 ≤ r) (h1 : r ≤ 1) : (clip I).Mem r := by
   have hs := scale_pos
-  constructor <;> simp only [clip] <;> push_cast
+  constructor <;> simp only [clip, intMax_eq, intMin_eq] <;> push_cast
   · exact max_le hI.1 (mul_nonneg h0 hs.le)
   · exact le_min hI.2 (mul_le_of_le_one_left hs.le h1)
 
@@ -316,8 +326,8 @@ lemma far_sound (h0 : 0 ≤ A.lo) (h1 : A.hi ≤ 2 * scale) (hA : A.Mem α)
     (hY : Y.Mem (x / (2 * sigma))) (h : far A Y = true) : 1.72 < contactDist x α := by
   have hs := scale_pos
   have h2 := (distSqIv_mem h0 h1 hA hY).1
-  have h3 : ((172 ^ 2 * scale : ℤ) : ℝ) < ((100 ^ 2 * (distSqIv A Y).lo : ℤ) : ℝ) := by
-    exact_mod_cast of_decide_eq_true h
+  have h3 : ((29584 * scale : ℤ) : ℝ) < ((10000 * (distSqIv A Y).lo : ℤ) : ℝ) := by
+    exact_mod_cast intLt_iff.1 h
   push_cast at h3
   refine lt_of_pow_lt_pow_left₀ 2 (Real.sqrt_nonneg _) (lt_of_mul_lt_mul_right ?_ hs.le)
   linarith
@@ -331,10 +341,10 @@ lemma Box.excluded_sound (hb : b.Valid) (h : b.excluded τ = true) (hm : b.Mem �
   have hC : ((τ.sumArc b.A b.B).rsub τ.angleSum).Mem (τ.gamma α β) := by
     have h1 := (sumArc_mem hm.1 hm.2.1 hγ).rsub τ.angleSum
     rwa [angle_angleSum τ α β, add_sub_cancel_left] at h1
-  have c0 : 0 ≤ ((τ.sumArc b.A b.B).rsub τ.angleSum).lo := sub_nonneg.2 (min_le_right _ _)
+  have c0 : 0 ≤ ((τ.sumArc b.A b.B).rsub τ.angleSum).lo := sub_nonneg.2 (sumArc_hi_le _ _ _)
   have c1 : ((τ.sumArc b.A b.B).rsub τ.angleSum).hi ≤ 2 * scale :=
-    sub_le_comm.1 (le_max_right _ _)
-  simp only [Box.excluded, Bool.or_eq_true, decide_eq_true_eq] at h
+    sub_le_comm.1 (le_sumArc_lo _ _ _)
+  simp only [Box.excluded, Bool.or_eq_true, intLt_iff] at h
   rcases h with h | h
   · exact absurd hC.le (not_le.2 h)
   cases hL : τ.lengthsIv b.A b.B b.Y with
@@ -351,8 +361,7 @@ lemma Box.excluded_sound (hb : b.Valid) (h : b.excluded τ = true) (hm : b.Mem �
 
 lemma Box.Mem.halves (hm : b.Mem α β x) : b.halves.1.Mem α β x ∨ b.halves.2.Mem α β x := by
   obtain ⟨hA, hB, hY⟩ := hm
-  unfold Box.halves
-  dsimp only
+  simp only [Box.halves, cond_eq_ite]
   split_ifs
   · rcases le_total α (angle ((b.A.lo + b.A.hi) / 2)) with h | h
     · exact .inl ⟨⟨hA.1, h⟩, hB, hY⟩
@@ -367,8 +376,7 @@ lemma Box.Mem.halves (hm : b.Mem α β x) : b.halves.1.Mem α β x ∨ b.halves.
 lemma Box.Valid.halves (hb : b.Valid) (hA : b.A.lo ≤ b.A.hi) (hB : b.B.lo ≤ b.B.hi) :
     b.halves.1.Valid ∧ b.halves.2.Valid := by
   obtain ⟨h0, h1, h2, h3⟩ := hb
-  unfold Box.halves
-  dsimp only
+  simp only [Box.halves, cond_eq_ite]
   split_ifs <;> dsimp only [Box.Valid] <;> omega
 
 lemma check_sound (n : ℕ) (hb : b.Valid) (h : check τ n b = true) (hm : b.Mem α β x)
@@ -389,10 +397,9 @@ lemma check_sound (n : ℕ) (hb : b.Valid) (h : check τ n b = true) (hm : b.Mem
 lemma check_full (τ : ContactType) : check τ 20 Box.full = true := by
   cases τ <;> decide +kernel
 
-/-- For coordinates of a triple contact, one of the edges is longer than `1.72`. -/
-lemma exists_edges_gt (hα : α ∈ Icc 0 (2 * Real.pi / 5)) (hβ : β ∈ Icc 0 (2 * Real.pi / 5))
-    (hγ : τ.gamma α β ∈ Icc 0 (2 * Real.pi / 5))
-    (hl : ∀ i, τ.lengths α β x i ∈ Icc 0 (2 * sigma)) : ∃ i, 1.72 < τ.edges α β x i := by
+/-- The coordinates of every triple contact belong to the box `Box.full`. -/
+lemma Box.full_mem (hα : α ∈ Icc 0 (2 * Real.pi / 5)) (hβ : β ∈ Icc 0 (2 * Real.pi / 5))
+    (hl : ∀ i, τ.lengths α β x i ∈ Icc 0 (2 * sigma)) : Box.full.Mem α β x := by
   have hσ : 0 < 2 * sigma := mul_pos two_pos sigma_pos
   have hx : x ∈ Icc 0 (2 * sigma) := by
     cases τ
@@ -404,10 +411,15 @@ lemma exists_edges_gt (hα : α ∈ Icc 0 (2 * Real.pi / 5)) (hβ : β ∈ Icc 0
   have h0 : angle 0 = 0 := by simp [angle]
   have full {t : ℝ} (ht : t ∈ Icc 0 (2 * Real.pi / 5)) : (⟨0, 2 * scale⟩ : Arc).Mem t :=
     ⟨h0.trans_le ht.1, ht.2.trans_eq angle_two_scale.symm⟩
-  refine check_sound 20 ⟨le_rfl, le_rfl, le_rfl, le_rfl⟩ (check_full τ)
-    ⟨full hα, full hβ, ?_, ?_⟩ hγ hl
+  refine ⟨full hα, full hβ, ?_, ?_⟩
   · exact Int.cast_zero.trans_le (mul_nonneg (div_nonneg hx.1 hσ.le) scale_pos.le)
   · exact mul_le_of_le_one_left scale_pos.le ((div_le_one hσ).2 hx.2)
+
+/-- For coordinates of a triple contact, one of the edges is longer than `1.72`. -/
+lemma exists_edges_gt (hα : α ∈ Icc 0 (2 * Real.pi / 5)) (hβ : β ∈ Icc 0 (2 * Real.pi / 5))
+    (hγ : τ.gamma α β ∈ Icc 0 (2 * Real.pi / 5))
+    (hl : ∀ i, τ.lengths α β x i ∈ Icc 0 (2 * sigma)) : ∃ i, 1.72 < τ.edges α β x i :=
+  check_sound 20 ⟨le_rfl, le_rfl, le_rfl, le_rfl⟩ (check_full τ) (Box.full_mem hα hβ hl) hγ hl
 
 end ContactType
 

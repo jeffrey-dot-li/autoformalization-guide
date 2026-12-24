@@ -7,14 +7,15 @@ module
 
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.Calculations
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.CentralTriangle
-public import AutoformalizationGuide.CaseStudy.PentagonPacking.ShortTripleContact
+public import AutoformalizationGuide.CaseStudy.PentagonPacking.NonobtuseTripleContact
 
 /-!
 # Reduction to pentagons in contact
 
-This file proves Lemma 4.9 of Hales–Kusner (v010), using the computation in
-`ShortTripleContact.lean`. It reduces Lemmas 4.11, 5.1 and 5.2 and the calculation `large` to the
-configurations in `Calculations`. The motions are those of `ShortTriangle.lean` (Lemma 4.9),
+This file proves Lemmas 4.9 and 4.11 of Hales–Kusner (v010), using the computations in
+`ShortTripleContact.lean` and `NonobtuseTripleContact.lean`. It reduces Lemmas 5.1 and 5.2 and the
+calculation `large` to the configurations in `Calculations`. The motions are those of
+`ShortTriangle.lean` (Lemma 4.9),
 `AcuteTriangle.lean` (Lemma 4.11), `OuterPentagon.lean` (subcritical triangles attached to another
 triangle) and `CentralTriangle.lean` (the other triangle). The reductions in which several
 pentagons move at the same time are in `PseudoDimerArea.lean` and `ThreeTriangles.lean`.
@@ -133,15 +134,13 @@ theorem PTriangle.acrit_lt_area_of_short (T : PTriangle) (h : ∀ i, T.len i ≤
   rw [T.area_eq 0]
   exact this.trans_le (by linarith : _ ≤ cross (T.P 1).center (T.P 2).center (T.P 0).center / 2)
 
-namespace Calculations
-
-/-- Lemma 4.11. -/
-lemma aZero_lt' (H : Calculations) (T : PTriangle) (h : ¬ T.IsObtuse) : aZero < T.area := by
+/-- Lemma 4.11. This does not depend on `Calculations`. -/
+theorem PTriangle.aZero_lt_area (T : PTriangle) (h : ¬ T.IsObtuse) : aZero < T.area := by
   by_cases ha : T.area ≤ acrit
   · have e := T.area_eq 0
     obtain ⟨B', C', h', t1, t2, t3, hle⟩ := (T.apex 0 h).exists_triple_contact
       (by rw [one_mul]; linarith)
-    have := H.aZero_lt h'.toPTriangle (h'.toPTriangle_tripleContact t1 t2 t3)
+    have := aZero_lt (T := h'.toPTriangle) (h'.toPTriangle_tripleContact t1 t2 t3)
       h'.toPTriangle_nonobtuse
     rw [Apex.toPTriangle_area] at this
     linarith
@@ -149,7 +148,7 @@ lemma aZero_lt' (H : Calculations) (T : PTriangle) (h : ¬ T.IsObtuse) : aZero <
     unfold aZero; linarith
 
 /-- The central triangle, if `T₁` is subcritical and the total area is small. -/
-lemma small (H : Calculations) {T₁ T₀ : PTriangle} {i j : Fin 3} (o1 : ¬ T₁.IsObtuse)
+lemma PTriangle.Attaches.small {T₁ T₀ : PTriangle} {i j : Fin 3} (o1 : ¬ T₁.IsObtuse)
     (a : T₁.Attaches i T₀ j) (h1 : T₁.area ≤ acrit) (h2 : T₁.area + T₀.area ≤ 2 * acrit + epsM) :
     Apex.Small 1 (T₀.P (j + 1)) (T₀.P j) (T₀.P (j + 2)) := by
   have h := T₁.outer i o1 a.2
@@ -157,7 +156,7 @@ lemma small (H : Calculations) {T₁ T₀ : PTriangle} {i j : Fin 3} (o1 : ¬ T�
   have hL := h.len_le (by linarith)
   have hk := four_kappa_sq_gt
   have hk' := kappa_bounds.1
-  have h0 := H.aZero_lt' T₁ o1
+  have h0 := T₁.aZero_lt_area o1
   have hs : ¬ ∀ k, T₁.len k ≤ 1.72 := fun hk ↦ by linarith [T₁.acrit_lt_area_of_short hk]
   push Not at hs
   obtain ⟨k, hk1⟩ := hs
@@ -173,8 +172,6 @@ lemma small (H : Calculations) {T₁ T₀ : PTriangle} {i j : Fin 3} (o1 : ¬ T�
     unfold aZero at h0
     unfold epsM at h2
     rw [one_mul]; linarith
-
-end Calculations
 
 namespace PTriangle
 
@@ -246,17 +243,15 @@ lemma central_cases {U : ℝ} (h : Apex.Central U (T.P (j + 1)) (T.P j) (T.P (j 
 
 end PTriangle
 
-namespace Calculations
-
 /-- The reduction of a pseudo-dimer: the outer pentagon of `T₀` moves. -/
-lemma exists_central (H : Calculations) {T₁ T₀ : PTriangle} {i j : Fin 3} {U : ℝ}
+lemma PTriangle.IsPseudoDimer.exists_central {T₁ T₀ : PTriangle} {i j : Fin 3} {U : ℝ}
     (h : IsPseudoDimer T₁ i T₀ j) (hU : ∀ k, k ≠ j → T₀.len k ^ 2 ≤ U) :
     ∃ T' : PTriangle, IsPseudoDimer T₁ i T' j ∧ T'.len j = T₀.len j ∧
       (∀ k, k ≠ j → T'.len k ^ 2 ≤ U) ∧
       (T'.OuterContact j ∨ (T'.MidContact j ∧
         (T'.IsLongest j ∨ ∃ k, k ≠ j ∧ T'.len k ^ 2 = U))) ∧ T'.area ≤ T₀.area := by
   obtain ⟨o0, o1, a, h1, hk, h2⟩ := h
-  have hS := H.small o1 a h1 (by unfold epsM; linarith)
+  have hS := PTriangle.Attaches.small o1 a h1 (by unfold epsM; linarith)
   have hE := (T₀.edges_iff j U).2 ⟨hk, hU _ (index_ne j).1, hU _ (index_ne j).2⟩
   obtain ⟨B', b1, b2, b3, b4⟩ := (T₀.apex j o0).exists_central hS hE
   obtain ⟨T', c0, c1, c2, c3, c4⟩ := T₀.exists_replace j b1
@@ -271,6 +266,8 @@ lemma exists_central (H : Calculations) {T₁ T₀ : PTriangle} {i j : Fin 3} {U
     · exact d2
     · exact d3
 
+namespace Calculations
+
 /-- Lemma 5.1. -/
 lemma pseudo_shared' (H : Calculations) (T₁ i T₀ j) (h : IsPseudoDimer T₁ i T₀ j) :
     T₁.len i < 1.8 := by
@@ -279,12 +276,12 @@ lemma pseudo_shared' (H : Calculations) (T₁ i T₀ j) (h : IsPseudoDimer T₁ 
   obtain ⟨U, hU⟩ : ∃ U : ℝ, 100 ≤ U ∧ ∀ k, k ≠ j → T₀.len k ^ 2 ≤ U :=
     ⟨max 100 (max (T₀.len (j + 1) ^ 2) (T₀.len (j + 2) ^ 2)), le_max_left _ _, fun k hk ↦ by
       rcases index_cases j k hk with rfl | rfl <;> simp⟩
-  obtain ⟨T', b1, b2, b3, b4, b5⟩ := H.exists_central h' hU.2
+  obtain ⟨T', b1, b2, b3, b4, b5⟩ := h'.exists_central hU.2
   rw [← hl]
   refine H.pseudo_shared _ _ _ _ b1 c (b4.imp_right fun ⟨c1, c2⟩ ↦ ⟨c1, c2.resolve_right ?_⟩)
   rintro ⟨k, hk, he⟩
   obtain ⟨o0, o1, a, g1, -, g2⟩ := b1
-  have hS := H.small o1 a g1 (by unfold epsM; linarith)
+  have hS := PTriangle.Attaches.small o1 a g1 (by unfold epsM; linarith)
   have hk4 := kappa_bounds
   have h1 := (T'.apex j o0).dot_le' hS.area_lt.le
   have h2 := (T'.apex j o0).symm.dot_le' hS.symm.area_lt.le
@@ -302,7 +299,7 @@ lemma pseudo_egressive' (H : Calculations) (T₁ i T₀ j) (h : IsPseudoDimer T�
     ∃ k, 1.8 < T₀.len k := by
   by_contra! hle
   obtain ⟨T, h', c, -, -⟩ := h.exists_outerContact H.toDimerComputations
-  obtain ⟨T', b1, b2, b3, b4, b5⟩ := H.exists_central (U := 1.8 ^ 2) h' fun k _ ↦
+  obtain ⟨T', b1, b2, b3, b4, b5⟩ := h'.exists_central (U := 1.8 ^ 2) fun k _ ↦
     pow_le_pow_left₀ dist_nonneg (hle k) 2
   obtain ⟨k, hk⟩ := H.pseudo_egressive _ _ _ _ b1 c (b4.imp_right fun ⟨c1, c2⟩ ↦ ⟨c1,
     c2.imp_right fun ⟨k, hk, he⟩ ↦ ⟨k, hk,
@@ -317,7 +314,7 @@ lemma not_large' (H : Calculations) (T₁ : PTriangle) i (T₀ : PTriangle) j k 
     (hl : 1.8 < T₀.len k) (hL : ¬ T₀.Large k) : 2 * acrit + epsM < T₁.area + T₀.area := by
   by_contra! hle
   obtain ⟨S, b1, b2, b3, -, b5⟩ := PTriangle.exists_outerContact H.toDimerComputations o1 a h1
-  have hS := H.small b1 b2 (b5.trans h1) (by linarith)
+  have hS := PTriangle.Attaches.small b1 b2 (b5.trans h1) (by linarith)
   have sq {z w : ℂ} (h : 1.8 < dist z w) : 1.8 ^ 2 ≤ dot (z - w) (z - w) := by
     rw [← dist_sq_eq_dot]; exact pow_le_pow_left₀ (by norm_num) h.le 2
   have sq' {z w : ℂ} (h : 1.8 ^ 2 ≤ dot (z - w) (z - w)) : 1.8 ≤ dist z w := by
