@@ -53,10 +53,10 @@ clusters. `O2C` means that the outer pentagon of a triangle touches the other tw
 
 Some of these fields still contain more than an interval computation:
 
-- We formalized the coordinates of two pentagons in contact (Appendix A.1), but not the
-  classification of triple contacts in Section 3 and their coordinates in Appendix A. So there is
-  no proof in Lean that the domains in the authors' OCaml code cover the configurations in
-  `Calculations`.
+- We formalized the five types of triple contact (Section 3) with their coordinates and domains
+  (Appendix A). For `acrit_lt_of_short` this leaves an inequality for real functions on five
+  domains (`acrit_lt_of_short_of_bound`), which is not proved. For the other fields there is no
+  proof in Lean that the domains in the authors' OCaml code cover the configurations.
 - `pseudo_area3`: the paper also moves the pentagons of `T₀` into contact. This motion leaves
   the class of pseudo-dimers, and the paper does not state the inequality for the larger class.
 - `pseudo_area`: when all pentagons touch, the paper combines several computations with the
@@ -81,6 +81,8 @@ Some of these fields still contain more than an interval computation:
 | Lemmas 4.2, 4.6 and the area bounds of §4 that are used | | `Heron.lean`, `Dimers.lean`, `DimerMinimum.lean` |
 | Lemma 4.8 | `LockedBy.face_le` | `ShortTriangle.lean` |
 | Appendix A.1, coordinates of two pentagons in contact | `nonOverlap_and_touch_iff`, `ContactAt.dist_eq` | `ContactCoordinates.lean` |
+| §3 and Appendix A, the five types of triple contact, their lengths and domains (with Lemma A.5) | `exists_contactType`, `ContactType.Has.dist_eq`, `ContactType.Has.mem_domain` | `TripleContactTypes.lean` |
+| Lemma 4.9 for triple contact follows from an inequality for real functions | `acrit_lt_of_short_of_bound` | `TripleContactTypes.lean` |
 | reduction of Lemma 4.9 | `Short.exists_triple_contact` | `ShortTriangle.lean` |
 | reduction of Lemma 4.11 | `Apex.exists_triple_contact` | `AcuteTriangle.lean` |
 | reductions of §5 (Appendix B) | `Calculations.computerResults` | `CentralTriangle.lean`, `Reduction.lean`, `PseudoDimerArea.lean`, `ThreeTriangles.lean`, `ReductionTheorem.lean` |
@@ -107,6 +109,8 @@ Corollary 2.16 is not stated separately.
   lifting the points, with a generic function to break ties.
 - **Contact.** The paper distinguishes types of contact. We use separating lines
   (`Sep`, `LockedBy` in `Contact.lean`), so the motions need no case distinction by type.
+- **Types of triple contact.** The paper treats degenerate contacts as limits. We treat them
+  directly. Two pentagons then meet in a common vertex, and we reverse the arrow between them.
 - **Reductions.** The paper follows a motion until it stops. We take a configuration of least
   area, which exists by compactness, and show that it is in contact.
 - **Uniqueness.** On a torus, equality in the bound gives equality for every cluster at once. Our

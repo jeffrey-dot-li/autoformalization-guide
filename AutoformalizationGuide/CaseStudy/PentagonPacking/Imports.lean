@@ -46,6 +46,7 @@ public import AutoformalizationGuide.CaseStudy.PentagonPacking.Rigidity
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.ShortTriangle
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.Squeeze
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.ThreeTriangles
+public import AutoformalizationGuide.CaseStudy.PentagonPacking.TripleContactTypes
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.Uniqueness
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.VolumeTriangle
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.Window

@@ -155,7 +155,7 @@ Put downloads in the session scratchpad, not in the repository. The prior-art su
 
 On 2026-12-22 the user agreed to start with `acrit_lt_of_short`, and first with the coordinates of
 two touching pentagons (Appendix A.1). The user reviewed the statements, and they are proved in
-`ContactCoordinates.lean`. The next step is the classification of triple contacts (Section 3).
+`ContactCoordinates.lean`.
 
 - `exists_sep_along_edge` assumes that the pentagons touch. The first draft did not. With this
   assumption one can turn the separating line until it lies along an edge.
@@ -174,14 +174,40 @@ two touching pentagons (Appendix A.1). The user reviewed the statements, and the
   coordinates. The corrected rule at `α = 2π/5` held in 5,000 of 5,000 cases.
 - Figures of the configurations are in `figures/` (2026-12-23, requested by the user). `README.md`
   lists them. After a change of a definition, run `figures/figures.py` again.
-- Not formalized yet: the angles `θ`, `θ'` and the five types of triple contact.
+- Not formalized yet: the angles `θ`, `θ'`.
+
+## Types of triple contact (finished 2026-12-23)
+
+On 2026-12-23 the user agreed to draft the five types of triple contact, reviewed the definitions
+and statements, and approved them. All statements in `TripleContactTypes.lean` are now proved, and
+the approved statements did not change.
+
+- Method: `Cyclic.proj` and `Acyclic.proj` say that the inner polygon is closed, projected to an
+  arbitrary direction. Every length formula and every exclusion of a pattern follows from one or two
+  choices of the direction.
+- Two docstrings of the draft named the wrong type. The proofs give `TJ` if the pointer vertices of
+  the source are not adjacent, and `LJ` in `Acyclic.hasSomeType_of_sink_zero`.
+- The next step for `acrit_lt_of_short` is the hypothesis `H` of `acrit_lt_of_short_of_bound`.
+  The only evidence for it is the count of 278 boxes above, which is not a proof.
+
+- We measure the coordinates of every contact from the side of the region between the pentagons. The
+  three angles then have the sum `π/5`, `3π/5` or `π`, and this sum and the arrows give the type. The
+  paper defines the types by the positions of the vertices. Its coordinates for the type `Δ` are
+  measured from the other side, so there `x` becomes `2σ - x`.
+- The paper shows that degenerate contacts are limits of the others. We treat them directly. In the numerical tests, five patterns of vertices and edges occurred besides the five types. In
+  each of them two pentagons met in a common vertex, and the configuration also had one of the types.
+- `acrit_lt_of_short_of_bound` is the aim. It leaves an inequality for real functions on five
+  domains, which is the one of the 278 boxes.
+- Numerical tests: every statement held for 2,400 random triple contacts, most of them degenerate,
+  with all choices of arrows and indices. The formulas for the lengths agree with the OCaml code.
+  Non-degenerate contacts of type pin-`T` and `Δ` did not occur in this sample. They were built from
+  their coordinates (17 and 12 cases), and there only the types and the lengths were checked.
 
 ## Possible next steps
 
 - Reduce `pseudo_area3` further. The paper moves the outer pentagon of `T₂` and one pentagon of
   `T₀`. One first has to find the inequality for the larger class and test it numerically.
-- Formalize the five types of triple contact (Section 3) and their coordinates (Appendix A). This
-  would connect `Calculations` to the domains in the OCaml code.
+- Prove the inequality in `acrit_lt_of_short_of_bound` with interval arithmetic in Lean.
 
 ## How the work was done
 
