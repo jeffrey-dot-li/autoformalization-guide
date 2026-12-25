@@ -291,12 +291,179 @@ On 2026-12-23 the user agreed to draft `isosceles` next, reviewed the definition
   the rectangles contain the exact values for 20,000 random boxes and points.
 - `DimerTheorem.lean` can import the file, because `Calculations.lean` does not import `DimerTheorem.lean`.
 
+## Plan for the remaining calculations (decided 2026-12-24)
+
+On 2026-12-24 the user decided on this order:
+
+1. Separate the mathematics from the computation. Prove every step of the remaining fields that is an
+   argument, so that each field which is left is only a computation. The number of fields may change,
+   and they need not match the statements of the paper one to one. The first ones are `near_gamma`,
+   `pseudo_area` and `pseudo_area3`.
+2. Prove every field, with `native_decide` where the kernel is too slow. This is allowed as an
+   intermediate step, only in a separate file which proves the hypothesis of the main theorems. The
+   other files stay free of additional axioms.
+3. Replace `native_decide` by the kernel, one field at a time, where this is possible. It is not known
+   whether it is possible for all of them. Lean Pool does not accept `native_decide`.
+
+Reasons and measurements:
+
+- `native_decide` adds one axiom for each use, which says that the compiled code returned `true`. It is
+  weaker than a check by the kernel, because one also has to trust the compiler and the runtime.
+- The search for Lemma 4.11 has 12,971 boxes. The kernel needs about 7.6 ms for a box (measured for the
+  type `tj`), `native_decide` about 90 µs, and compiled code 6 to 7 µs. By default `native_decide`
+  interprets our definitions. The last number needs a library which is compiled in advance and does
+  not import Mathlib.
+- The proofs that the boxes cover all configurations and that the intervals are correct do not depend
+  on how the check is run. So a checker should be a function on integers with a separate theorem.
+- The meet-in-the-middle searches of the authors should not be ported directly before we have looked
+  for a simpler method, because the proof that the matching misses nothing is a lot of work.
+- We looked at Rattle and Aeneas and do not use them. A verified program gives "if it returns `true`,
+  then the inequality holds", and its run is not a proof in Lean.
+
+## A replacement for meet-in-the-middle (experiment, 2026-12-24)
+
+On 2026-12-24 the user asked for a method which is easier to verify in Lean than the authors'
+meet-in-the-middle, if possible one for several fields. We tested the following in C++ with floating
+point numbers and without outward rounding. This is evidence and not a proof. The mathematics of
+item 1 is proved in `OuterTriangle.lean`. No search has been run in Lean.
+
+The state of an edge is `(d, a, c)`: its length and the rotations of its two pentagons relative to it.
+
+1. *Bound for one attached triangle.* The outer pentagon lies beyond one of 10 lines for the first
+   shared pentagon and one of 10 for the second. With outside double contact its centre is the
+   crossing of two such lines. After multiplication with the denominator, "the area is at least `r`" is
+   a sum of cosines of linear forms, and `cos (θ+h) ≥ cos θ - h sin θ - h²/2` gives a bound of first
+   order. This is a search in `(d, a, c, ω)`. It needs no types of contact. Plain interval arithmetic
+   was about ten times less precise.
+2. *Two triangles.* We subdivide `(d, a, c)` only. The two sides are independent, so each has its own
+   search in `ω`.
+3. *Three triangles (hinge).* The states of the two edges at the common pentagon determine `T₀`. The
+   search goes through pairs of boxes with a verified bound for each, and there is no hash table. The
+   certificate may store which variable is divided.
+4. *Four triangles.* If `(2/3) T₀ + T + T' > (8/3) a_crit` for each two of the three attached triangles,
+   then the sum of the three inequalities gives `pent4`. So `pent4` is a hinge too.
+
+All searches in this table finished without unresolved boxes. "Boxes" are tests for one triangle.
+
+| Statement | Subdivision | Boxes |
+| --- | --- | --- |
+| `pent3` | 1,634,814 pairs | 17.3 million |
+| `pseudo_area3` | 936,866 pairs | 12.5 million |
+| `pent4_hinge` | 701,998 pairs | 14.0 million |
+| `pseudo_area` | 65,445 shared boxes | 6.8 million |
+| `pseudo_shared` | 18,723 | 1.8 million |
+| `pseudo_egressive` | 18,969 | 2.6 million |
+| `not_large` | 48,523 | 4.3 million |
+| dimer pairs away from the ice-ray | 92,397 | 11.7 million |
+
+- These are the counts of the second version. The first version had smaller counts, but its bound was
+  wrong on some large boxes: it ignored a pair of lines if they were nearly parallel somewhere in the
+  box, and not only if they were nearly parallel everywhere. A test with boxes of all sizes found this.
+  The first tests had used small boxes only. In the second version all remainders are explicit, and
+  there was no violation in 1.29 million comparisons.
+- The searches for `pent3`, `pseudo_area3`, `pseudo_area` and the dimer pairs do not assume that shared
+  pentagons or pentagons of `T₀` touch.
+- The condition that the shared edge is a longest edge of the attached triangle is necessary. Without it
+  `pent3` and `pent4` left millions of pairs.
+- Controls. We raised the bounds and compared with the least areas found by direct sampling. The
+  slack is the least area found minus the bound.
+
+  | Statement | Slack | Succeeds with | Fails with |
+  | --- | --- | --- | --- |
+  | `pent3` | 0.0230 | +0.012 | +0.03 |
+  | `pseudo_area3` | 0.0736 | +0.05 | +0.09 |
+  | `pent4_hinge` | 0.0314 | 0 | +0.045 |
+  | `pseudo_area` | 0.0014 | 0 | +0.002 |
+  | `pseudo_shared` | 0.0152 | 0 | +0.017 |
+  | `not_large` | 0.0158 | +0.014 | not finished |
+
+- **Not covered:** the cases of `pseudo_shared`, `pseudo_egressive` and `not_large` in which the outer
+  pentagon of `T₀` does not have double contact. They still need a search.
+- Near the ice-ray, `gammaAreaB_add_le` also holds with a gap `g` between the shared pentagons. On a grid
+  with 7.1 million configurations the least ratio is 0.0220, and we claim 0.01. If an outer pentagon
+  is turned by more than 0.1, the area is larger by at least 0.0128.
+- Time in Lean for one box: 8 µs compiled, 88 µs with `native_decide`, about 17 ms in the kernel. This was
+  measured with a simpler test, which had the error of the first version and no side conditions, so
+  it has to be measured again. With these times and 71 million boxes we get about two hours with
+  `native_decide` and about two weeks of processor time in the kernel.
+- The programs are in `prototype/`.
+
 ## Possible next steps
 
-- Reduce `pseudo_area3` further. The paper moves the outer pentagon of `T₂` and one pentagon of
-  `T₀`. One first has to find the inequality for the larger class and test it numerically.
-- Draft the definitions and statements for `squeeze` (99,634 final boxes in the authors' version), for
-  review before any proof. After it `near_gamma`, which needs a better method than a direct port.
+- On 2026-12-24 the user approved the statements in `OuterTriangle.lean` and this order: first
+  `pseudo_area` from the bound for one triangle to the finished computation, with `native_decide`,
+  because it tests every step on a field whose search is complete. Then the other fields.
+  - `OuterTriangle.lean` is proved (2026-12-24), without changes to the approved statements. It has the
+    state of an edge, the two lines and the criterion for a box. No other file imports it yet.
+  - The integer checker is proved correct in `TriangleBox.lean` (one triangle) and
+    `PseudoAreaSearch.lean` (the search), and the search has been run with `native_decide`
+    (`PseudoAreaRun.lean`). So `pseudo_area` is finished for step 2 of the plan. See the next section.
+- `SeparatedCalculations.lean` is a draft. All its proofs are `sorry`, and no other file imports it.
+  - This is the second version. It has 8 fields, chosen for the new search. `near_ice_ray`
+    replaces `near_gamma` and does not assume that the shared pentagons touch. So `squeeze` and
+    `dimer_isosceles` are not needed any more. `pent4_hinge` replaces `pent4`. The user agreed on
+    2026-12-24 to simplify the first version in this way.
+  - Stage 6 becomes an inequality for one triangle (`gammaAreaB_add_le`), to be proved by hand. The term
+    `4/25 δ` has opposite signs for the two triangles and cancels. The neighbourhood has the size 0.05
+    instead of 0.01. With `4/25` the inequality fails at the size 0.1.
+- Find a search for the cases without double contact (see "Not covered" above).
+
+## Integer checker for `pseudo_area` (finished 2026-12-24, with `native_decide`)
+
+The user agreed to a draft with definitions and statements only, reviewed it, and approved the
+definitions and the 20 statements on 2026-12-24. They are proved, with the three standard axioms.
+`pseudo_area_of_search` says that `pseudo_area` follows from `EdgeBox.full.search n = true`.
+
+The user agreed to the run on 2026-12-24. `EdgeBox.search_full` proves the equation for `n = 42`, and
+`pseudo_area_native` is the field without its assumption that the shared pentagons touch or that `T₁`
+has a second longest edge.
+
+- `PseudoAreaParts.lean` divides the search into parts and proves that this is allowed, with the three
+  standard axioms. The 32 files in `PseudoAreaRun/` check 16,384 parts, each file with one
+  `native_decide`. `PseudoAreaRun.lean` combines them. It depends on 32 additional axioms.
+- `pseudo_area` is still a field of `Calculations`. The root file does not import the run, so
+  `lake build` and the CI do not run it. The main theorems have no new axioms.
+- Any change to `TriangleBox.lean`, `PseudoAreaSearch.lean` or a file they import makes Lake run the
+  search again. Build it only with limits:
+  `systemd-run --user --scope -q -p MemoryMax=10G -p MemorySwapMax=0 -p CPUQuota=800% -- timeout 3600 taskset -c 0-7 lake build AutoformalizationGuide.CaseStudy.PentagonPacking.PseudoAreaRun`
+- The run took 36 minutes on 8 cores, with 4.5 hours of processor time. The ranges were chosen from the
+  time of each part in compiled code (44 minutes in total). A process needs up to about 2 GB, most of
+  it shared.
+- The files were written by a script, because they differ only in the range. With the module system,
+  `native_decide` needs a `meta import` of the definitions.
+- The linter of Mathlib gives a warning for each `native_decide`. We leave it, because it is correct.
+
+Changes to the approved statements. The computable definitions and `pseudo_area_of_search` did not
+change.
+
+- `EdgeBox.lt_of_passes` and `EdgeBox.lt_of_search` have the new assumption `EdgeBox.Small`: the
+  lengths in the box are not negative and their radius is at most `1`. The draft had forgotten it.
+  It holds for `EdgeBox.full` and is preserved by subdivision.
+- `TriBox.sideLow_le` and `Crossing.Rep.areaLow_le` lost assumptions which the proofs do not need.
+- `PseudoPair` was renamed to `PseudoState`, because `PseudoDimerArea.lean` already uses the name.
+
+- We compiled the definitions without Mathlib and ran the whole search outside of Lean's proofs. It
+  succeeds: no box is left, about 176,000 boxes for the edge, depth at most 36, and 54 minutes of
+  processor time. This is evidence and not a proof. The run was divided into parts. The first run of
+  the final version reached its limit of 9 minutes, and we finished the remaining parts separately.
+- The interpreter, which `native_decide` uses by default, was 4 to 6 times slower on three samples. So we
+  expect about 4 to 5 hours of processor time. The search has to be divided into lemmas which are
+  built in parallel, or compiled in advance. The parts are very uneven, and one of 512 took 7.5 minutes.
+- *Gap in the prototype.* `prototype/box.h` uses one of the five cosines of `support` for a whole box,
+  also if the maximum changes from one to another inside the box. There its bound is not rigorous.
+  `TriBox.branches` goes through all cosines which can occur.
+- The first draft used sums with exact numbers of more than 100 binary digits and needed about
+  720 µs for a triangle. The second uses linear models with 20 digits (`Model`) and needs about 140 µs
+  on the same random boxes.
+- The first version of `Model.ofProd` counted the error of the sines too generously (by about 0.0005
+  in the area), and the search failed on at least three boxes. The slack of `pseudo_area` is only about
+  0.001, so rounding matters here.
+- Tests: 200,000 bounds on random boxes, of which about 91,700 could be compared with a sampled
+  triangle, no violation. 10,001 boxes with `overlaps`, no violation. `exists_line_le` in 100,000
+  samples, no violation. For `PTriangle.len_mem`, the least area with an edge longer than `2.1` was
+  `a_crit + 0.0023`.
+- Control: at a configuration with slack 0.0032, the search succeeds with the bound raised by 0.0025 and
+  fails with 0.0035.
 
 ## How the work was done
 
@@ -322,6 +489,9 @@ On 2026-12-23 the user agreed to draft `isosceles` next, reviewed the definition
 
 ## Working rules from the user (standing)
 
+- Before anything expensive is run, set limits for CPU, memory and time (2026-12-24), and time a
+  sample first. For example:
+  `systemd-run --user --scope -q -p MemoryMax=8G -p MemorySwapMax=0 -p CPUQuota=1000% -- timeout 480 …`
 - Commit only when asked. Work on `main` (decided 2026-12-22). The remote is the private repository
   `jeffrey-dot-li/autoformalization-guide` on GitHub.
 - Subagents only for self-contained proofs with fixed statements, never for definitions or for

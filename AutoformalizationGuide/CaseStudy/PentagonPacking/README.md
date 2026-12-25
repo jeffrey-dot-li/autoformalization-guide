@@ -88,6 +88,8 @@ Some of these fields still contain more than an interval computation:
 | reduction of Lemma 4.11 to triple contact | `Apex.exists_triple_contact` | `AcuteTriangle.lean` |
 | Lemma 4.11 for triple contact, by computation | `aZero_lt` | `IntervalArithmetic.lean`, `NonobtuseTripleContact.lean` |
 | reductions of §5 (Appendix B) | `Calculations.computerResults` | `CentralTriangle.lean`, `Reduction.lean`, `PseudoDimerArea.lean`, `ThreeTriangles.lean`, `ReductionTheorem.lean` |
+| Lemma 5.4 for outside double contact, reduced to a search on integers (not yet used by the main theorems) | `pseudo_area_of_search` | `OuterTriangle.lean`, `TriangleBox.lean`, `PseudoAreaSearch.lean`, `PseudoAreaParts.lean` |
+| the same without the search as an assumption, with `native_decide` and so with 32 additional axioms (not part of the default build) | `pseudo_area_native` | `PseudoAreaRun.lean` |
 | §6, stage 2, by computation (no hypothesis on calculations) | `acrit_lt_of_isosceles` | `IsoscelesContact.lean` |
 | Theorem 6.1 | `isGammaPair_of_isDimerPair`, and `dimerTheorem` for the areas | `OuterPentagon.lean`, `DimerMinimum.lean`, `DimerTheorem.lean` |
 | §7, §8 | | `Dimers.lean` |
