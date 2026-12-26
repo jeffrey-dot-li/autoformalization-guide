@@ -22,8 +22,8 @@ that search we do not need the contacts which the paper uses to have fewer param
   of this, `squeeze` and `dimer_isosceles` are not needed any more: they were used only to show that
   the shared pentagons of a pair of least area touch, and in similar steps for other fields.
 * `pseudo_area` and `pent3` do not assume a contact or a second longest edge.
-* `pseudo_area3` has the additional assumption `T₂.area ≤ a_crit + 2 ε_M`. The other case follows from
-  `pseudo_area`.
+* `pseudo_area3` has the additional assumptions `T₂.area ≤ a_crit + 2 ε_M` and `1.8 < T₀.len k`. If
+  the first one fails, then the claim follows from `pseudo_area`. The second one is Lemma 5.2.
 * `pent4_hinge` replaces `pent4`. It is a statement about three triangles. The sum of three such
   inequalities gives `pent4`.
 * `pseudo_shared`, `pseudo_egressive` and `not_large` do not change.
@@ -82,10 +82,11 @@ structure SeparatedCalculations : Prop where
   /-- Lemma 5.4. -/
   pseudo_area : ∀ T₁ i T₀ j, IsPseudoDimer T₁ i T₀ j → T₁.OuterContact i → T₀.OuterContact j →
     2 * acrit - epsM < T₁.area + T₀.area
-  /-- Lemma 5.5, for `T₂` of small area. -/
+  /-- Lemma 5.5, for `T₂` of small area. By Lemma 5.2 the longest edge of `T₀` is longer than
+  `1.8`. -/
   pseudo_area3 : ∀ T₁ i T₀ j T₂ k l, IsPseudoDimer T₁ i T₀ j → k ≠ j → T₀.Attaches k T₂ l →
-    ¬ T₂.IsObtuse → T₁.OuterContact i → T₂.OuterContact l → T₂.area ≤ acrit + 2 * epsM →
-    3 * acrit + epsM < T₁.area + T₀.area + T₂.area
+    ¬ T₂.IsObtuse → T₁.OuterContact i → T₂.OuterContact l → 1.8 < T₀.len k →
+    T₂.area ≤ acrit + 2 * epsM → 3 * acrit + epsM < T₁.area + T₀.area + T₂.area
   /-- `pent3`: two subcritical triangles attached to `T₀`. -/
   pent3 : ∀ (T₀ T : PTriangle) i j (T' : PTriangle) i' j', ¬ T₀.IsObtuse →
     ¬ T.IsObtuse → ¬ T'.IsObtuse →

@@ -465,6 +465,51 @@ change.
 - Control: at a configuration with slack 0.0032, the search succeeds with the bound raised by 0.0025 and
   fails with 0.0035.
 
+## Search for `pseudo_area3` (finished 2026-12-26, with `native_decide`)
+
+The user approved the definitions and 12 statements of the draft on 2026-12-26, with the additional
+assumption `1.8 < T₀.len k` for the field in `SeparatedCalculations.lean`, which it now has. The
+statements are proved with the three standard axioms. `pseudo_area3_of_search` says that the field
+follows from `HingeBox.checkParts m n i 1 = true` for all `i < 2 ^ m`.
+
+- The computable definitions are now in `HingeBox.lean`, and the proofs in `HingeSearch.lean`. The files
+  of the run import only the first one, so a change in the proofs does not repeat the search. The
+  definitions are those of the draft, except that `HingeBox.angle` is `protected`.
+- Changes to the approved statements: `OuterAt.reflect` and `OuterAt.add_int` were removed, because the
+  proof reflects the whole triangles instead (`PTriangle.mirror`) and does not need them.
+  `HingeBox.not_excluded` lost the assumption `B.U.Small`, which its proof does not use.
+- The run is divided into 8 files (`PseudoArea3Run/`), and not 32 as for `pseudo_area`. Every process
+  computes the tree of bounds for the second edge again. In a sample with two small parts this
+  took most of the time: 240 s, and we had expected about 30 s from the compiled run.
+- The run succeeded on 2026-12-26, in 67 minutes on 8 cores, with 6.1 hours of processor time. The files
+  took between 22 and 67 minutes, so the ranges were not well balanced. `HingeBox.checkParts_all`
+  combines them, and `pseudo_area3_native` is the field. It depends on 8 additional axioms. The root
+  file does not import the run, and the field in `SeparatedCalculations.lean` is still `sorry`.
+- Any change to `HingeBox.lean` or a file it imports (`PseudoAreaParts.lean`, `PseudoAreaSearch.lean`,
+  `TriangleBox.lean`) makes Lake run the search again. Build it only with limits:
+  `systemd-run --user --scope -q -p MemoryMax=10G -p MemorySwapMax=0 -p CPUQuota=800% -- timeout 5400 taskset -c 0-7 lake build AutoformalizationGuide.CaseStudy.PentagonPacking.PseudoArea3Run`
+
+- *Method.* The states of the two edges at the common pentagon determine `T₀`. A search goes through
+  pairs of boxes. The bound for each attached triangle comes from `TriBox.sideLow` and is stored in a
+  lazy tree (`Bounds`), so there is no table to verify. `TriangleBox.lean` does not change, so
+  the search for `pseudo_area` need not be repeated.
+- *Missing assumption.* The first version of the field `pseudo_area3` in `SeparatedCalculations.lean` did
+  not say that `T₀` has an edge longer than `1.8`. The prototype used this, and the search needs it
+  or a sharper argument: without it (and without the test for `C` and `D`) some boxes were left. The
+  assumption follows from Lemma 5.2, which is available where the field is used.
+- *Gap in the prototype.* `hinge.cpp` tried two values (`kk = 1, 2`) for the angle at the hinge, and in
+  its coordinates `kk = 3` is possible too. We ran this case for all three jobs: 136 to 256 pairs, no
+  failure. In the coordinates of the draft the values are `k = 0, 1, 2`.
+- *Compiled run* (evidence, not a proof): all 1,024 parts succeed, 30.5 million pairs, depth at most 38,
+  48 minutes of processor time. A program with the same tests as the draft was used. The definitions
+  of the draft itself were run on 10 of the parts. Dividing with look-ahead needs about 30% fewer
+  pairs but more time.
+- *Tests.* 200,000 random triangles for the formulas of the angle, the position of `D`, the ten lines and
+  the reflection, no violation. 41,342 boxes around valid states, none excluded, and no violation of the
+  bound for `T₀`.
+- *Control.* Near the least configuration, with the target and the bound for `T₂` raised together, the
+  search succeeds up to 0.065 and does not from 0.069 on. The slack found by sampling is 0.0736.
+
 ## How the work was done
 
 - Four self-contained lemmas were proved by DeepSeek V4.1 Flash, run through `pi`, each in its own
