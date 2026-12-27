@@ -305,6 +305,12 @@ On 2026-12-24 the user decided on this order:
 3. Replace `native_decide` by the kernel, one field at a time, where this is possible. It is not known
    whether it is possible for all of them. Lean Pool does not accept `native_decide`.
 
+On 2026-12-27 the user decided that the main theorems stay conditional also when all fields are
+proved. They keep the hypothesis on the calculations as an explicit argument `H`. A separate file, which
+the root file does not import, will prove the hypothesis from the runs and apply the main theorems to
+it. So the mathematics can be checked without the searches and without additional axioms, and each search
+can be checked without the main theorems.
+
 Reasons and measurements:
 
 - `native_decide` adds one axiom for each use, which says that the compiled code returned `true`. It is
@@ -509,6 +515,41 @@ follows from `HingeBox.checkParts m n i 1 = true` for all `i < 2 ^ m`.
   bound for `T₀`.
 - *Control.* Near the least configuration, with the target and the bound for `T₂` raised together, the
   search succeeds up to 0.065 and does not from 0.069 on. The slack found by sampling is 0.0736.
+
+## Search for `pent3` (finished 2026-12-26, with `native_decide`)
+
+The user approved the definitions in `PentBox.lean` and the 9 statements in `PentSearch.lean` on
+2026-12-26, and asked for the run in Lean. The statements are proved with the three standard axioms.
+`pent3_of_search` says that the field follows from `HingeGoal.pent3.checkParts m n i 1 = true` for all
+`i < 2 ^ m`.
+
+- One approved statement changed: `HingeBox.areaLow_le_of_pos` lost the assumptions `0 < d` and `0 < e`,
+  which its proof does not use. It is now in `HingeSearch.lean`, and `HingeBox.areaLow_le` follows from it.
+- The run is divided into 8 files (`Pent3Run/`), and `Pent3Run.lean` combines them. The ranges come from
+  a compiled run of these 8 ranges, which took 370 to 762 s each (78 minutes of processor time in total).
+  Two small parts took 215 s with `native_decide` and 66 s in compiled code.
+- The run succeeded on 2026-12-26, in 72 minutes on 8 cores, with 7.2 hours of processor time. The files
+  took between 33 and 72 minutes. `HingeGoal.pent3_checkParts_all` combines them, and `pent3_native` is
+  the field. It depends on 8 additional axioms. The root file does not import the run, and the field in
+  `SeparatedCalculations.lean` is still `sorry`.
+- Any change to `PentBox.lean` or a file it imports makes Lake run the search again. Build it only with
+  limits:
+  `systemd-run --user --scope -q -p MemoryMax=12G -p MemorySwapMax=0 -p CPUQuota=800% -- timeout 7200 taskset -c 0-7 lake build AutoformalizationGuide.CaseStudy.PentagonPacking.Pent3Run`
+
+- *Method.* It is the hinge search of `pseudo_area3`. Both triangles are attached and have area at most
+  `a_crit`, so both have the same bound `EdgeBox.attachedLow`, and one tree of bounds is enough.
+  `HingeBox.lean` does not change, so the search for `pseudo_area3` need not be repeated.
+- *Symmetry.* The assumptions are symmetric in the two triangles. By reflection we may assume `d ≤ e`.
+- *Parameters.* `HingeGoal` contains the three numbers in which `pent3` and `pent4_hinge` differ. They are
+  parameters from the start, because a later change of the file would repeat the search.
+- *Compiled run* (evidence, not a proof): all 1,024 parts succeed, 82.9 million pairs, depth at most 42,
+  66 minutes of processor time and 9.5 minutes on 8 cores. The program uses the definitions of
+  `PentBox.lean`, except that `search` is replaced by a copy which counts the pairs.
+- *Tests.* About 93,000 boxes around random valid states: none was excluded, and there was no violation
+  of the bound for `T₀`.
+- *Control.* In a small box at the least configuration, the search for `pent3` succeeds with the bound
+  raised by 0.0225, and from 0.023 on it did not finish in 40 s. The slack found by sampling is 0.0230.
+  For `pent4_hinge` it succeeds with 0.020 and fails with 0.030. The slack there is 0.0314.
 
 ## How the work was done
 

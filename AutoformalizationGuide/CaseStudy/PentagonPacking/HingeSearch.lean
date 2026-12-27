@@ -785,16 +785,14 @@ theorem HingeBox.not_excluded {B : HingeBox} {d a c e a' c' : ℝ} (hB : B.Mem d
       linear_combination g6 + g7 + g8 + 2 * g4
     exact_mod_cast this
 
-theorem HingeBox.areaLow_le {B : HingeBox} {d a c e a' c' : ℝ} (hB : B.Mem d a c e a' c')
-    (hU : B.U.Small) (hV : B.V.Small) (H : HingeState d a c e a' (hingeAngle a c' B.k)) :
+/-- The bound for the area of `T₀`, for any two edges with an angle between `0` and `π/2`. -/
+theorem HingeBox.areaLow_le_of_pos {B : HingeBox} {d a c e a' c' : ℝ} (hB : B.Mem d a c e a' c')
+    (hU : B.U.Small) (hV : B.V.Small) (p4 : 0 < hingeAngle a c' B.k)
+    (p5 : hingeAngle a c' B.k ≤ Real.pi / 2) :
     (B.areaLow : ℝ) ≤ d * e * Real.sin (hingeAngle a c' B.k) / 2 * scale := by
   have hα := abs_le.1 (HingeBox.abs_hingeAngle_sub_le hB)
   obtain ⟨d1, -⟩ := hB.fst.len_bounds
   obtain ⟨e1, -⟩ := hB.snd.len_bounds
-  have p1 := H.le_len
-  have p2 := H.lt_len
-  have p4 := H.pos
-  have p5 := H.le
   generalize hingeAngle a c' B.k = α at *
   have hs := scale_pos
   have hq : quarter = 2621440 := rfl
@@ -830,6 +828,11 @@ theorem HingeBox.areaLow_le {B : HingeBox} {d a c e a' c' : ℝ} (hB : B.Mem d a
     _ ≤ (d * scale) * (e * scale) * (Real.sin α * scale) :=
         mul_le_mul_of_nonneg_right (mul_le_mul d1 e1 e00 (d00.trans d1)) h2
     _ = _ := by push_cast; ring
+
+theorem HingeBox.areaLow_le {B : HingeBox} {d a c e a' c' : ℝ} (hB : B.Mem d a c e a' c')
+    (hU : B.U.Small) (hV : B.V.Small) (H : HingeState d a c e a' (hingeAngle a c' B.k)) :
+    (B.areaLow : ℝ) ≤ d * e * Real.sin (hingeAngle a c' B.k) / 2 * scale :=
+  areaLow_le_of_pos hB hU hV H.pos H.le
 
 theorem HingeBox.lt_of_passes {B : HingeBox} {d a c w e a' c' w' : ℝ} {b b' : ℂ}
     (hB : B.Mem d a c e a' c') (hU : B.U.Small) (hV : B.V.Small)

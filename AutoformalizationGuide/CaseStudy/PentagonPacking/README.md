@@ -92,6 +92,8 @@ Some of these fields still contain more than an interval computation:
 | the same without the search as an assumption, with `native_decide` and so with 32 additional axioms (not part of the default build) | `pseudo_area_native` | `PseudoAreaRun.lean` |
 | Lemma 5.5 for outside double contact, an edge of `T₀` longer than `1.8` and `T₂` of area at most `a_crit + 2 ε_M`, reduced to a search on integers (not yet used by the main theorems) | `pseudo_area3_of_search` | `HingeBox.lean`, `HingeSearch.lean` |
 | the same without the search as an assumption, with `native_decide` and so with 8 additional axioms (not part of the default build) | `pseudo_area3_native` | `PseudoArea3Run.lean` |
+| §5, `pent3` for outside double contact, with both attached triangles of area at most `a_crit`, reduced to a search on integers (not yet used by the main theorems) | `pent3_of_search` | `PentBox.lean`, `PentSearch.lean` |
+| the same without the search as an assumption, with `native_decide` and so with 8 additional axioms (not part of the default build) | `pent3_native` | `Pent3Run.lean` |
 | §6, stage 2, by computation (no hypothesis on calculations) | `acrit_lt_of_isosceles` | `IsoscelesContact.lean` |
 | Theorem 6.1 | `isGammaPair_of_isDimerPair`, and `dimerTheorem` for the areas | `OuterPentagon.lean`, `DimerMinimum.lean`, `DimerTheorem.lean` |
 | §7, §8 | | `Dimers.lean` |
