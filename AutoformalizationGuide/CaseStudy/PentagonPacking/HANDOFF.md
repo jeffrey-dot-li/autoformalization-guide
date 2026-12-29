@@ -551,6 +551,31 @@ The user approved the definitions in `PentBox.lean` and the 9 statements in `Pen
   raised by 0.0225, and from 0.023 on it did not finish in 40 s. The slack found by sampling is 0.0230.
   For `pent4_hinge` it succeeds with 0.020 and fails with 0.030. The slack there is 0.0314.
 
+## Search for `pent4_hinge` (finished 2026-12-28, with `native_decide`)
+
+`Pent4Box.lean` has one definition, `HingeGoal.pent4Hinge`, and `Pent4Search.lean` has one statement,
+`pent4_hinge_of_search`. The user approved both on 2026-12-28 and asked for the run in Lean. The
+statement is proved and did not change.
+
+- The run is divided into 8 files (`Pent4Run/`), and `Pent4Run.lean` combines them. For the ranges we
+  fitted the times of the files for `pent3` in Lean by the number of pairs and the compiled time.
+- The run succeeded on 2026-12-28, in 71 minutes on 8 cores, with 8.4 hours of processor time. The files
+  took between 52 and 71 minutes, so the ranges were better balanced than before.
+  `HingeGoal.pent4Hinge_checkParts_all` combines them, and `pent4_hinge_native` is the field. It depends
+  on 8 additional axioms. The root file does not import the run, and the field in
+  `SeparatedCalculations.lean` is still a hypothesis.
+- Any change to `Pent4Box.lean` or a file it imports makes Lake run the search again. Build it only with
+  limits:
+  `systemd-run --user --scope -q -p MemoryMax=12G -p MemorySwapMax=0 -p CPUQuota=800% -- timeout 7200 taskset -c 0-7 lake build AutoformalizationGuide.CaseStudy.PentagonPacking.Pent4Run`
+
+- The search and its correctness proof are those of `pent3`, with other numbers. The third edge of `T₀`
+  is at least `1.72` instead of `2κ`, which is an assumption of the field.
+- The definition is in its own file, because a change of `PentBox.lean` repeats the search for `pent3`.
+- Checked in Lean, in a scratch file: the statement has the type of the field, and the numbers are
+  rounded in the right direction.
+- *Compiled run* (evidence, not a proof): all 1,024 parts succeed, 103.4 million pairs, depth at most 34,
+  69 minutes of processor time and 10 minutes on 8 cores. It used the same program as for `pent3`.
+
 ## How the work was done
 
 - Four self-contained lemmas were proved by DeepSeek V4.1 Flash, run through `pi`, each in its own
