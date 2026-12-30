@@ -11,8 +11,9 @@ public import AutoformalizationGuide.CaseStudy.PentagonPacking.IsoscelesContact
 /-!
 # DRAFT: fields which are only computations
 
-DRAFT for review (second version, 2026-12-24). The definitions and statements are final only after
-the review, and the proofs are missing. No other file imports this one.
+DRAFT for review (second version, 2026-12-24, changed 2026-12-30). The definitions and
+statements are final only after the review, and the proofs are missing. No other file imports this
+one.
 
 `SeparatedCalculations` is meant to replace `Calculations`. It has 8 fields instead of 10. They are
 chosen for the search which is described in `HANDOFF.md`, and not for the one in the paper. For
@@ -26,7 +27,8 @@ that search we do not need the contacts which the paper uses to have fewer param
   the first one fails, then the claim follows from `pseudo_area`. The second one is Lemma 5.2.
 * `pent4_hinge` replaces `pent4`. It is a statement about three triangles. The sum of three such
   inequalities gives `pent4`.
-* `pseudo_shared`, `pseudo_egressive` and `not_large` do not change.
+* `pseudo_shared`, `pseudo_egressive` and `not_large` do not assume that pentagons of `T₀` touch
+  (decided 2026-12-30). Only `T₁` has outside double contact.
 -/
 
 @[expose] public section
@@ -37,9 +39,10 @@ open Complex PTriangle
 
 /-! ### Pairs of triangles close to the ice-ray dimer -/
 
-/-- The shared pentagon `C`, if `A` has its centre at `0` and points towards `C` with its vertex `1`.
-For `g = 0` the pentagons touch, with the coordinates `x = σ + t` and `α = π/5 + δ`, and `g` is the
-distance by which `C` is moved away. For `δ = g = 0` this is the pentagon `C` on the curve `Γ`. -/
+/-- The shared pentagon `C`, if `A` has its centre at `0` and points towards `C` with its vertex
+`1`. For `g = 0` the pentagons touch, with the coordinates `x = σ + t` and `α = π/5 + δ`, and `g` is
+the distance by which `C` is moved away. For `δ = g = 0` this is the pentagon `C` on the
+curve `Γ`. -/
 noncomputable def nearC (t δ g : ℝ) : Placed :=
   ⟨contactCenter (sigma + t) (Real.pi / 5 + δ) + g, Circle.exp δ⟩
 
@@ -71,13 +74,10 @@ structure SeparatedCalculations : Prop where
   /-- A dimer pair with outside double contact on both sides is close to the ice-ray dimer. -/
   near_ice_ray : ∀ T₁ i T₀ j, IsDimerPair T₁ i T₀ j → T₁.OuterContact i → T₀.OuterContact j →
     T₁.IsNearIceRay i T₀ j
-  /-- Lemma 5.1, as in `Calculations`. -/
-  pseudo_shared : ∀ T₁ i T₀ j, IsPseudoDimer T₁ i T₀ j → T₁.OuterContact i →
-    (T₀.OuterContact j ∨ (T₀.MidContact j ∧ T₀.IsLongest j)) → T₁.len i < 1.8
-  /-- Lemma 5.2, as in `Calculations`. -/
+  /-- Lemma 5.1, without contact of the pentagons of `T₀`. -/
+  pseudo_shared : ∀ T₁ i T₀ j, IsPseudoDimer T₁ i T₀ j → T₁.OuterContact i → T₁.len i < 1.8
+  /-- Lemma 5.2, without contact of the pentagons of `T₀`. -/
   pseudo_egressive : ∀ T₁ i T₀ j, IsPseudoDimer T₁ i T₀ j → T₁.OuterContact i →
-    (T₀.OuterContact j ∨
-      (T₀.MidContact j ∧ (T₀.IsLongest j ∨ ∃ k, k ≠ j ∧ T₀.len k = 1.8))) →
     ∃ k, 1.8 < T₀.len k
   /-- Lemma 5.4. -/
   pseudo_area : ∀ T₁ i T₀ j, IsPseudoDimer T₁ i T₀ j → T₁.OuterContact i → T₀.OuterContact j →
@@ -99,12 +99,10 @@ structure SeparatedCalculations : Prop where
     T.Attaches i T₀ j → T'.Attaches i' T₀ j' → j ≠ j' → T.area ≤ acrit → T'.area ≤ acrit →
     T.OuterContact i → T'.OuterContact i' → (∀ k, 1.72 ≤ T₀.len k) →
     8 / 3 * acrit < 2 / 3 * T₀.area + T.area + T'.area
-  /-- The calculation `large`, as in `Calculations`. -/
+  /-- The calculation `large`, without contact of the pentagons of `T₀`. -/
   not_large : ∀ (T₁ : PTriangle) i (T₀ : PTriangle) j k,
     ¬ T₀.IsObtuse → ¬ T₁.IsObtuse → T₁.Attaches i T₀ j →
     T₁.area ≤ acrit → k ≠ j → 1.8 ≤ T₀.len k → ¬ T₀.Large k → T₁.OuterContact i →
-    (T₀.OuterContact j ∨
-      ((Touch (T₀.P (j + 1)) (T₀.P j) ∨ Touch (T₀.P (j + 2)) (T₀.P j)) ∧ T₀.len k = 1.8)) →
     2 * acrit + epsM < T₁.area + T₀.area
 
 /-! ### The neighbourhood of the ice-ray -/
@@ -143,8 +141,8 @@ lemma eq_gammaD {t : ℝ} {d : ℂ} (ht : |t| ≤ nearRadius) (hd : ‖d - gamma
     d = gammaD t := by
   sorry
 
-/-- If a pair close to the ice-ray dimer has total area at most `2 a_crit` and outside double contact
-on both sides, then it is the ice-ray dimer. -/
+/-- If a pair close to the ice-ray dimer has total area at most `2 a_crit` and outside double
+contact on both sides, then it is the ice-ray dimer. -/
 theorem PTriangle.IsNearIceRay.isGammaPair {T₁ T₀ : PTriangle} {i j : Fin 3}
     (h : T₁.IsNearIceRay i T₀ j) (hadj : T₁.Adj i T₀ j) (h1 : T₁.OuterContact i)
     (h0 : T₀.OuterContact j) (htot : T₁.area + T₀.area ≤ 2 * acrit) : T₁.IsGammaPair i T₀ j 0 := by

@@ -186,7 +186,7 @@ lemma exists_hingeAngle {r u : Circle} {a c' α : ℝ} (ha : a ∈ Set.Icc 0 (2 
 /-- The longest edge of `T₀` is at most `2.1`, by comparison with a triangle with the edges `2.1`,
 `1.72` and `2κ`. -/
 lemma PTriangle.len_le_of_area {T : PTriangle} {k : Fin 3} (o : ¬ T.IsObtuse)
-    (h1 : 1.72 ≤ T.len (k + 2)) (ha : T.area ≤ 1.35) : T.len k ≤ 2.1 := by
+    (h1 : 1.72 ≤ T.len (k + 2)) (ha : T.area ≤ 1.36) : T.len k ≤ 2.1 := by
   by_contra h
   rw [not_le] at h
   obtain ⟨e1, e2, e3, e4, n1, n2, n3⟩ := fin_three_add k
@@ -203,7 +203,7 @@ lemma PTriangle.len_le_of_area {T : PTriangle} {k : Fin 3} (o : ¬ T.IsObtuse)
   have g2 := hn (k + 2)
   rw [e3, e4] at g1
   rw [e1, e2] at g2
-  have key := lt_heron (t := 1.35) (a₀ := 2.1) (b₀ := 1.618) (c₀ := 1.72) ⟨g0, g1, g2⟩ h.le
+  have key := lt_heron (t := 1.36) (a₀ := 2.1) (b₀ := 1.618) (c₀ := 1.72) ⟨g0, g1, g2⟩ h.le
     hge h1 (by norm_num) (by norm_num) (by norm_num)
     (by unfold NonobtuseLengths; norm_num) (by norm_num) (by unfold heronSq; norm_num)
   have e := T.area_eq_heron k

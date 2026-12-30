@@ -576,6 +576,57 @@ statement is proved and did not change.
 - *Compiled run* (evidence, not a proof): all 1,024 parts succeed, 103.4 million pairs, depth at most 34,
   69 minutes of processor time and 10 minutes on 8 cores. It used the same program as for `pent3`.
 
+## Prototype for `pseudo_shared`, `pseudo_egressive` and `not_large` (2026-12-29)
+
+On 2026-12-29 the user agreed to look for a search for the cases in which the outer pentagon of `T₀` does
+not have double contact. This is a prototype outside of Lean's proofs, and there are no statements in Lean
+yet. It is evidence and not a proof. It uses the compiled definitions of `HingeBox.lean`.
+
+- *Method.* In these cases an outer edge of `T₀` has a known length: that of the shared edge, or `1.8`. So
+  `T₀` is given by the states of two edges at a common pentagon, as in `pent3`. The search does not
+  use that the pentagons of `T₀` touch. By reflection the second edge starts at the pentagon `A`.
+- *Known second edge.* Three searches, in 256 parts each: equal to the shared edge, which is a longest
+  edge (12.5 million pairs, 28 minutes of processor time); `1.8`, with no longer edge (one part of 256
+  reached the depth limit 45, and it succeeds with the limit 60 after division into smaller parts);
+  `1.8` and the angle not large (8.5 million pairs, 21 minutes).
+- *Whole fields.* No contact of `T₀` is needed at all, also in place of double contact. The second edge
+  then has any length in the range which the field allows. All 1,024 parts succeed for each field:
+
+  | Field | Pairs | Depth | Processor time |
+  | --- | --- | --- | --- |
+  | `pseudo_shared` | 46.8 million | 44 | 26 minutes |
+  | `pseudo_egressive` | 27.3 million | 52 | 30 minutes |
+  | `not_large` | 71.0 million | 49 | 35 minutes |
+
+  So these searches replace those with double contact in the table above. On 2026-12-30 the user decided
+  to state the three fields without the contact of `T₀`, and `SeparatedCalculations.lean` is changed.
+- *Slack found by sampling*, without contact of `T₀`: 0.0113, 0.0098 and 0.0105 with a known second edge.
+  For the whole fields the least values were not smaller.
+- *Control.* We followed the boxes around the least configurations. With the bound raised by 0.010, 0.009
+  and 0.010 one of them passes, and with 0.0112, 0.010 and 0.0112 none does.
+- *Tests.* 600,000 boxes around random valid triangles: none was excluded, and there was no violation of
+  the bound for `T₀`.
+- The range of the second edge ends at `2.2`. That longer edges cannot occur has to be proved.
+- *In Lean* (2026-12-30). `PairBox.lean` has the definitions and `PairSearch.lean` the proofs. The user
+  approved the definitions and the 13 statements on 2026-12-30. They are proved, with the three standard
+  axioms. `pseudo_shared_of_search`, `pseudo_egressive_of_search` and `not_large_of_search` say that the
+  fields follow from the searches. The searches have not been run in Lean yet. The three fields differ only
+  in the numbers in `PairGoal`, so there is one search and one correctness proof.
+  - The approved definitions did not change. `PairGoal.not_excluded`, `le_of_search` and `le_of_checkParts`
+    lost the assumption `0 ≤ G.high`, which the proofs do not need.
+  - `PTriangle.len_le_of_area` in `HingeSearch.lean` now assumes an area of at most `1.36` instead of `1.35`.
+    No run imports this file for its computation.
+  - The second edge ends at `2.1` and not at `2.2`. The comparison in `PTriangle.len_le_of_area` still works
+    with an area of at most `1.36`, and `T₀` has at most about `1.352`.
+  - *Compiled run* of these definitions (evidence, not a proof): all 1,024 parts succeed for each field.
+    `pseudo_shared` has 36.9 million pairs and depth 43, `pseudo_egressive` 27.3 million and 52, and
+    `not_large` 52.8 million and 48. It took 90 minutes of processor time in total. The longest part is
+    number 618 of `pseudo_egressive`, with 786 s.
+  - There is no tree of bounds for the second edge, so the files of a run do not repeat work.
+  - Checked in a scratch file: the statements have the types of the fields, and the numbers are rounded in
+    the right direction. 300,000 boxes around random valid triangles: none was excluded, and there was no
+    violation of the bound for `T₀`.
+
 ## How the work was done
 
 - Four self-contained lemmas were proved by DeepSeek V4.1 Flash, run through `pi`, each in its own

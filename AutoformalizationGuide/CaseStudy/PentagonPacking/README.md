@@ -96,6 +96,7 @@ Some of these fields still contain more than an interval computation:
 | the same without the search as an assumption, with `native_decide` and so with 8 additional axioms (not part of the default build) | `pent3_native` | `Pent3Run.lean` |
 | §5, the hinge inequality from which `pent4` is to follow, for outside double contact and edges of `T₀` of length at least `1.72`, reduced to a search on integers (not yet used by the main theorems) | `pent4_hinge_of_search` | `Pent4Box.lean`, `Pent4Search.lean` |
 | the same without the search as an assumption, with `native_decide` and so with 8 additional axioms (not part of the default build) | `pent4_hinge_native` | `Pent4Run.lean` |
+| §5, Lemmas 5.1 and 5.2 and the calculation `large`, for outside double contact of `T₁` and no contact of `T₀`, reduced to searches on integers which have not been run in Lean yet (not yet used by the main theorems) | `pseudo_shared_of_search`, `pseudo_egressive_of_search`, `not_large_of_search` | `PairBox.lean`, `PairSearch.lean` |
 | §6, stage 2, by computation (no hypothesis on calculations) | `acrit_lt_of_isosceles` | `IsoscelesContact.lean` |
 | Theorem 6.1 | `isGammaPair_of_isDimerPair`, and `dimerTheorem` for the areas | `OuterPentagon.lean`, `DimerMinimum.lean`, `DimerTheorem.lean` |
 | §7, §8 | | `Dimers.lean` |
