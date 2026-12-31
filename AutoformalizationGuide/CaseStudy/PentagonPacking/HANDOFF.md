@@ -610,7 +610,7 @@ yet. It is evidence and not a proof. It uses the compiled definitions of `HingeB
 - *In Lean* (2026-12-30). `PairBox.lean` has the definitions and `PairSearch.lean` the proofs. The user
   approved the definitions and the 13 statements on 2026-12-30. They are proved, with the three standard
   axioms. `pseudo_shared_of_search`, `pseudo_egressive_of_search` and `not_large_of_search` say that the
-  fields follow from the searches. The searches have not been run in Lean yet. The three fields differ only
+  fields follow from the searches. The searches have been run in Lean, see below. The three fields differ only
   in the numbers in `PairGoal`, so there is one search and one correctness proof.
   - The approved definitions did not change. `PairGoal.not_excluded`, `le_of_search` and `le_of_checkParts`
     lost the assumption `0 ≤ G.high`, which the proofs do not need.
@@ -622,6 +622,25 @@ yet. It is evidence and not a proof. It uses the compiled definitions of `HingeB
     `pseudo_shared` has 36.9 million pairs and depth 43, `pseudo_egressive` 27.3 million and 52, and
     `not_large` 52.8 million and 48. It took 90 minutes of processor time in total. The longest part is
     number 618 of `pseudo_egressive`, with 786 s.
+  - *Run in Lean* (started 2026-12-30 at the user's request). There are 28 files, in `PseudoSharedRun/`,
+    `PseudoEgressiveRun/` and `NotLargeRun/`. On 8 samples `native_decide` took about 5.2 times the compiled
+    time plus 30 s for each million pairs. The model fitted to `pent3` counts mostly pairs and was wrong here.
+    So the ranges are balanced with the new numbers. Part 618 of `pseudo_egressive` needs more than an hour
+    alone, so it has its own file.
+  - *First run* (2026-12-30). It reached its limit of 2 hours with 27 of the 28 files finished. So
+    `pseudo_shared_native` and `not_large_native` are proved, with 9 and 11 additional axioms, and they have
+    the types of the fields. The missing file is `PseudoEgressiveRun/Part5.lean` (part 618). Lake does not
+    keep the order in which the files are given, and it started 16 files at once on the 8 cores we allowed.
+    So the longest file started only after about 48 minutes. We started it again alone, with the same limits.
+  - *Second run* (2026-12-30). The last file succeeded in 86 minutes. We had expected 71. So the three
+    fields are finished for step 2 of the plan: `pseudo_shared_native`, `pseudo_egressive_native` and
+    `not_large_native` have the types of the fields and depend on 9, 8 and 11 additional axioms. The 28
+    files took 10.4 hours of processor time, without the interrupted attempt. The root file does not
+    import them, and the main theorems still have only the three standard axioms.
+  - Any change to `PairBox.lean` or a file it imports makes Lake run the searches again. Build them only
+    with limits, and `PseudoEgressiveRun.Part5` first and alone or together with few others:
+    `systemd-run --user --scope -q -p MemoryMax=12G -p MemorySwapMax=0 -p CPUQuota=800% -- timeout 7200 taskset -c 0-7 lake build AutoformalizationGuide.CaseStudy.PentagonPacking.PseudoEgressiveRun.Part5`
+    and then the same with `PseudoSharedRun`, `PseudoEgressiveRun` and `NotLargeRun`.
   - There is no tree of bounds for the second edge, so the files of a run do not repeat work.
   - Checked in a scratch file: the statements have the types of the fields, and the numbers are rounded in
     the right direction. 300,000 boxes around random valid triangles: none was excluded, and there was no
