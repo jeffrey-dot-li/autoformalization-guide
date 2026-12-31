@@ -389,6 +389,27 @@ theorem EdgeBox.dimerSearch_of_parts {k n : ℕ} {B : EdgeBox}
       rwa [EdgeBox.part, show (2 * i + 1) / 2 = i by omega,
         show (2 * i + 1) % 2 = 1 by omega] at this
 
+lemma EdgeBox.dimerCheckParts_one {k n lo len i : ℕ} {B : EdgeBox}
+    (h : B.dimerCheckParts k n lo len = true) (h1 : lo ≤ i) (h2 : i < lo + len) :
+    B.dimerCheckParts k n i 1 = true := by
+  rw [dimerCheckParts, List.all_eq_true] at h ⊢
+  intro j hj
+  obtain rfl : j = i := by
+    have := List.mem_range'_1.1 hj
+    omega
+  exact h j (List.mem_range'_1.2 ⟨h1, h2⟩)
+
+/-- One part of a box can be divided again. -/
+lemma EdgeBox.dimerCheckParts_of_parts {k m n i : ℕ} {B : EdgeBox}
+    (h : ∀ j < 2 ^ m, (part k i B).dimerCheckParts m n j 1 = true) :
+    B.dimerCheckParts k (n + m) i 1 = true := by
+  rw [dimerCheckParts, List.all_eq_true]
+  intro j hj
+  obtain rfl : j = i := by
+    have := List.mem_range'_1.1 hj
+    omega
+  exact dimerSearch_of_parts h
+
 /-! ### From the pentagons to the state -/
 
 /-- `PTriangle.exists_outerAt`, with the direction `u` of the edge, the centre and the rotation of

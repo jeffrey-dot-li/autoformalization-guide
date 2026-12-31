@@ -98,7 +98,8 @@ Some of these fields still contain more than an interval computation:
 | the same without the search as an assumption, with `native_decide` and so with 8 additional axioms (not part of the default build) | `pent4_hinge_native` | `Pent4Run.lean` |
 | §5, Lemmas 5.1 and 5.2 and the calculation `large`, for outside double contact of `T₁` and no contact of `T₀`, reduced to searches on integers (not yet used by the main theorems) | `pseudo_shared_of_search`, `pseudo_egressive_of_search`, `not_large_of_search` | `PairBox.lean`, `PairSearch.lean` |
 | the same without the searches as an assumption, with `native_decide` and so with 9, 8 and 11 additional axioms (not part of the default build) | `pseudo_shared_native`, `pseudo_egressive_native`, `not_large_native` | `PseudoSharedRun.lean`, `PseudoEgressiveRun.lean`, `NotLargeRun.lean` |
-| §6, a dimer pair with outside double contact is close to the ice-ray dimer, reduced to a search on integers (the search has not been run in Lean, and the main theorems do not use this) | `near_ice_ray_of_search` | `IceRayBox.lean`, `NearIceRay.lean`, `NearIceRayGeometry.lean`, `IceRaySearch.lean` |
+| §6, a dimer pair with outside double contact is close to the ice-ray dimer, reduced to a search on integers (not yet used by the main theorems) | `near_ice_ray_of_search` | `IceRayBox.lean`, `NearIceRay.lean`, `NearIceRayGeometry.lean`, `IceRaySearch.lean` |
+| the same without the search as an assumption, with `native_decide` and so with 9 additional axioms (not part of the default build) | `near_ice_ray_native` | `IceRayRun.lean` |
 | §6, stage 2, by computation (no hypothesis on calculations) | `acrit_lt_of_isosceles` | `IsoscelesContact.lean` |
 | Theorem 6.1 | `isGammaPair_of_isDimerPair`, and `dimerTheorem` for the areas | `OuterPentagon.lean`, `DimerMinimum.lean`, `DimerTheorem.lean` |
 | §7, §8 | | `Dimers.lean` |

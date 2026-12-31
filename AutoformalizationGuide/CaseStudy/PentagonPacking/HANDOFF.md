@@ -646,14 +646,14 @@ yet. It is evidence and not a proof. It uses the compiled definitions of `HingeB
     the right direction. 300,000 boxes around random valid triangles: none was excluded, and there was no
     violation of the bound for `T₀`.
 
-## Search for `near_ice_ray` (proofs finished 2026-12-30, not run in Lean yet)
+## Search for `near_ice_ray` (proved with `native_decide`, 2026-12-31)
 
 This is the last of the 8 fields of `SeparatedCalculations`. `IceRayBox.lean` has the definitions and
 `NearIceRay.lean` the neighbourhood of the ice-ray. The user approved the definitions and 13 statements
 on 2026-12-30. The statements are proved in `NearIceRayGeometry.lean` (the conditions which need no
 search) and `IceRaySearch.lean`, with the three standard axioms. `near_ice_ray_of_search` says that the
-field follows from `EdgeBox.full.dimerCheckParts k n i 1 = true` for all `i < 2 ^ k`. The search has not
-been run in Lean, so the field is not proved yet.
+field follows from `EdgeBox.full.dimerCheckParts k n i 1 = true` for all `i < 2 ^ k`, and `IceRayRun.lean`
+proves this with `native_decide`.
 
 - One approved statement changed: `gap_nonneg` lost the assumption on `δ`, which its proof does not use.
   `gap_nonneg`, `norm_sub_gammaB_le` and `norm_sub_gammaD_le` are now in `NearIceRayGeometry.lean`.
@@ -685,6 +685,15 @@ been run in Lean, so the field is not proved yet.
 - *Compiled run* of these definitions (evidence, not a proof): all 1,024 parts succeed, 183,572 boxes for
   the edge, depth at most 21, 60 minutes of processor time and 12 minutes on 7 cores. The longest part is
   number 0, which contains the ice-ray, with 710 s. For a run in Lean it should be divided further.
+- *Run in Lean* (finished 2026-12-31, with the limits 8 cores, 12 GB and 2 hours). It took 50 minutes. The
+  build times of the 9 files add up to 5.9 hours, and the longest file took 50 minutes. The result is
+  `near_ice_ray_native`, with 9 additional axioms. `IceRayRun.lean` combines the 9 files in `IceRayRun/`.
+  Part 0 is divided into 64 parts for the first two files (`dimerCheckParts_of_parts`). `EdgeBox.part`
+  uses the lowest bit of the index first, so these are the parts `1024 * j` of `2 ^ 16`, and not the
+  first 64. Three samples took 5.2 to 6.2 times as long as the compiled search.
+- *All 8 fields* of `SeparatedCalculations` are now proved with `native_decide`. In a scratch file the 8
+  theorems give a term of this type, with 93 additional axioms and without `sorry`. The main theorems
+  still use `Calculations`. For the change we need the 8 lemmas in `SeparatedCalculations.lean`.
 
 ## How the work was done
 
