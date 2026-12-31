@@ -539,16 +539,6 @@ lemma IsNearSets.image {A C B D : Set ℂ} (h : IsNearSets A C B D) (e : ℂ ≃
   refine ⟨f.trans e, t, δ, g, ω, ω', b, d, h1, h2, h3, h4, h5, h6, h7, h8, ?_, ?_, ?_, ?_⟩ <;>
     rw [Set.image_image] <;> rfl
 
-lemma mirror_nearC (t δ g : ℝ) : (nearC t δ g).mirror = nearC (-t) (-δ) g :=
-  Placed.ext (conj_nearC t δ g) (by simp [Placed.mirror, nearC, Circle.exp_neg])
-
-lemma mirror_nearB (b : ℂ) (ω : ℝ) :
-    (nearB b ω).mirror = nearB ((starRingEnd ℂ) b) (-ω) := by
-  refine Placed.ext rfl ?_
-  have : halfTurn⁻¹ = halfTurn := by
-    ext; rw [Circle.coe_inv]; norm_num [halfTurn]
-  simp only [Placed.mirror, nearB, mul_inv, Circle.exp_neg, this]
-
 /-- By reflection, the outer pentagons may change their places. -/
 lemma IsNearSets.swap {A C B D : Set ℂ} (h : IsNearSets A C B D) : IsNearSets A C D B := by
   obtain ⟨f, t, δ, g, ω, ω', b, d, h1, h2, h3, h4, h5, h6, h7, h8, rfl, rfl, rfl, rfl⟩ := h

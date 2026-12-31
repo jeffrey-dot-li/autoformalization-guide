@@ -5,6 +5,7 @@ Authors: Jeffrey Li
 -/
 module
 
+public import AutoformalizationGuide.CaseStudy.PentagonPacking.IsoscelesContact
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.NearIceRay
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.PentagonArea
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.TriangleBox
@@ -394,6 +395,16 @@ lemma conj_gammaD (t : ℝ) : (starRingEnd ℂ) (gammaD t) = gammaB (-t) := by
   apply Complex.ext
   · rw [conj_re, gammaD, gammaB]; ring
   · rw [conj_im, gammaD, gammaB]; ring
+
+lemma mirror_nearC (t δ g : ℝ) : (nearC t δ g).mirror = nearC (-t) (-δ) g :=
+  Placed.ext (conj_nearC t δ g) (by simp [Placed.mirror, nearC, Circle.exp_neg])
+
+lemma mirror_nearB (b : ℂ) (ω : ℝ) :
+    (nearB b ω).mirror = nearB ((starRingEnd ℂ) b) (-ω) := by
+  refine Placed.ext rfl ?_
+  have : halfTurn⁻¹ = halfTurn := by
+    ext; rw [Circle.coe_inv]; norm_num [halfTurn]
+  simp only [Placed.mirror, nearB, mul_inv, Circle.exp_neg, this]
 
 /-- `norm_sub_gammaB_le` for the triangle on the other side, by reflection. -/
 theorem norm_sub_gammaD_le {t δ g : ℝ} {b v : ℂ} (hv : v = (nearC t δ g).center)

@@ -12,8 +12,8 @@ public import AutoformalizationGuide.CaseStudy.PentagonPacking.DimerComputations
 # Pairs of triangles close to the ice-ray dimer
 
 The definitions for the calculation `near_ice_ray`. They are in their own file, because both the
-search (`IceRaySearch.lean`) and the statements about the neighbourhood
-(`SeparatedCalculations.lean`) use them.
+search (`IceRaySearch.lean`), the statements about the neighbourhood (`NearIceRayArea.lean`,
+`NearIceRayPair.lean`) and `SeparatedCalculations.lean` use them.
 -/
 
 @[expose] public section

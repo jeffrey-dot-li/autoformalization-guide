@@ -1,6 +1,6 @@
 # Handoff: pentagon-packing formalization
 
-Updated 2026-12-23, after the calculations for Lemmas 4.9 and 4.11 and for stage 2 of §6 were proved.
+Updated 2026-12-31, after the reductions from `SeparatedCalculations` were proved.
 Read this, then `README.md` in this directory, which lists what is assumed and what is proved.
 
 ## Goal
@@ -404,7 +404,8 @@ All searches in this table finished without unresolved boxes. "Boxes" are tests 
   - The integer checker is proved correct in `TriangleBox.lean` (one triangle) and
     `PseudoAreaSearch.lean` (the search), and the search has been run with `native_decide`
     (`PseudoAreaRun.lean`). So `pseudo_area` is finished for step 2 of the plan. See the next section.
-- `SeparatedCalculations.lean` is a draft. All its proofs are `sorry`, and no other file imports it.
+- `SeparatedCalculations.lean` was a draft until 2026-12-31. See "From `SeparatedCalculations` to the main
+  theorems" below for its present state.
   - This is the second version. It has 8 fields, chosen for the new search. `near_ice_ray`
     replaces `near_gamma` and does not assume that the shared pentagons touch. So `squeeze` and
     `dimer_isosceles` are not needed any more. `pent4_hinge` replaces `pent4`. The user agreed on
@@ -677,7 +678,7 @@ proves this with `native_decide`.
     after 75 s. With `2/25` the difference is 0.0038 and the same part takes 14 s.
   - The coefficient of `δ` in `gammaAreaB_add_le` and `gammaAreaD_add_le` is `9/50` and not `4/25`, because
     `4/25` is too small for the larger `|t|`. It cancels in the sum. The least ratio in samples is 0.0198,
-    and we claim 0.01.
+    and the draft claimed 0.01. We proved 0.001, see the next section.
 - *Tests* (evidence, not a proof). 40,000 random boxes with 12 points each, against the pentagons in the
   plane and the isometry of `IsNearIceRay`: no accepted box contains a state outside of the
   neighbourhood. `gap_nonneg`: 18.6 million samples with `g < 0`, all with overlap.
@@ -693,7 +694,35 @@ proves this with `native_decide`.
   first 64. Three samples took 5.2 to 6.2 times as long as the compiled search.
 - *All 8 fields* of `SeparatedCalculations` are now proved with `native_decide`. In a scratch file the 8
   theorems give a term of this type, with 93 additional axioms and without `sorry`. The main theorems
-  still use `Calculations`. For the change we need the 8 lemmas in `SeparatedCalculations.lean`.
+  still use `Calculations`. The lemmas needed for the change are proved, see the next section.
+
+## From `SeparatedCalculations` to the main theorems (lemmas proved 2026-12-31)
+
+The 8 lemmas which had `sorry` in `SeparatedCalculations.lean` are proved, with the three standard axioms.
+`SeparatedCalculations.lean` now contains only the structure. Its fields did not change. The main theorems
+do not use the new files yet, and the default build does not include them.
+
+- *One changed statement.* In `gammaAreaB_add_le` and `gammaAreaD_add_le` the coefficient of
+  `|δ| + |ω| + g` is `1/1000` and not `1/100`. In samples `1/100` holds, but with little room (least ratio
+  0.0161), and our estimates are not precise enough for it. Only a positive coefficient is needed: at total
+  area at most `2 a_crit` it makes all parameters zero.
+- *The area inequality.* Two separating lines, one for each shared pentagon, give a lower bound for the
+  area. `exists_lineAngle_le` gives such a line also without contact, by moving the pentagon until it
+  touches. Near the ice-ray only one of the five directions is possible for each line
+  (`exists_lineA`, `exists_lineC`). What remains is an inequality in `t`, `δ`, `g` and `ω`
+  (`NearIceRayEstimate.lean`): we replace it by a polynomial of low degree and bound the error. The
+  polynomial inequality (`NearIceRayPolynomial.lean`) has 24 cases. A linear program found the products of
+  the assumptions which prove each case, and `linarith` checks them. That file was written by a script.
+- *The reductions are shorter than before* (`SeparatedReduction.lean`). In Theorem 6.1 the shared pentagons
+  need not touch, so the squeezing motion of stage 3 is not used.
+- *Lemma 5.4.* The first attempt moved the outer pentagon of `T₀` with `Apex.exists_contact`. This needs an
+  area less than `2κ²`, about 1.309, and `T₀` can have about 1.344. `exists_central` covers this. Its second
+  case, that the shared edge is a longest edge of `T₀`, contradicts Lemmas 5.1 and 5.2.
+- *Check of the whole chain.* In a scratch file the 8 runs and `SeparatedReduction.lean` give
+  `ComputerResults` and Theorem 6.1, with 93 additional axioms and the three standard ones.
+- *Next.* Change the main theorems to `SeparatedCalculations`, and add the separate file which proves it
+  from the runs (decided 2026-12-27). Then `Calculations`, `DimerComputations`, `Squeeze.lean` and most of
+  `PseudoDimerArea.lean` and `ThreeTriangles.lean` are no longer needed for them.
 
 ## How the work was done
 

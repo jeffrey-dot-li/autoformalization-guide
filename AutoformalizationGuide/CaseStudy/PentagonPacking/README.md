@@ -100,6 +100,8 @@ Some of these fields still contain more than an interval computation:
 | the same without the searches as an assumption, with `native_decide` and so with 9, 8 and 11 additional axioms (not part of the default build) | `pseudo_shared_native`, `pseudo_egressive_native`, `not_large_native` | `PseudoSharedRun.lean`, `PseudoEgressiveRun.lean`, `NotLargeRun.lean` |
 | §6, a dimer pair with outside double contact is close to the ice-ray dimer, reduced to a search on integers (not yet used by the main theorems) | `near_ice_ray_of_search` | `IceRayBox.lean`, `NearIceRay.lean`, `NearIceRayGeometry.lean`, `IceRaySearch.lean` |
 | the same without the search as an assumption, with `native_decide` and so with 9 additional axioms (not part of the default build) | `near_ice_ray_native` | `IceRayRun.lean` |
+| §6, stages 3 to 7: a pair close to the ice-ray dimer, with outside double contact and total area at most `2 a_crit`, is the ice-ray dimer (no hypothesis on calculations; not yet used by the main theorems) | `gammaAreaB_add_le`, `PTriangle.IsNearIceRay.isGammaPair` | `NearIceRayPolynomial.lean`, `NearIceRayEstimate.lean`, `NearIceRayArea.lean`, `NearIceRayPair.lean` |
+| §5 and Theorem 6.1 from the 8 fields of `SeparatedCalculations` instead of `Calculations` (not yet used by the main theorems) | `SeparatedCalculations.computerResults`, `SeparatedCalculations.isGammaPair_of_isDimerPair` | `SeparatedCalculations.lean`, `SeparatedReduction.lean` |
 | §6, stage 2, by computation (no hypothesis on calculations) | `acrit_lt_of_isosceles` | `IsoscelesContact.lean` |
 | Theorem 6.1 | `isGammaPair_of_isDimerPair`, and `dimerTheorem` for the areas | `OuterPentagon.lean`, `DimerMinimum.lean`, `DimerTheorem.lean` |
 | §7, §8 | | `Dimers.lean` |

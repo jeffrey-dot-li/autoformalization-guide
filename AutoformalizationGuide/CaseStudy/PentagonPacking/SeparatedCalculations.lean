@@ -5,20 +5,16 @@ Authors: Jeffrey Li
 -/
 module
 
-public import AutoformalizationGuide.CaseStudy.PentagonPacking.ReductionTheorem
-public import AutoformalizationGuide.CaseStudy.PentagonPacking.IsoscelesContact
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.NearIceRay
 
 /-!
-# DRAFT: fields which are only computations
-
-DRAFT for review (second version, 2026-12-24, changed 2026-12-30). The definitions and
-statements are final only after the review, and the proofs are missing. No other file imports this
-one.
+# Fields which are only computations
 
 `SeparatedCalculations` is meant to replace `Calculations`. It has 8 fields instead of 10. They are
 chosen for the search which is described in `HANDOFF.md`, and not for the one in the paper. For
-that search we do not need the contacts which the paper uses to have fewer parameters.
+that search we do not need the contacts which the paper uses to have fewer parameters. The main
+theorems still use `Calculations`. `SeparatedReduction.lean` proves what they need from this
+structure.
 
 * `near_ice_ray` replaces `near_gamma`. It does not assume that the shared pentagons touch. Because
   of this, `squeeze` and `dimer_isosceles` are not needed any more: they were used only to show that
@@ -36,9 +32,7 @@ that search we do not need the contacts which the paper uses to have fewer param
 
 namespace PentagonPacking
 
-open Complex PTriangle
-
-/-! ### The computations -/
+open PTriangle
 
 /-- The calculations. In each field the outer pentagons of the attached triangles have double
 contact. -/
@@ -76,74 +70,5 @@ structure SeparatedCalculations : Prop where
     ¬ T₀.IsObtuse → ¬ T₁.IsObtuse → T₁.Attaches i T₀ j →
     T₁.area ≤ acrit → k ≠ j → 1.8 ≤ T₀.len k → ¬ T₀.Large k → T₁.OuterContact i →
     2 * acrit + epsM < T₁.area + T₀.area
-
-/-! ### The neighbourhood of the ice-ray -/
-
-/-- The main inequality, for the triangle with the outer pentagon `B`. It does not assume contact.
-The angle `δ` enters the bounds for the two triangles with opposite signs, so it cancels in the
-sum. This replaces the path of stage 6 and the motion of stage 3. -/
-theorem gammaAreaB_add_le {t δ g ω : ℝ} {b : ℂ} (ht : |t| ≤ nearShift) (hδ : |δ| ≤ nearRadius)
-    (hg : 0 ≤ g) (hg' : g ≤ nearRadius) (hω : |ω| ≤ 2 * nearRadius)
-    (hb : ‖b - gammaB t‖ ≤ 1 / 3) (hA : NonOverlap (Placed.mk 0 1) (nearB b ω))
-    (hC : NonOverlap (nearC t δ g) (nearB b ω)) :
-    gammaAreaB t - 9 / 50 * δ + 1 / 100 * (|δ| + |ω| + g) ≤
-      cross 0 (nearC t δ g).center b / 2 := by
-  sorry
-
-/-- The inequality for the triangle with the outer pentagon `D`, by reflection. -/
-theorem gammaAreaD_add_le {t δ g ω : ℝ} {d : ℂ} (ht : |t| ≤ nearShift) (hδ : |δ| ≤ nearRadius)
-    (hg : 0 ≤ g) (hg' : g ≤ nearRadius) (hω : |ω| ≤ 2 * nearRadius)
-    (hd : ‖d - gammaD t‖ ≤ 1 / 3) (hA : NonOverlap (Placed.mk 0 1) (nearB d ω))
-    (hC : NonOverlap (nearC t δ g) (nearB d ω)) :
-    gammaAreaD t + 9 / 50 * δ + 1 / 100 * (|δ| + |ω| + g) ≤
-      cross 0 d (nearC t δ g).center / 2 := by
-  sorry
-
-/-- If the rotations are those of the curve `Γ`, then the contacts determine the centre of `B`. -/
-lemma eq_gammaB {t : ℝ} {b : ℂ} (ht : |t| ≤ nearShift) (hb : ‖b - gammaB t‖ ≤ 1 / 3)
-    (hA : NonOverlap (Placed.mk 0 1) (nearB b 0)) (hC : NonOverlap (nearC t 0 0) (nearB b 0))
-    (tA : Touch (Placed.mk 0 1) (nearB b 0)) (tC : Touch (nearC t 0 0) (nearB b 0)) :
-    b = gammaB t := by
-  sorry
-
-/-- The same for `D`, by reflection. -/
-lemma eq_gammaD {t : ℝ} {d : ℂ} (ht : |t| ≤ nearShift) (hd : ‖d - gammaD t‖ ≤ 1 / 3)
-    (hA : NonOverlap (Placed.mk 0 1) (nearB d 0)) (hC : NonOverlap (nearC t 0 0) (nearB d 0))
-    (tA : Touch (Placed.mk 0 1) (nearB d 0)) (tC : Touch (nearC t 0 0) (nearB d 0)) :
-    d = gammaD t := by
-  sorry
-
-/-- If a pair close to the ice-ray dimer has total area at most `2 a_crit` and outside double
-contact on both sides, then it is the ice-ray dimer. -/
-theorem PTriangle.IsNearIceRay.isGammaPair {T₁ T₀ : PTriangle} {i j : Fin 3}
-    (h : T₁.IsNearIceRay i T₀ j) (hadj : T₁.Adj i T₀ j) (h1 : T₁.OuterContact i)
-    (h0 : T₀.OuterContact j) (htot : T₁.area + T₀.area ≤ 2 * acrit) : T₁.IsGammaPair i T₀ j 0 := by
-  sorry
-
-/-! ### What follows from the computations -/
-
-namespace SeparatedCalculations
-
-/-- The calculation `pent4`. All edges of `T₀` are at least `1.72` by Lemma 4.9, and the sum of the
-three inequalities `pent4_hinge` is twice the claim. -/
-theorem pent4 (S : SeparatedCalculations) (T₀ : PTriangle) (T : Fin 3 → PTriangle)
-    (i : Fin 3 → Fin 3) (o : ¬ T₀.IsObtuse)
-    (h : ∀ j, ¬ (T j).IsObtuse ∧ (T j).Attaches (i j) T₀ j ∧ (T j).area ≤ acrit ∧
-      (T j).OuterContact (i j)) :
-    4 * acrit < T₀.area + (T 0).area + (T 1).area + (T 2).area := by
-  sorry
-
-/-- The results of Section 5 of the paper. This replaces `Calculations.computerResults`. -/
-theorem computerResults (S : SeparatedCalculations) : ComputerResults := by
-  sorry
-
-/-- Theorem 6.1. This replaces the present theorem `isGammaPair_of_isDimerPair`. The outer pentagons
-move until they have double contact, and the area does not increase. The new pair is the ice-ray
-dimer, so the area did not decrease, and the given pair has double contact as well. -/
-theorem isGammaPair_of_isDimerPair (S : SeparatedCalculations) {T₁ : PTriangle} {i : Fin 3}
-    {T₀ : PTriangle} {j : Fin 3} (h : IsDimerPair T₁ i T₀ j) : T₁.IsGammaPair i T₀ j 0 := by
-  sorry
-
-end SeparatedCalculations
 
 end PentagonPacking
