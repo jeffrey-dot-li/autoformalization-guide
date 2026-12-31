@@ -7,6 +7,7 @@ module
 
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.ReductionTheorem
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.IsoscelesContact
+public import AutoformalizationGuide.CaseStudy.PentagonPacking.NearIceRay
 
 /-!
 # DRAFT: fields which are only computations
@@ -36,35 +37,6 @@ that search we do not need the contacts which the paper uses to have fewer param
 namespace PentagonPacking
 
 open Complex PTriangle
-
-/-! ### Pairs of triangles close to the ice-ray dimer -/
-
-/-- The shared pentagon `C`, if `A` has its centre at `0` and points towards `C` with its vertex
-`1`. For `g = 0` the pentagons touch, with the coordinates `x = σ + t` and `α = π/5 + δ`, and `g` is
-the distance by which `C` is moved away. For `δ = g = 0` this is the pentagon `C` on the
-curve `Γ`. -/
-noncomputable def nearC (t δ g : ℝ) : Placed :=
-  ⟨contactCenter (sigma + t) (Real.pi / 5 + δ) + g, Circle.exp δ⟩
-
-/-- An outer pentagon with centre `b`. For `ω = 0` it has the same rotation as on the curve `Γ`. -/
-noncomputable def nearB (b : ℂ) (ω : ℝ) : Placed := ⟨b, halfTurn * Circle.exp ω⟩
-
-/-- The size of the neighbourhood. The paper uses `0.01`. -/
-noncomputable def nearRadius : ℝ := 1 / 20
-
-/-- The two triangles, with common edges `i` and `j`, are close to the ice-ray dimer, up to an
-isometry of the plane. Compare `PTriangle.IsGammaPair`, which is the case `δ = g = ω = ω' = 0` with
-`b` and `d` on the curve `Γ`. -/
-def PTriangle.IsNearIceRay (T₁ : PTriangle) (i : Fin 3) (T₀ : PTriangle) (j : Fin 3) : Prop :=
-  ∃ (f : ℂ ≃ᵢ ℂ) (t δ g ω ω' : ℝ) (b d : ℂ),
-    |t| ≤ nearRadius ∧ |δ| ≤ nearRadius ∧ 0 ≤ g ∧ g ≤ nearRadius ∧
-    |ω| ≤ 2 * nearRadius ∧ |ω'| ≤ 2 * nearRadius ∧
-    ‖b - gammaB t‖ ≤ 1 / 4 ∧ ‖d - gammaD t‖ ≤ 1 / 4 ∧
-    (T₁.P i).toSet = f '' (nearB b ω).toSet ∧ (T₀.P j).toSet = f '' (nearB d ω').toSet ∧
-    (((T₁.P (i + 1)).toSet = f '' (Placed.mk 0 1).toSet ∧
-        (T₁.P (i + 2)).toSet = f '' (nearC t δ g).toSet) ∨
-      ((T₁.P (i + 1)).toSet = f '' (nearC t δ g).toSet ∧
-        (T₁.P (i + 2)).toSet = f '' (Placed.mk 0 1).toSet))
 
 /-! ### The computations -/
 
@@ -110,32 +82,32 @@ structure SeparatedCalculations : Prop where
 /-- The main inequality, for the triangle with the outer pentagon `B`. It does not assume contact.
 The angle `δ` enters the bounds for the two triangles with opposite signs, so it cancels in the
 sum. This replaces the path of stage 6 and the motion of stage 3. -/
-theorem gammaAreaB_add_le {t δ g ω : ℝ} {b : ℂ} (ht : |t| ≤ nearRadius) (hδ : |δ| ≤ nearRadius)
+theorem gammaAreaB_add_le {t δ g ω : ℝ} {b : ℂ} (ht : |t| ≤ nearShift) (hδ : |δ| ≤ nearRadius)
     (hg : 0 ≤ g) (hg' : g ≤ nearRadius) (hω : |ω| ≤ 2 * nearRadius)
-    (hb : ‖b - gammaB t‖ ≤ 1 / 4) (hA : NonOverlap (Placed.mk 0 1) (nearB b ω))
+    (hb : ‖b - gammaB t‖ ≤ 1 / 3) (hA : NonOverlap (Placed.mk 0 1) (nearB b ω))
     (hC : NonOverlap (nearC t δ g) (nearB b ω)) :
-    gammaAreaB t - 4 / 25 * δ + 1 / 100 * (|δ| + |ω| + g) ≤
+    gammaAreaB t - 9 / 50 * δ + 1 / 100 * (|δ| + |ω| + g) ≤
       cross 0 (nearC t δ g).center b / 2 := by
   sorry
 
 /-- The inequality for the triangle with the outer pentagon `D`, by reflection. -/
-theorem gammaAreaD_add_le {t δ g ω : ℝ} {d : ℂ} (ht : |t| ≤ nearRadius) (hδ : |δ| ≤ nearRadius)
+theorem gammaAreaD_add_le {t δ g ω : ℝ} {d : ℂ} (ht : |t| ≤ nearShift) (hδ : |δ| ≤ nearRadius)
     (hg : 0 ≤ g) (hg' : g ≤ nearRadius) (hω : |ω| ≤ 2 * nearRadius)
-    (hd : ‖d - gammaD t‖ ≤ 1 / 4) (hA : NonOverlap (Placed.mk 0 1) (nearB d ω))
+    (hd : ‖d - gammaD t‖ ≤ 1 / 3) (hA : NonOverlap (Placed.mk 0 1) (nearB d ω))
     (hC : NonOverlap (nearC t δ g) (nearB d ω)) :
-    gammaAreaD t + 4 / 25 * δ + 1 / 100 * (|δ| + |ω| + g) ≤
+    gammaAreaD t + 9 / 50 * δ + 1 / 100 * (|δ| + |ω| + g) ≤
       cross 0 d (nearC t δ g).center / 2 := by
   sorry
 
 /-- If the rotations are those of the curve `Γ`, then the contacts determine the centre of `B`. -/
-lemma eq_gammaB {t : ℝ} {b : ℂ} (ht : |t| ≤ nearRadius) (hb : ‖b - gammaB t‖ ≤ 1 / 4)
+lemma eq_gammaB {t : ℝ} {b : ℂ} (ht : |t| ≤ nearShift) (hb : ‖b - gammaB t‖ ≤ 1 / 3)
     (hA : NonOverlap (Placed.mk 0 1) (nearB b 0)) (hC : NonOverlap (nearC t 0 0) (nearB b 0))
     (tA : Touch (Placed.mk 0 1) (nearB b 0)) (tC : Touch (nearC t 0 0) (nearB b 0)) :
     b = gammaB t := by
   sorry
 
 /-- The same for `D`, by reflection. -/
-lemma eq_gammaD {t : ℝ} {d : ℂ} (ht : |t| ≤ nearRadius) (hd : ‖d - gammaD t‖ ≤ 1 / 4)
+lemma eq_gammaD {t : ℝ} {d : ℂ} (ht : |t| ≤ nearShift) (hd : ‖d - gammaD t‖ ≤ 1 / 3)
     (hA : NonOverlap (Placed.mk 0 1) (nearB d 0)) (hC : NonOverlap (nearC t 0 0) (nearB d 0))
     (tA : Touch (Placed.mk 0 1) (nearB d 0)) (tC : Touch (nearC t 0 0) (nearB d 0)) :
     d = gammaD t := by

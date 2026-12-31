@@ -646,6 +646,46 @@ yet. It is evidence and not a proof. It uses the compiled definitions of `HingeB
     the right direction. 300,000 boxes around random valid triangles: none was excluded, and there was no
     violation of the bound for `T₀`.
 
+## Search for `near_ice_ray` (proofs finished 2026-12-30, not run in Lean yet)
+
+This is the last of the 8 fields of `SeparatedCalculations`. `IceRayBox.lean` has the definitions and
+`NearIceRay.lean` the neighbourhood of the ice-ray. The user approved the definitions and 13 statements
+on 2026-12-30. The statements are proved in `NearIceRayGeometry.lean` (the conditions which need no
+search) and `IceRaySearch.lean`, with the three standard axioms. `near_ice_ray_of_search` says that the
+field follows from `EdgeBox.full.dimerCheckParts k n i 1 = true` for all `i < 2 ^ k`. The search has not
+been run in Lean, so the field is not proved yet.
+
+- One approved statement changed: `gap_nonneg` lost the assumption on `δ`, which its proof does not use.
+  `gap_nonneg`, `norm_sub_gammaB_le` and `norm_sub_gammaD_le` are now in `NearIceRayGeometry.lean`.
+- `norm_sub_gammaB_le` has little room (`0.308` and `1/3`). `nlinarith` did not find a proof, and neither
+  did a search for sum-of-squares multipliers. The proof bounds the height of the triangle by a linear
+  function of the squared edges, and then only the four corners of a square remain.
+
+- *Method.* It is the search of `pseudo_area` over the states of the shared edge. Both triangles are
+  attached and the bound is `2 a_crit`. The ice-ray has exactly this area, so for boxes around it the test
+  shows instead that the pair is close to the ice-ray.
+- *Gap in the prototype.* `near` in `prototype/pair.cpp` tests only the shared pentagons (`t`, `δ`, `g`).
+  The field also says that the outer pentagons are turned by at most `0.1` and that their centres are close
+  to the curve `Γ`. The new test covers the rotations (`TriBox.turnedLow`). In samples, a larger rotation
+  costs at least 0.0169 in the area. The centres need no search: the lengths of the edges are enough
+  (`norm_sub_gammaB_le`).
+- *Changes to the statements about the neighbourhood.* They were made before anything was proved about it.
+  - The outer centres are within `1/3` of the curve and not `1/4`. With `1/4` the argument with the lengths
+    fails, because the distance can be 0.308.
+  - `|t| ≤ 2/25` (`nearShift`) and not `1/20`. Along the curve the area grows only by `σ t²`, so with
+    `1/20` the search has to separate areas which differ by 0.0015, and one small part had not finished
+    after 75 s. With `2/25` the difference is 0.0038 and the same part takes 14 s.
+  - The coefficient of `δ` in `gammaAreaB_add_le` and `gammaAreaD_add_le` is `9/50` and not `4/25`, because
+    `4/25` is too small for the larger `|t|`. It cancels in the sum. The least ratio in samples is 0.0198,
+    and we claim 0.01.
+- *Tests* (evidence, not a proof). 40,000 random boxes with 12 points each, against the pentagons in the
+  plane and the isometry of `IsNearIceRay`: no accepted box contains a state outside of the
+  neighbourhood. `gap_nonneg`: 18.6 million samples with `g < 0`, all with overlap.
+  `norm_sub_gammaB_le` and its reflection: 20 million samples, largest distance 0.308.
+- *Compiled run* of these definitions (evidence, not a proof): all 1,024 parts succeed, 183,572 boxes for
+  the edge, depth at most 21, 60 minutes of processor time and 12 minutes on 7 cores. The longest part is
+  number 0, which contains the ice-ray, with 710 s. For a run in Lean it should be divided further.
+
 ## How the work was done
 
 - Four self-contained lemmas were proved by DeepSeek V4.1 Flash, run through `pi`, each in its own
