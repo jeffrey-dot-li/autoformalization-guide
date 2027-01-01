@@ -19,6 +19,8 @@ Cross-session knowledge for the autoformalization-guide project.
 
 - [`../../AutoformalizationGuide/CaseStudy/PentagonPacking/HANDOFF.md`](../../AutoformalizationGuide/CaseStudy/PentagonPacking/HANDOFF.md) — Hales–Kusner pentagon packings (arXiv:1602.07220, v010): density bound and uniqueness of the ice-ray proved from one hypothesis `SeparatedCalculations` (the computer calculations), which `NativeCalculations.lean` proves with `native_decide`; which files must not change, because the searches would be repeated; numerical checks of the hypotheses, where the paper source is, open decisions. Read first when working on `PentagonPacking/`.
 
+- [`../../AutoformalizationGuide/CaseStudy/DiscreteHomotopyHypothesis/HANDOFF.md`](../../AutoformalizationGuide/CaseStudy/DiscreteHomotopyHypothesis/HANDOFF.md) — Ivanov–Xu, *The discrete homotopy hypothesis fails for undirected graphs* (arXiv:2612.44664): target Corollary 6.4 only (S²∨S² is not a homotopy retract of any graph nerve), reusing `IntermediateSite` from `CubicalSites/` as the cube category; staged plan, the cited inputs to assume, survey page `rbEXTSNfmkxv` and how to update it. Read first when working on `DiscreteHomotopyHypothesis/`.
+
 ## API-specific files — search with rg
 
 To find relevant entries, search the `api/` folder rather than reading files whole:
