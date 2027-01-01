@@ -70,8 +70,9 @@ or clusters. `O2C` means that the outer pentagon of a triangle touches the other
   inequality, but its proof in Appendix B uses the weak one.
 
 Until 2026-12-31 the hypothesis was `Calculations` (`Calculations.lean`), with 10 fields which are
-closer to the paper. The reductions from it are still in `Squeeze.lean`, `PseudoDimerArea.lean`,
-`ThreeTriangles.lean` and `ReductionTheorem.lean`, but the main theorems do not use them.
+closer to the paper. The reductions from it were deleted on 2027-01-01, because the main theorems do not
+use them. They are in the git history (commit `c01cc03`). `Calculations.lean` itself is still here, because
+a change of it would repeat the searches.
 
 ## What is proved
 
@@ -95,7 +96,6 @@ closer to the paper. The reductions from it are still in `Squeeze.lean`, `Pseudo
 | reduction of Lemma 4.11 to triple contact | `Apex.exists_triple_contact` | `AcuteTriangle.lean` |
 | Lemma 4.11 for triple contact, by computation | `aZero_lt` | `IntervalArithmetic.lean`, `NonobtuseTripleContact.lean` |
 | reductions of §5 (Appendix B), and Theorem 6.1 | `SeparatedCalculations.computerResults`, `SeparatedCalculations.isGammaPair_of_isDimerPair` | `CentralTriangle.lean`, `Reduction.lean`, `OuterPentagon.lean`, `DimerMinimum.lean`, `DimerTheorem.lean`, `SeparatedReduction.lean` |
-| the same from the earlier hypothesis `Calculations` (not used by the main theorems) | `Calculations.computerResults`, `isGammaPair_of_isDimerPair` | `Squeeze.lean`, `PseudoDimerArea.lean`, `ThreeTriangles.lean`, `ReductionTheorem.lean`, `DimerTheorem.lean` |
 | Theorem 1.1 without a hypothesis, with `native_decide` and so with 93 additional axioms (not part of the default build) | `separatedCalculations_native`, `upperDensity_le_iceRayDensity_native`, `iceRayUniqueness_native` | `NativeCalculations.lean` |
 | Lemma 5.4 for outside double contact, reduced to a search on integers | `pseudo_area_of_search` | `OuterTriangle.lean`, `TriangleBox.lean`, `PseudoAreaSearch.lean`, `PseudoAreaParts.lean` |
 | the same without the search as an assumption, with `native_decide` and so with 32 additional axioms (not part of the default build) | `pseudo_area_native` | `PseudoAreaRun.lean` |

@@ -1,6 +1,6 @@
 # Handoff: pentagon-packing formalization
 
-Updated 2026-12-31, after the main theorems were changed to `SeparatedCalculations`.
+Updated 2027-01-01, after the files for the earlier hypothesis `Calculations` were deleted.
 Read this, then `README.md` in this directory, which lists what is assumed and what is proved.
 
 ## Goal
@@ -740,9 +740,12 @@ Nothing else in them changed. `NativeCalculations.lean` is the separate file whi
   `DimerComputations.lean`, `Reduction.lean`, `DimerTheorem.lean`, `ComputerResults.lean` and all files
   which they import. Some comments in them are out of date for this reason. For example,
   `Calculations.lean` still says that it is the only hypothesis of the main theorem.
-- *Not needed any more:* `Squeeze.lean`, `PseudoDimerArea.lean`, `ThreeTriangles.lean` and
-  `ReductionTheorem.lean`. No other file imports them except `Imports.lean`, so they can be deleted without
-  repeating a search. `Calculations.lean` cannot, see the previous item. The user has not decided this.
+- *Deleted files.* On 2027-01-01 the user decided to delete `Squeeze.lean`, `PseudoDimerArea.lean`,
+  `ThreeTriangles.lean` and `ReductionTheorem.lean`, which contained the reductions from `Calculations`. The
+  main theorems did not need them any more, and only `Imports.lean` imported them, so no search is
+  repeated. They are in the git history up to commit `c01cc03`. `Calculations.lean` cannot be deleted, see
+  the previous item. Comments in it and in `Reduction.lean` and `ComputerResults.lean` still mention the
+  deleted files.
 
 ## How the work was done
 

@@ -87,7 +87,7 @@ lemma pseudo_area' (S : SeparatedCalculations) (T₁ i T₀ j) (h : IsPseudoDime
         nlinarith
   linarith [S.pseudo_area _ _ _ _ b1 c key]
 
-/-- The results of Section 5 of the paper. This replaces `Calculations.computerResults`. -/
+/-- The results of Section 5 of the paper. -/
 theorem computerResults (S : SeparatedCalculations) : ComputerResults := by
   have egressive (T₁ i T₀ j) (h : IsPseudoDimer T₁ i T₀ j) : ∃ k, 1.8 < T₀.len k := by
     obtain ⟨T, h', c, -, -⟩ := h.exists_outerContact
