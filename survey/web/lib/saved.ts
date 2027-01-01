@@ -12,6 +12,21 @@ export async function getSaved(id: string): Promise<StoredReport | null> {
   return raw ? (JSON.parse(raw) as StoredReport) : null;
 }
 
+// Stores a survey written by hand rather than by an agent (see app/api/admin/import).
+// With an id, replaces that survey, but only if it was itself written by hand.
+export const HAND_EDITED = "hand-edited";
+
+export async function putHandEdited(r: StoredReport, id?: string): Promise<string | { error: string }> {
+  if (id !== undefined) {
+    const old = await getSaved(id);
+    if (!old) return { error: "There is no saved survey with this id." };
+    if (old.model !== HAND_EDITED) return { error: "Only a hand-edited survey can be replaced." };
+  }
+  const key = id ?? randomBytes(9).toString("base64url");
+  await store.set(`saved:${key}`, JSON.stringify({ ...r, model: HAND_EDITED }));
+  return key;
+}
+
 // Saves the report that this job showed, which a later survey of the same paper does not
 // change. Saving again gives the same id. Null if the job has no report.
 export async function saveSurvey(job: Job): Promise<string | null> {
