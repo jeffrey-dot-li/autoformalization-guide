@@ -1,21 +1,35 @@
 # Case study: Hales–Kusner, packings of regular pentagons
 
-Status, 2026-12-23: both parts of Theorem 1.1 are proved, assuming the computer calculations of the
-paper as one explicit hypothesis. There is no `sorry`.
+Status, 2026-12-31: both parts of Theorem 1.1 are proved, assuming the computer calculations as one
+explicit hypothesis. A separate file proves this hypothesis with `native_decide`. There is no `sorry`.
 
 ```lean
-theorem upperDensity_le_iceRayDensity (H : Calculations)
+theorem upperDensity_le_iceRayDensity (H : SeparatedCalculations)
     {𝔓 : Set (Set ℂ)} (h𝔓 : IsPentagonPacking 𝔓) :
     upperDensity 𝔓 ≤ ENNReal.ofReal iceRayDensity
 
-theorem iceRayUniqueness (H : Calculations) : IceRayUniqueness
+theorem iceRayUniqueness (H : SeparatedCalculations) : IceRayUniqueness
 ```
 
 `iceRayDensity` is `(5 − √5)/3`. `IceRayUniqueness` says that every periodic packing with this
 upper density is the image of the ice-ray under an isometry of the plane. Both theorems depend on
-the axioms `propext`, `Classical.choice` and `Quot.sound` only. They are not a proof of the theorem
-of Hales and Kusner, because `Calculations` is not proved. They show that the theorem follows from
-`Calculations`.
+the axioms `propext`, `Classical.choice` and `Quot.sound` only.
+
+`NativeCalculations.lean` has the same theorems without the hypothesis:
+
+```lean
+theorem separatedCalculations_native : SeparatedCalculations
+
+theorem upperDensity_le_iceRayDensity_native {𝔓 : Set (Set ℂ)} (h𝔓 : IsPentagonPacking 𝔓) :
+    upperDensity 𝔓 ≤ ENNReal.ofReal iceRayDensity
+
+theorem iceRayUniqueness_native : IceRayUniqueness
+```
+
+These depend on 93 more axioms, one for each use of `native_decide`. Each axiom says that a compiled
+program returned `true`. So here one has to trust the compiler and the runtime of Lean, and not only
+its kernel. The default build does not include this file, because the searches take more than 40 hours
+of processor time.
 
 ## Source
 
@@ -32,39 +46,32 @@ withdrawn between the two. Printed numbers below come from `paper/label-map.json
 
 ## What is assumed
 
-`Calculations` (`Calculations.lean`, extending `DimerComputations`) has 10 fields. Each is an
-inequality about at most six pentagons. None of them mentions packings, Delaunay triangulations or
-clusters. `O2C` means that the outer pentagon of a triangle touches the other two.
+`SeparatedCalculations` (`SeparatedCalculations.lean`) has 8 fields. Each is a statement about at most
+three triangles with at most five pentagons. None of them mentions packings, Delaunay triangulations
+or clusters. `O2C` means that the outer pentagon of a triangle touches the other two.
 
 | Field | Paper | Configurations |
 | --- | --- | --- |
-| `pseudo_shared`, `pseudo_egressive` | Lemmas 5.1, 5.2 | `T₁` is `O2C`; `T₀` is `O2C`, or has contact and an extremal edge |
-| `pseudo_area` | Lemma 5.4 | both are `O2C`, and the shared pentagons touch or `T₁` has two longest edges |
-| `pseudo_area3` | Lemma 5.5 | `T₁` and `T₂` are `O2C` |
-| `pent3` | §5 | the attached triangles are `O2C`, and `T₀` has a contact or both have two longest edges |
-| `pent4` | §5 | the attached triangles are `O2C` |
-| `not_large` | §5, `large` | `T₁` is `O2C`; `T₀` is `O2C`, or has contact and an edge equal to 1.8 |
-| `dimer_isosceles` | Lemma 5.9 | both are `O2C` |
-| `squeeze` | Lemma 6.5 | one `O2C` triangle |
-| `near_gamma` | §6, stages 4 and 6 | dimer pairs in which all adjacent pentagons touch |
+| `pseudo_shared`, `pseudo_egressive` | Lemmas 5.1, 5.2 | `T₁` is `O2C` |
+| `pseudo_area` | Lemma 5.4 | both are `O2C` |
+| `pseudo_area3` | Lemma 5.5 | `T₁` and `T₂` are `O2C`, the area of `T₂` is at most `a_crit + 2 ε_M`, and the edge of `T₀` at `T₂` is longer than 1.8 |
+| `pent3` | §5 | the two attached triangles are `O2C` |
+| `pent4_hinge` | replaces `pent4` of §5 | the two attached triangles are `O2C`, and the edges of `T₀` are at least 1.72 |
+| `not_large` | §5, `large` | `T₁` is `O2C` |
+| `near_ice_ray` | replaces the computations of §6 | dimer pairs in which both triangles are `O2C` |
 
-Until 2026-12-23 there were 13 fields. The calculations for Lemmas 4.9 and 4.11 and for stage 2 of
-§6 are now proved in Lean, with interval arithmetic which the kernel evaluates.
-
-Some of these fields still contain more than an interval computation:
-
-- We formalized the five types of triple contact (Section 3) with their coordinates and domains
-  (Appendix A), and used them for Lemmas 4.9 and 4.11. For the remaining fields there is no proof in
-  Lean that the domains in the authors' OCaml code cover the configurations.
-- `pseudo_area3`: the paper also moves the pentagons of `T₀` into contact. This motion leaves
-  the class of pseudo-dimers, and the paper does not state the inequality for the larger class.
-- `pseudo_area`: when all pentagons touch, the paper combines several computations with the
-  argument for dimers.
-- `near_gamma`: it includes the construction of the path of stage 6. Its second alternative says
-  that the pair is a point of the curve `Γ` up to an isometry. For the density bound the areas
-  would be enough, but uniqueness needs the positions of the pentagons.
-- `not_large` is assumed for edges of length at least 1.8. The lemma in the paper has a strict
+- The fields are not the computations of the paper. They are chosen for a different search, which
+  needs fewer contacts (see `HANDOFF.md`). The authors' code is not used.
+- Each field is reduced to a search on integers by a theorem with the three standard axioms
+  (`pseudo_area_of_search` and so on). Only the run of the search uses `native_decide`.
+- The calculations for Lemmas 4.9 and 4.11 and for stage 2 of §6 are not fields. They are proved with
+  interval arithmetic which the kernel evaluates.
+- `not_large` is stated for edges of length at least 1.8. The lemma in the paper has a strict
   inequality, but its proof in Appendix B uses the weak one.
+
+Until 2026-12-31 the hypothesis was `Calculations` (`Calculations.lean`), with 10 fields which are
+closer to the paper. The reductions from it are still in `Squeeze.lean`, `PseudoDimerArea.lean`,
+`ThreeTriangles.lean` and `ReductionTheorem.lean`, but the main theorems do not use them.
 
 ## What is proved
 
@@ -87,23 +94,23 @@ Some of these fields still contain more than an interval computation:
 | Lemma 4.11 (no hypothesis on calculations) | `PTriangle.aZero_lt_area` | `Reduction.lean` |
 | reduction of Lemma 4.11 to triple contact | `Apex.exists_triple_contact` | `AcuteTriangle.lean` |
 | Lemma 4.11 for triple contact, by computation | `aZero_lt` | `IntervalArithmetic.lean`, `NonobtuseTripleContact.lean` |
-| reductions of §5 (Appendix B) | `Calculations.computerResults` | `CentralTriangle.lean`, `Reduction.lean`, `PseudoDimerArea.lean`, `ThreeTriangles.lean`, `ReductionTheorem.lean` |
-| Lemma 5.4 for outside double contact, reduced to a search on integers (not yet used by the main theorems) | `pseudo_area_of_search` | `OuterTriangle.lean`, `TriangleBox.lean`, `PseudoAreaSearch.lean`, `PseudoAreaParts.lean` |
+| reductions of §5 (Appendix B), and Theorem 6.1 | `SeparatedCalculations.computerResults`, `SeparatedCalculations.isGammaPair_of_isDimerPair` | `CentralTriangle.lean`, `Reduction.lean`, `OuterPentagon.lean`, `DimerMinimum.lean`, `DimerTheorem.lean`, `SeparatedReduction.lean` |
+| the same from the earlier hypothesis `Calculations` (not used by the main theorems) | `Calculations.computerResults`, `isGammaPair_of_isDimerPair` | `Squeeze.lean`, `PseudoDimerArea.lean`, `ThreeTriangles.lean`, `ReductionTheorem.lean`, `DimerTheorem.lean` |
+| Theorem 1.1 without a hypothesis, with `native_decide` and so with 93 additional axioms (not part of the default build) | `separatedCalculations_native`, `upperDensity_le_iceRayDensity_native`, `iceRayUniqueness_native` | `NativeCalculations.lean` |
+| Lemma 5.4 for outside double contact, reduced to a search on integers | `pseudo_area_of_search` | `OuterTriangle.lean`, `TriangleBox.lean`, `PseudoAreaSearch.lean`, `PseudoAreaParts.lean` |
 | the same without the search as an assumption, with `native_decide` and so with 32 additional axioms (not part of the default build) | `pseudo_area_native` | `PseudoAreaRun.lean` |
-| Lemma 5.5 for outside double contact, an edge of `T₀` longer than `1.8` and `T₂` of area at most `a_crit + 2 ε_M`, reduced to a search on integers (not yet used by the main theorems) | `pseudo_area3_of_search` | `HingeBox.lean`, `HingeSearch.lean` |
+| Lemma 5.5 for outside double contact, an edge of `T₀` longer than `1.8` and `T₂` of area at most `a_crit + 2 ε_M`, reduced to a search on integers | `pseudo_area3_of_search` | `HingeBox.lean`, `HingeSearch.lean` |
 | the same without the search as an assumption, with `native_decide` and so with 8 additional axioms (not part of the default build) | `pseudo_area3_native` | `PseudoArea3Run.lean` |
-| §5, `pent3` for outside double contact, with both attached triangles of area at most `a_crit`, reduced to a search on integers (not yet used by the main theorems) | `pent3_of_search` | `PentBox.lean`, `PentSearch.lean` |
+| §5, `pent3` for outside double contact, with both attached triangles of area at most `a_crit`, reduced to a search on integers | `pent3_of_search` | `PentBox.lean`, `PentSearch.lean` |
 | the same without the search as an assumption, with `native_decide` and so with 8 additional axioms (not part of the default build) | `pent3_native` | `Pent3Run.lean` |
-| §5, the hinge inequality from which `pent4` is to follow, for outside double contact and edges of `T₀` of length at least `1.72`, reduced to a search on integers (not yet used by the main theorems) | `pent4_hinge_of_search` | `Pent4Box.lean`, `Pent4Search.lean` |
+| §5, the hinge inequality from which `pent4` follows, for outside double contact and edges of `T₀` of length at least `1.72`, reduced to a search on integers | `pent4_hinge_of_search` | `Pent4Box.lean`, `Pent4Search.lean` |
 | the same without the search as an assumption, with `native_decide` and so with 8 additional axioms (not part of the default build) | `pent4_hinge_native` | `Pent4Run.lean` |
-| §5, Lemmas 5.1 and 5.2 and the calculation `large`, for outside double contact of `T₁` and no contact of `T₀`, reduced to searches on integers (not yet used by the main theorems) | `pseudo_shared_of_search`, `pseudo_egressive_of_search`, `not_large_of_search` | `PairBox.lean`, `PairSearch.lean` |
+| §5, Lemmas 5.1 and 5.2 and the calculation `large`, for outside double contact of `T₁` and no contact of `T₀`, reduced to searches on integers | `pseudo_shared_of_search`, `pseudo_egressive_of_search`, `not_large_of_search` | `PairBox.lean`, `PairSearch.lean` |
 | the same without the searches as an assumption, with `native_decide` and so with 9, 8 and 11 additional axioms (not part of the default build) | `pseudo_shared_native`, `pseudo_egressive_native`, `not_large_native` | `PseudoSharedRun.lean`, `PseudoEgressiveRun.lean`, `NotLargeRun.lean` |
-| §6, a dimer pair with outside double contact is close to the ice-ray dimer, reduced to a search on integers (not yet used by the main theorems) | `near_ice_ray_of_search` | `IceRayBox.lean`, `NearIceRay.lean`, `NearIceRayGeometry.lean`, `IceRaySearch.lean` |
+| §6, a dimer pair with outside double contact is close to the ice-ray dimer, reduced to a search on integers | `near_ice_ray_of_search` | `IceRayBox.lean`, `NearIceRay.lean`, `NearIceRayGeometry.lean`, `IceRaySearch.lean` |
 | the same without the search as an assumption, with `native_decide` and so with 9 additional axioms (not part of the default build) | `near_ice_ray_native` | `IceRayRun.lean` |
-| §6, stages 3 to 7: a pair close to the ice-ray dimer, with outside double contact and total area at most `2 a_crit`, is the ice-ray dimer (no hypothesis on calculations; not yet used by the main theorems) | `gammaAreaB_add_le`, `PTriangle.IsNearIceRay.isGammaPair` | `NearIceRayPolynomial.lean`, `NearIceRayEstimate.lean`, `NearIceRayArea.lean`, `NearIceRayPair.lean` |
-| §5 and Theorem 6.1 from the 8 fields of `SeparatedCalculations` instead of `Calculations` (not yet used by the main theorems) | `SeparatedCalculations.computerResults`, `SeparatedCalculations.isGammaPair_of_isDimerPair` | `SeparatedCalculations.lean`, `SeparatedReduction.lean` |
+| §6, stages 3 to 7: a pair close to the ice-ray dimer, with outside double contact and total area at most `2 a_crit`, is the ice-ray dimer (no hypothesis on calculations) | `gammaAreaB_add_le`, `PTriangle.IsNearIceRay.isGammaPair` | `NearIceRayPolynomial.lean`, `NearIceRayEstimate.lean`, `NearIceRayArea.lean`, `NearIceRayPair.lean` |
 | §6, stage 2, by computation (no hypothesis on calculations) | `acrit_lt_of_isosceles` | `IsoscelesContact.lean` |
-| Theorem 6.1 | `isGammaPair_of_isDimerPair`, and `dimerTheorem` for the areas | `OuterPentagon.lean`, `DimerMinimum.lean`, `DimerTheorem.lean` |
 | §7, §8 | | `Dimers.lean` |
 | §9, Theorem 9.8 | `obtuse_main` | `ObtuseArea.lean`, `ClusterStructure.lean` |
 | §10 | | `NonobtuseClusters.lean` |
@@ -126,6 +133,10 @@ Corollary 2.16 is not stated separately.
   lifting the points, with a generic function to break ties.
 - **Contact.** The paper distinguishes types of contact. We use separating lines
   (`Sep`, `LockedBy` in `Contact.lean`), so the motions need no case distinction by type.
+- **Computations.** The paper uses meet-in-the-middle searches for pentagons in contact. We use other
+  searches, which are easier to verify and do not need the contact of the shared pentagons.
+- **Stage 3 of the dimer theorem.** The paper squeezes the triangles until the shared pentagons touch.
+  Our proof does not need this motion.
 - **Stage 2 of the dimer theorem.** The paper computes with angles between the edges of the triangle
   and the pentagons. We compute the centres of the pentagons as complex numbers.
 - **Types of triple contact.** The paper treats degenerate contacts as limits. We treat them

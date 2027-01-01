@@ -24,7 +24,7 @@ very different size, and the 9 files in `PseudoSharedRun/` check consecutive ran
 
 **Trust.** Each of these files uses `native_decide` once, and this adds one axiom which says that
 the compiled code returned `true`. So the theorems of this file depend on 9 axioms besides the
-three standard ones. No other file imports this one. This is an intermediate step, see `HANDOFF.md`.
+three standard ones. Only `NativeCalculations.lean` imports this file. See `HANDOFF.md`.
 
 **Time.** This search and those for `pseudo_egressive` and `not_large` together take about 10.4
 hours of processor time. The root file of the library does not import this file, so `lake build`

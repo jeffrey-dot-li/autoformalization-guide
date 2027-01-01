@@ -6,7 +6,7 @@ Authors: Jeffrey Li
 module
 
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.DelaunayExistence
-public import AutoformalizationGuide.CaseStudy.PentagonPacking.ReductionTheorem
+public import AutoformalizationGuide.CaseStudy.PentagonPacking.SeparatedReduction
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.Window
 
 /-!
@@ -22,10 +22,11 @@ Top of the proof of Hales–Kusner (v010):
 * Theorem 1.1, first sentence (`upperDensity_le_iceRayDensity`): no packing has upper
   density above `(5 − √5)/3`.
 
-The last two results have one hypothesis, `Calculations`, which is not proved here. It contains the
-inequalities which the paper proves by interval arithmetic, for a finite number of pentagons in
-contact. The reductions to these configurations and Theorem 6.1 are proved. Lemma 2.12 has no such
-hypothesis.
+The last two results have one hypothesis, `SeparatedCalculations`, which is not proved here. It
+contains 8 statements about at most three triangles, which replace the interval computations of the
+paper. The reductions to these configurations and Theorem 6.1 are proved. Lemma 2.12 has no such
+hypothesis. `NativeCalculations.lean` proves the hypothesis with `native_decide`, which needs
+additional axioms, and applies these theorems to it. No file of the default build imports it.
 
 The paper states Lemma 2.12 for finite clusters. Our proof needs a common bound `N` for their
 sizes, which Theorem 2.15 provides.
@@ -103,15 +104,15 @@ theorem upperDensity_le_of_mainInequality {a : ℝ} (ha : 0 < a) {N : ℕ}
 /-- **Theorem 2.15** (without the equality case), assuming the calculations.
 Every cluster of Delaunay triangles in a saturated packing has at most four
 elements, and the average of `b` over it is at least `a_crit`. -/
-theorem clustersSatisfyMainInequality_acrit (H : Calculations) :
+theorem clustersSatisfyMainInequality_acrit (H : SeparatedCalculations) :
     ClustersSatisfyMainInequality acrit 4 :=
-  fun _ h𝔓 hsat D T ↦ exists_finset_mainInequality H.computerResults
-    (dimerTheorem H.computerResults H.toDimerComputations) h𝔓 hsat D T
+  fun _ h𝔓 hsat D T ↦
+    exists_finset_mainInequality H.computerResults H.dimerTheorem h𝔓 hsat D T
 
 /-- **Theorem 1.1** (first sentence), assuming the calculations. No
 packing of congruent regular pentagons has upper density greater than that of the
 pentagonal ice-ray, `(5 − √5)/3`. -/
-theorem upperDensity_le_iceRayDensity (H : Calculations)
+theorem upperDensity_le_iceRayDensity (H : SeparatedCalculations)
     {𝔓 : Set (Set ℂ)} (h𝔓 : IsPentagonPacking 𝔓) :
     upperDensity 𝔓 ≤ ENNReal.ofReal iceRayDensity := by
   rw [← areaP_div_two_acrit]

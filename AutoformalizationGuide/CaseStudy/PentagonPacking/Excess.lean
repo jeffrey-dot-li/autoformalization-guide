@@ -140,9 +140,9 @@ lemma IsUnitPentagon.translate {P : Set ℂ} (h : IsUnitPentagon P) (g : ℂ) :
   rw [Placed.translate]; exact Placed.isUnitPentagon _
 
 /-- A periodic packing of optimal density is saturated. -/
-theorem isSaturated_of_optimal (H : Calculations) {𝔓 : Set (Set ℂ)} (h𝔓 : IsPentagonPacking 𝔓)
-    (hper : IsPeriodic 𝔓) (hopt : upperDensity 𝔓 = ENNReal.ofReal iceRayDensity) :
-    IsSaturated 𝔓 := by
+theorem isSaturated_of_optimal (H : SeparatedCalculations) {𝔓 : Set (Set ℂ)}
+    (h𝔓 : IsPentagonPacking 𝔓) (hper : IsPeriodic 𝔓)
+    (hopt : upperDensity 𝔓 = ENNReal.ofReal iceRayDensity) : IsSaturated 𝔓 := by
   classical
   intro Q hQ
   by_contra! hno
@@ -327,9 +327,10 @@ lemma centers_lattice {𝔓 : Set (Set ℂ)} {u v : ℂ} (hu : ∀ P, (u + ·) '
 
 /-- In a saturated periodic packing of optimal density there are arbitrarily large discs in which
 all triangles belong to dimer pairs. -/
-theorem exists_good_disc (H : Calculations) {𝔓 : Set (Set ℂ)} (h𝔓 : IsPentagonPacking 𝔓)
-    (hper : IsPeriodic 𝔓) (hopt : upperDensity 𝔓 = ENNReal.ofReal iceRayDensity)
-    (hsat : IsSaturated 𝔓) (D : DelaunayTriangulation (centers 𝔓)) {pent : ℂ → Placed}
+theorem exists_good_disc (H : SeparatedCalculations) {𝔓 : Set (Set ℂ)}
+    (h𝔓 : IsPentagonPacking 𝔓) (hper : IsPeriodic 𝔓)
+    (hopt : upperDensity 𝔓 = ENNReal.ofReal iceRayDensity) (hsat : IsSaturated 𝔓)
+    (D : DelaunayTriangulation (centers 𝔓)) {pent : ℂ → Placed}
     (hp1 : ∀ c ∈ centers 𝔓, (pent c).toSet ∈ 𝔓) (hp2 : ∀ c ∈ centers 𝔓, (pent c).center = c)
     {R : ℝ} (hR : 0 < R) :
     ∃ z, ∀ T, dist (D.pt T 0) z < R → ∃ S, D.toTriangleData.IsDimerPair T S := by
@@ -348,7 +349,7 @@ theorem exists_good_disc (H : Calculations) {𝔓 : Set (Set ℂ)} (h𝔓 : IsPe
   have hcl (T : D.ι) : ∃ C : Finset D.ι, (C : Set D.ι) = D.cluster T ∧ C.card ≤ 4 ∧
       acrit * C.card + ∑ S ∈ C, w S ≤ ∑ S ∈ C, D.toTriangleData.b S := by
     obtain ⟨C, h1, h2, h3, h4⟩ := exists_finset_strict_or_dimer H.computerResults
-      (dimerTheorem H.computerResults H.toDimerComputations) h𝔓 hsat D hp1 hp2 T
+      H.dimerTheorem h𝔓 hsat D hp1 hp2 T
     refine ⟨C, h1, h2, ?_⟩
     rcases h4 with h4 | h4
     · have h5 := hgap (∑ S ∈ C, D.toTriangleData.b S - acrit * C.card)

@@ -1,6 +1,6 @@
 # Handoff: pentagon-packing formalization
 
-Updated 2026-12-31, after the reductions from `SeparatedCalculations` were proved.
+Updated 2026-12-31, after the main theorems were changed to `SeparatedCalculations`.
 Read this, then `README.md` in this directory, which lists what is assumed and what is proved.
 
 ## Goal
@@ -12,9 +12,13 @@ assumed as hypotheses and that the rest is to be formalized.
 
 ## State
 
-- `upperDensity_le_iceRayDensity (H : Calculations)` and `iceRayUniqueness (H : Calculations)` are
-  proved. No `sorry`. Axioms: `propext`, `Classical.choice`, `Quot.sound`. `Calculations` is the only
-  part of Theorem 1.1 which is not proved.
+- `upperDensity_le_iceRayDensity (H : SeparatedCalculations)` and
+  `iceRayUniqueness (H : SeparatedCalculations)` are proved. No `sorry`. Axioms: `propext`,
+  `Classical.choice`, `Quot.sound`.
+- `NativeCalculations.lean` proves the hypothesis with `native_decide` and has both theorems without it
+  (`…_native`), with 93 additional axioms. The default build does not include it. So steps 1 and 2 of the
+  plan below are finished, and step 3 is open.
+- The older sections below describe the work with the earlier hypothesis `Calculations`.
 - `lake build` passes, without warnings in this directory. The proof-length check passes; the
   longest proof body here has 191 lines (`CornerAngles.lean`), and the limit is 200.
 - `scripts/check-gates.sh` still exits with 1, because of 7 linter warnings in
@@ -699,8 +703,8 @@ proves this with `native_decide`.
 ## From `SeparatedCalculations` to the main theorems (lemmas proved 2026-12-31)
 
 The 8 lemmas which had `sorry` in `SeparatedCalculations.lean` are proved, with the three standard axioms.
-`SeparatedCalculations.lean` now contains only the structure. Its fields did not change. The main theorems
-do not use the new files yet, and the default build does not include them.
+`SeparatedCalculations.lean` now contains only the structure. Its fields did not change. Later on the same
+day the main theorems were changed to use it, see the next section.
 
 - *One changed statement.* In `gammaAreaB_add_le` and `gammaAreaD_add_le` the coefficient of
   `|δ| + |ω| + g` is `1/1000` and not `1/100`. In samples `1/100` holds, but with little room (least ratio
@@ -720,9 +724,25 @@ do not use the new files yet, and the default build does not include them.
   case, that the shared edge is a longest edge of `T₀`, contradicts Lemmas 5.1 and 5.2.
 - *Check of the whole chain.* In a scratch file the 8 runs and `SeparatedReduction.lean` give
   `ComputerResults` and Theorem 6.1, with 93 additional axioms and the three standard ones.
-- *Next.* Change the main theorems to `SeparatedCalculations`, and add the separate file which proves it
-  from the runs (decided 2026-12-27). Then `Calculations`, `DimerComputations`, `Squeeze.lean` and most of
-  `PseudoDimerArea.lean` and `ThreeTriangles.lean` are no longer needed for them.
+
+## The main theorems with `SeparatedCalculations` (finished 2026-12-31)
+
+The user agreed to this change on 2026-12-31. The statements in `MainTheorem.lean`, `Excess.lean`,
+`IceRay.lean` and `Uniqueness.lean` have the hypothesis `SeparatedCalculations` in place of `Calculations`.
+Nothing else in them changed. `NativeCalculations.lean` is the separate file which was decided on
+2026-12-27.
+
+- To build `NativeCalculations.lean`, first build the 8 runs one after the other, with the commands in the
+  sections above (more than 40 hours of processor time in total). If they are already built, it takes less
+  than a second.
+- *Files which must not change.* Lake repeats the searches if a file changes which their parts import.
+  This includes files which have nothing to do with the searches: `Calculations.lean`,
+  `DimerComputations.lean`, `Reduction.lean`, `DimerTheorem.lean`, `ComputerResults.lean` and all files
+  which they import. Some comments in them are out of date for this reason. For example,
+  `Calculations.lean` still says that it is the only hypothesis of the main theorem.
+- *Not needed any more:* `Squeeze.lean`, `PseudoDimerArea.lean`, `ThreeTriangles.lean` and
+  `ReductionTheorem.lean`. No other file imports them except `Imports.lean`, so they can be deleted without
+  repeating a search. `Calculations.lean` cannot, see the previous item. The user has not decided this.
 
 ## How the work was done
 

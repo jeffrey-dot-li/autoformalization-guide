@@ -33,6 +33,12 @@ public import AutoformalizationGuide.CaseStudy.PentagonPacking.IntervalArithmeti
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.IsoscelesContact
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.LocalToGlobal
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.MainTheorem
+public import AutoformalizationGuide.CaseStudy.PentagonPacking.NearIceRay
+public import AutoformalizationGuide.CaseStudy.PentagonPacking.NearIceRayArea
+public import AutoformalizationGuide.CaseStudy.PentagonPacking.NearIceRayEstimate
+public import AutoformalizationGuide.CaseStudy.PentagonPacking.NearIceRayGeometry
+public import AutoformalizationGuide.CaseStudy.PentagonPacking.NearIceRayPair
+public import AutoformalizationGuide.CaseStudy.PentagonPacking.NearIceRayPolynomial
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.NonobtuseClusters
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.NonobtuseTripleContact
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.ObtuseArea
@@ -46,6 +52,8 @@ public import AutoformalizationGuide.CaseStudy.PentagonPacking.PseudoDimerArea
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.Reduction
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.ReductionTheorem
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.Rigidity
+public import AutoformalizationGuide.CaseStudy.PentagonPacking.SeparatedCalculations
+public import AutoformalizationGuide.CaseStudy.PentagonPacking.SeparatedReduction
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.ShortTriangle
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.ShortTripleContact
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.Squeeze
@@ -58,6 +66,9 @@ public import AutoformalizationGuide.CaseStudy.PentagonPacking.Window
 /-!
 # Pentagon packings — project aggregate
 
-Publicly imports every source module of the Hales–Kusner pentagon-packing
+Publicly imports the source modules of the Hales–Kusner pentagon-packing
 formalization, once each and in sorted order. Keep it import-only.
+
+The searches on integers, which prove `SeparatedCalculations`, are not imported here. They are
+behind `NativeCalculations.lean`, because they use `native_decide` and take many hours.
 -/

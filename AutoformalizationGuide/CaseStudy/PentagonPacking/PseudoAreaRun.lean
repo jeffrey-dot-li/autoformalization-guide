@@ -46,7 +46,7 @@ very different size, and the 32 files in `PseudoAreaRun/` check them in ranges o
 
 **Trust.** Each of these files uses `native_decide` once, and this adds one axiom which says that
 the compiled code returned `true`. So the theorems of this file depend on 32 axioms besides the
-three standard ones. No other file imports this one. This is an intermediate step, see `HANDOFF.md`.
+three standard ones. Only `NativeCalculations.lean` imports this file. See `HANDOFF.md`.
 
 **Time.** The whole search takes several hours of processor time. The root file of the library does
 not import this file, so `lake build` does not run it.

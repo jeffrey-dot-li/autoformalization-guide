@@ -20,9 +20,9 @@ coordinates, which come from the ice-ray dimer (`gammaB`, `gammaC` at `t = 0`), 
 * `isPentagonPacking_iceRay`, `isPeriodic_iceRay`: it is a periodic packing.
 * `iceRayDensity_le_upperDensity_iceRay`: its density is at least `(5 - √5)/3`. This does not use
   the computer calculations.
-* `upperDensity_iceRay`: its density is `(5 - √5)/3`, assuming `Calculations`.
+* `upperDensity_iceRay`: its density is `(5 - √5)/3`, assuming `SeparatedCalculations`.
 * `IceRayUniqueness`: the second sentence of Theorem 1.1, as a statement. It is proved in
-  `Uniqueness.lean`, assuming `Calculations`.
+  `Uniqueness.lean`, assuming `SeparatedCalculations`.
 -/
 
 @[expose] public section
@@ -50,7 +50,8 @@ noncomputable def iceRayPentagon (b : Bool) (m n : ℤ) : Placed where
 def iceRay : Set (Set ℂ) := {P | ∃ b m n, P = (iceRayPentagon b m n).toSet}
 
 /-- The second sentence of Theorem 1.1: every periodic packing with the density of the ice-ray is
-congruent to the ice-ray. See `iceRayUniqueness` for the proof, which assumes `Calculations`. -/
+congruent to the ice-ray. See `iceRayUniqueness` for the proof, which assumes
+`SeparatedCalculations`. -/
 def IceRayUniqueness : Prop :=
   ∀ 𝔓, IsPentagonPacking 𝔓 → IsPeriodic 𝔓 → upperDensity 𝔓 = ENNReal.ofReal iceRayDensity →
     ∃ f : ℂ ≃ᵢ ℂ, 𝔓 = (f '' ·) '' iceRay
@@ -450,15 +451,15 @@ theorem iceRayDensity_le_upperDensity_iceRay :
     (le_iSup₂_of_le windowShift s (le_iSup₂_of_le hr (by linarith) le_rfl))
 
 /-- The upper density of the ice-ray is `(5 - √5)/3`, assuming the computer calculations. -/
-theorem upperDensity_iceRay (H : Calculations) :
+theorem upperDensity_iceRay (H : SeparatedCalculations) :
     upperDensity iceRay = ENNReal.ofReal iceRayDensity :=
   (upperDensity_le_iceRayDensity H isPentagonPacking_iceRay).antisymm
     iceRayDensity_le_upperDensity_iceRay
 
 /-- The first sentence of Theorem 1.1 in the words of the paper, assuming the computer
 calculations: no packing has greater density than the ice-ray. -/
-theorem upperDensity_le_iceRay (H : Calculations) {𝔓 : Set (Set ℂ)} (h𝔓 : IsPentagonPacking 𝔓) :
-    upperDensity 𝔓 ≤ upperDensity iceRay :=
+theorem upperDensity_le_iceRay (H : SeparatedCalculations) {𝔓 : Set (Set ℂ)}
+    (h𝔓 : IsPentagonPacking 𝔓) : upperDensity 𝔓 ≤ upperDensity iceRay :=
   (upperDensity_le_iceRayDensity H h𝔓).trans iceRayDensity_le_upperDensity_iceRay
 
 end PentagonPacking

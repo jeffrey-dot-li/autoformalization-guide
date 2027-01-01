@@ -8,13 +8,17 @@ module
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.NearIceRay
 
 /-!
-# Fields which are only computations
+# The hypothesis of the main theorems
 
-`SeparatedCalculations` is meant to replace `Calculations`. It has 8 fields instead of 10. They are
-chosen for the search which is described in `HANDOFF.md`, and not for the one in the paper. For
-that search we do not need the contacts which the paper uses to have fewer parameters. The main
-theorems still use `Calculations`. `SeparatedReduction.lean` proves what they need from this
-structure.
+`SeparatedCalculations` is the only hypothesis of the main theorems. Each of its 8 fields is a
+statement about at most three triangles, and each one is only a computation.
+`NativeCalculations.lean` proves all of them with `native_decide`. `SeparatedReduction.lean` proves
+what the main theorems need from this structure.
+
+Until 2026-12-31 the main theorems used the hypothesis `Calculations`, which has 10 fields and is
+closer to the paper. The fields here are chosen for the search which is described in `HANDOFF.md`,
+and not for the one in the paper. For that search we do not need the contacts which the paper uses
+to have fewer parameters. The differences are:
 
 * `near_ice_ray` replaces `near_gamma`. It does not assume that the shared pentagons touch. Because
   of this, `squeeze` and `dimer_isosceles` are not needed any more: they were used only to show that

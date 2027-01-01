@@ -7,17 +7,18 @@ module
 
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.DimerTheorem
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.NearIceRayPair
-public import AutoformalizationGuide.CaseStudy.PentagonPacking.ReductionTheorem
+public import AutoformalizationGuide.CaseStudy.PentagonPacking.Reduction
 public import AutoformalizationGuide.CaseStudy.PentagonPacking.SeparatedCalculations
 
 /-!
 # What follows from the separated calculations
 
 `SeparatedCalculations` implies the results of Section 5 of the paper and Theorem 6.1. The main
-theorems do not use this file yet.
+theorems use the calculations only through this file.
 
 * `SeparatedCalculations.computerResults`: the inequalities in `ComputerResults.lean`.
 * `SeparatedCalculations.isGammaPair_of_isDimerPair`: Theorem 6.1.
+* `SeparatedCalculations.dimerTheorem`: Theorem 6.1 for the areas.
 
 The proofs are shorter than those from `Calculations`, because the fields do not assume that the
 shared pentagons touch. The squeezing motion (stage 3 of the paper) and Lemma 5.9 are not needed.
@@ -121,9 +122,10 @@ theorem computerResults (S : SeparatedCalculations) : ComputerResults := by
     obtain ⟨R, b1, b2, b3, -, b5⟩ := PTriangle.exists_outerContact o1 a h1
     linarith [S.not_large R i T₀ j k o0 b1 b2 (b5.trans h1) hk hl.le hL b3]
 
-/-- Theorem 6.1. This replaces the present theorem `isGammaPair_of_isDimerPair`. The outer pentagons
-move until they have double contact, and the area does not increase. The new pair is the ice-ray
-dimer, so the area did not decrease, and the given pair has double contact as well. -/
+/-- **Theorem 6.1**, assuming the calculations. Every dimer pair is the ice-ray dimer, up to
+congruence. For the proof, the outer pentagons move until they have double contact, and the area
+does not increase. The new pair is the ice-ray dimer, so the area did not decrease, and the given
+pair has double contact as well. -/
 theorem isGammaPair_of_isDimerPair (S : SeparatedCalculations) {T₁ : PTriangle} {i : Fin 3}
     {T₀ : PTriangle} {j : Fin 3} (h : IsDimerPair T₁ i T₀ j) : T₁.IsGammaPair i T₀ j 0 := by
   have hD := Dimer.of_isDimerPair h
@@ -140,6 +142,11 @@ theorem isGammaPair_of_isDimerPair (S : SeparatedCalculations) {T₁ : PTriangle
   obtain ⟨e1, e2⟩ := h.2.2.1.1
   unfold PTriangle.OuterContact
   rw [e1, e2]; exact t2
+
+/-- **Theorem 6.1**, for the areas, assuming the calculations. The triangles of a dimer pair have
+area `a_crit`. -/
+theorem dimerTheorem (S : SeparatedCalculations) : DimerTheorem :=
+  fun _ _ _ _ h ↦ (S.isGammaPair_of_isDimerPair h).area_eq_acrit h.2.2.1.1
 
 end SeparatedCalculations
 

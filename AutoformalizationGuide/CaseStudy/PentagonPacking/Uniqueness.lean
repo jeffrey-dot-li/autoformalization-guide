@@ -65,14 +65,14 @@ lemma realized_of {c ρ : ℂ} (hρ : ‖ρ‖ = 1) {T S : D.ι} {i j : Fin 3} (
     · exact qD.trans (by simp [edgeSign])
 
 /-- By Theorem 6.1, the triangles of a dimer pair belong to an ice-ray dimer. -/
-lemma inDimer_of_isDimerPair (H : ComputerResults) (K : DimerComputations) {𝔓 : Set (Set ℂ)}
+lemma inDimer_of_isDimerPair (H : SeparatedCalculations) {𝔓 : Set (Set ℂ)}
     (h𝔓 : IsPentagonPacking 𝔓) (D : DelaunayTriangulation (centers 𝔓)) {pent : ℂ → Placed}
     (hp1 : ∀ c ∈ centers 𝔓, (pent c).toSet ∈ 𝔓) (hp2 : ∀ c ∈ centers 𝔓, (pent c).center = c)
     {T S : D.ι} (h : D.toTriangleData.IsDimerPair T S) :
     InDimer D (fun x ↦ ((pent x).rot : ℂ) ^ 5) T := by
   rw [← D.toTriangleData_eq (pent := pent)] at h
   obtain ⟨f, hB, hD, hAC⟩ :=
-    isGammaPair_of_isDimerPair H K (toPTriangle_isDimerPair h𝔓 D hp1 hp2 h)
+    H.isGammaPair_of_isDimerPair (toPTriangle_isDimerPair h𝔓 D hp1 hp2 h)
   set i := D.long T
   set j := (D.toEdgeData pent).slot T
   have hnb : D.nb T i = S := h.2.2.1
@@ -159,7 +159,7 @@ lemma inDimer_of_isDimerPair (H : ComputerResults) (K : DimerComputations) {𝔓
 
 /-- **Theorem 1.1** (second sentence), assuming the calculations. The pentagonal ice-ray is the
 unique periodic packing of congruent regular pentagons of density `(5 − √5)/3`, up to congruence. -/
-theorem iceRayUniqueness (H : Calculations) : IceRayUniqueness := by
+theorem iceRayUniqueness (H : SeparatedCalculations) : IceRayUniqueness := by
   intro 𝔓 h𝔓 hper hopt
   have hsat := isSaturated_of_optimal H h𝔓 hper hopt
   obtain ⟨D⟩ := exists_delaunayTriangulation h𝔓 hsat
@@ -175,6 +175,6 @@ theorem iceRayUniqueness (H : Calculations) : IceRayUniqueness := by
     (R := max 1 (6 * N + 20)) (by positivity)
   refine exists_local_iceRay (isNice h𝔓 hsat D) hp1 hp2 N (z₀ := z) fun T hT ↦ ?_
   obtain ⟨S, hS⟩ := hz T (hT.trans_le (le_max_right _ _))
-  exact inDimer_of_isDimerPair H.computerResults H.toDimerComputations h𝔓 D hp1 hp2 hS
+  exact inDimer_of_isDimerPair H h𝔓 D hp1 hp2 hS
 
 end PentagonPacking

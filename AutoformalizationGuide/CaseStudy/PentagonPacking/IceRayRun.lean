@@ -26,7 +26,7 @@ there check consecutive ranges of the parts 1 to 1023.
 
 **Trust.** Each of these files uses `native_decide` once, and this adds one axiom which says that
 the compiled code returned `true`. So the theorems of this file depend on 9 axioms besides the
-three standard ones. No other file imports this one. This is an intermediate step, see `HANDOFF.md`.
+three standard ones. Only `NativeCalculations.lean` imports this file. See `HANDOFF.md`.
 
 **Time.** The whole search takes about 5.9 hours of processor time, or 50 minutes on 8 cores. The
 root file of the library does not import this file, so `lake build` does not run it.
